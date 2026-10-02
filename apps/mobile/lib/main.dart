@@ -68,7 +68,7 @@ class _MainDashboardScreenState extends ConsumerState<MainDashboardScreen> {
             decoration: BoxDecoration(
               color: MatchaColors.surfaceCharcoal,
               borderRadius: BorderRadius.circular(20),
-              border: Border.parse('1px solid ${MatchaColors.borderSubtle}'),
+              border: Border.all(color: MatchaColors.borderSubtle),
             ),
             child: const Row(
               children: [
@@ -102,11 +102,11 @@ class _MainDashboardScreenState extends ConsumerState<MainDashboardScreen> {
               ),
               child: Row(
                 children: [
-                  Expanded(
+                  const Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'DAILY VELOCITY',
                           style: TextStyle(
                             color: MatchaColors.matchaLime,
@@ -115,8 +115,8 @@ class _MainDashboardScreenState extends ConsumerState<MainDashboardScreen> {
                             letterSpacing: 1.2,
                           ),
                         ),
-                        const SizedBox(height: 6),
-                        const Text(
+                        SizedBox(height: 6),
+                        Text(
                           '4 of 5 Habits Done',
                           style: TextStyle(
                             color: MatchaColors.textPrimary,
@@ -124,7 +124,7 @@ class _MainDashboardScreenState extends ConsumerState<MainDashboardScreen> {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        SizedBox(height: 6),
                         Text(
                           '80% completion rate for today',
                           style: TextStyle(
@@ -278,7 +278,7 @@ class _MainDashboardScreenState extends ConsumerState<MainDashboardScreen> {
         color: MatchaColors.surfaceCharcoal,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isDone ? MatchaColors.matchaLime.withOpacity(0.3) : MatchaColors.borderSubtle,
+          color: isDone ? MatchaColors.matchaLime.withAlpha(76) : MatchaColors.borderSubtle,
         ),
       ),
       child: Row(

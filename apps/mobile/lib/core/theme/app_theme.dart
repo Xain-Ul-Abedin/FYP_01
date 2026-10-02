@@ -13,15 +13,13 @@ class AppTheme {
         primary: MatchaColors.matchaLime,
         secondary: MatchaColors.softMint,
         surface: MatchaColors.surfaceCharcoal,
-        background: MatchaColors.obsidian,
         error: MatchaColors.alertDanger,
         onPrimary: MatchaColors.obsidian,
         onSecondary: MatchaColors.obsidian,
         onSurface: MatchaColors.textPrimary,
-        onBackground: MatchaColors.textPrimary,
         onError: Colors.white,
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: MatchaColors.surfaceCharcoal,
         elevation: 0,
         shape: RoundedRectangleBorder(
