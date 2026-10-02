@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:syncra_mobile/features/habits/domain/entities/focus_session.dart';
+import 'package:syncra_mobile/features/habits/domain/entities/habit_filter.dart';
+import 'package:syncra_mobile/features/habits/domain/entities/paged_habits.dart';
 import 'package:syncra_mobile/features/home/domain/entities/habit_item.dart';
 
 void main() {
@@ -47,6 +49,39 @@ void main() {
       expect(updated.category, 'Assignment');
       expect(updated.targetDurationMinutes, 60);
       expect(updated.streakDays, 6);
+    });
+
+    test('HabitFilter and PagedHabits calculation', () {
+      const filter = HabitFilter(
+        category: 'Coding',
+        searchQuery: 'distributed',
+        page: 1,
+        pageSize: 5,
+      );
+
+      expect(filter.category, 'Coding');
+      expect(filter.searchQuery, 'distributed');
+      expect(filter.page, 1);
+      expect(filter.pageSize, 5);
+
+      const paged = PagedHabits(
+        items: [
+          HabitItem(
+            id: 'h-1',
+            title: 'Distributed Systems Sprint',
+            category: 'Coding',
+          ),
+        ],
+        currentPage: 1,
+        totalPages: 1,
+        totalCount: 1,
+        hasNextPage: false,
+        hasPrevPage: false,
+      );
+
+      expect(paged.items.length, 1);
+      expect(paged.currentPage, 1);
+      expect(paged.hasNextPage, isFalse);
     });
   });
 }

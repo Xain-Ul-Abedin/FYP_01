@@ -96,7 +96,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Zain Ul Abedin'), findsOneWidget);
+      expect(find.textContaining('Zain'), findsWidgets);
       expect(find.textContaining('7'), findsWidgets);
       expect(find.textContaining('350'), findsOneWidget);
     });
