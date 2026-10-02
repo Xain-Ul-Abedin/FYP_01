@@ -9,7 +9,7 @@ export const JWT_EXPIRES_IN = '7d';
 export const SUPER_ADMIN_CREDENTIALS = {
   email: 'superadmin@syncra.edu',
   password: 'SyncraAdmin#2026!',
-  name: 'Siesta Orchestrator',
+  name: 'Xain Wolf',
   role: 'superadmin',
   department: 'System Architecture & Operations',
 };

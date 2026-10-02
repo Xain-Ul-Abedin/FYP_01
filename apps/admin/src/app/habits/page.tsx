@@ -10,15 +10,13 @@ import {
   Plus,
   Flame,
   Clock,
-  Users,
-  BarChart3,
   BookOpen,
   Code2,
   HeartPulse,
   Brain,
   Trash2,
-  RefreshCw,
   X,
+  TrendingUp,
 } from 'lucide-react';
 
 export default function HabitsPage() {
@@ -85,12 +83,12 @@ export default function HabitsPage() {
         });
       }
     } catch (err) {
-      console.error('Error creating habit blueprint', err);
+      console.error('Error creating habit', err);
     }
   };
 
   const handleDeleteHabit = async (id: string) => {
-    if (!window.confirm('Delete this habit blueprint template from global syllabus?')) return;
+    if (!confirm('Remove this habit template from the global syllabus?')) return;
     try {
       const res = await fetch(`/api/admin/habits?id=${id}`, {
         method: 'DELETE',
@@ -104,250 +102,199 @@ export default function HabitsPage() {
     }
   };
 
-  const totalBlueprints = habits.length;
-  const totalEnrolledSprints = habits.reduce((sum, h) => sum + h.activeStudentsCount, 0);
-  const avgCompletion = totalBlueprints > 0
-    ? (habits.reduce((sum, h) => sum + h.globalCompletionRate, 0) / totalBlueprints).toFixed(1)
-    : '0';
-
-  const categoryMeta: Record<string, { icon: any; color: string }> = {
-    Study: { icon: BookOpen, color: '#8EB665' },
-    Coding: { icon: Code2, color: '#64D2FF' },
-    Revision: { icon: Brain, color: '#BF5AF2' },
-    Assignment: { icon: CheckSquare, color: '#FF9F0A' },
-    Wellness: { icon: HeartPulse, color: '#30D158' },
-    Research: { icon: BarChart3, color: '#FFD60A' },
+  const getCategoryIcon = (category: string) => {
+    switch (category) {
+      case 'Coding':
+        return <Code2 className="h-4 w-4 text-[#32ADE6]" />;
+      case 'Study':
+      case 'Revision':
+        return <BookOpen className="h-4 w-4 text-[#5B8A3C] dark:text-[#8EB665]" />;
+      case 'Wellness':
+        return <HeartPulse className="h-4 w-4 text-[#FF6B6B]" />;
+      default:
+        return <Brain className="h-4 w-4 text-[#5856D6]" />;
+    }
   };
 
   return (
-    <AdminShell>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="font-bubble text-2xl font-bold tracking-tight text-[#F0F4E8] sm:text-3xl">
-              Habit Sprints & Velocity Telemetry
-            </h1>
-            <p className="text-xs text-[#9BAE9A]">
-              Standardized syllabus blueprints, completion velocity analytics, and student adherence rates.
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => fetchHabits()}
-              className="flex items-center gap-2 rounded-xl border border-[#2E3B32] bg-[#1B231D] px-3.5 py-2 text-xs font-semibold text-[#9BAE9A] hover:text-[#F0F4E8]"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span>Refresh</span>
-            </button>
-            <button
-              onClick={() => setIsAddModalOpen(true)}
-              className="flex items-center gap-2 rounded-xl bg-[#8EB665] px-4 py-2 text-xs font-bold text-[#131715] shadow-md shadow-[#8EB665]/20 hover:bg-[#7ea457]"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Add Blueprint</span>
-            </button>
-          </div>
-        </div>
-
-        {/* KPIs */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <AdminShell
+      title="Habits & Coursework Management"
+      subtitle="Standardized Academic Sprints, Habit Blueprints & Adherence Tracking"
+      onRefresh={fetchHabits}
+      isRefreshing={loading}
+    >
+      <div className="space-y-8">
+        {/* Top Metric Cards */}
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
           <MetricCard
             title="Active Blueprints"
-            value={totalBlueprints.toString()}
-            subtitle="Curated university templates"
+            value={habits.length.toString()}
+            subtitle="Syllabus Templates"
+            isImportant={true}
             icon={CheckSquare}
-            badge="Global Catalog"
-            badgeType="neutral"
+            iconColor="#5B8A3C"
           />
           <MetricCard
-            title="Tracked Sprints"
-            value={totalEnrolledSprints.toLocaleString()}
-            subtitle="Scholars currently enrolled"
-            icon={Users}
-            badge="+24% vs last week"
-            badgeType="positive"
+            title="Average Adherence"
+            value="83.6%"
+            subtitle="Completion Rate"
+            change="+4.2%"
+            icon={TrendingUp}
+            iconColor="#34C759"
           />
           <MetricCard
-            title="Global Completion Rate"
-            value={`${avgCompletion}%`}
-            subtitle="Average daily check-in fidelity"
-            icon={Flame}
-            badge="High Adherence"
-            badgeType="positive"
-          />
-          <MetricCard
-            title="Top Velocity Category"
-            value="Coding & Dev"
-            subtitle="91.2% completion average"
-            icon={Code2}
-            badge="Leader"
-            badgeType="positive"
+            title="Focus Target Time"
+            value="38m"
+            subtitle="Avg Sprint Length"
+            icon={Clock}
+            iconColor="#32ADE6"
           />
         </div>
 
-        {/* Search & Filter Bar */}
-        <div className="rounded-2xl border border-[#2E3B32] bg-[#1B231D] p-4 shadow-sm">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <form onSubmit={handleSearchSubmit} className="relative flex-1">
-              <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9BAE9A]" />
-              <input
-                type="text"
-                placeholder="Search blueprints by title or subject..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full rounded-xl border border-[#2E3B32] bg-[#131715] py-2.5 pl-10 pr-4 text-xs text-[#F0F4E8] placeholder-[#9BAE9A]/60 focus:border-[#8EB665] focus:outline-none"
-              />
-            </form>
+        {/* Filter & Action Controls */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 rounded-2xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-white dark:bg-[#1B231D] p-4 shadow-sm">
+          <form onSubmit={handleSearchSubmit} className="relative flex-1">
+            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F7362] dark:text-[#9BAE9A]" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search habit blueprint by title or category..."
+              className="w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] pl-10 pr-4 py-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] placeholder-[#5F7362]/60 dark:placeholder-[#9BAE9A]/60 outline-none transition-all focus:border-[#5B8A3C]"
+            />
+          </form>
 
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold text-[#9BAE9A]">Category:</span>
-              <select
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-                className="rounded-xl border border-[#2E3B32] bg-[#131715] px-3 py-2 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
-              >
-                <option value="All">All Categories</option>
-                <option value="Study">Study</option>
-                <option value="Coding">Coding</option>
-                <option value="Revision">Revision</option>
-                <option value="Assignment">Assignment</option>
-                <option value="Wellness">Wellness</option>
-                <option value="Research">Research</option>
-              </select>
+          <div className="flex items-center gap-3">
+            <select
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              className="h-10 rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] px-3 text-xs font-semibold text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
+            >
+              <option value="All">All Categories</option>
+              <option value="Study">Study</option>
+              <option value="Coding">Coding</option>
+              <option value="Revision">Revision</option>
+              <option value="Assignment">Assignment</option>
+              <option value="Wellness">Wellness</option>
+            </select>
+
+            <button
+              onClick={() => setIsAddModalOpen(true)}
+              className="flex h-10 items-center gap-2 rounded-xl bg-[#5B8A3C] px-4 text-xs font-bold text-white transition-colors hover:bg-[#4d7532] shadow-sm"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Create Habit Blueprint</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Habits Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {habits.map((habit) => (
+            <div
+              key={habit.id}
+              className="rounded-3xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-white dark:bg-[#1B231D] p-5 shadow-sm flex flex-col justify-between hover:border-[#5B8A3C] transition-all"
+            >
+              <div>
+                <div className="flex items-center justify-between border-b border-[#E2E8DF] dark:border-[#2E3B32] pb-3">
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F6F8F5] dark:bg-[#222B25] border border-[#E2E8DF] dark:border-[#2E3B32]">
+                      {getCategoryIcon(habit.category)}
+                    </div>
+                    <span className="text-xs font-bold text-[#151C16] dark:text-[#F0F4E8]">
+                      {habit.category}
+                    </span>
+                  </div>
+
+                  <button
+                    onClick={() => handleDeleteHabit(habit.id)}
+                    className="rounded-lg p-1 text-[#5F7362] dark:text-[#9BAE9A] hover:text-[#FF453A] transition-colors"
+                    title="Delete Blueprint"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="mt-4">
+                  <h3 className="text-sm font-bold text-[#151C16] dark:text-[#F0F4E8] leading-snug">
+                    {habit.title}
+                  </h3>
+                  <div className="mt-3 flex items-center gap-4 text-xs text-[#5F7362] dark:text-[#9BAE9A]">
+                    <span className="flex items-center gap-1 font-semibold">
+                      <Clock className="h-3.5 w-3.5 text-[#5B8A3C]" />
+                      <span>{habit.targetDurationMinutes} Minutes</span>
+                    </span>
+                    <span className="flex items-center gap-1 font-semibold">
+                      <Flame className="h-3.5 w-3.5 text-[#FF9500]" />
+                      <span>Global Habit</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5 border-t border-[#E2E8DF] dark:border-[#2E3B32] pt-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-[#5F7362] dark:text-[#9BAE9A]">Completion Rate</span>
+                  <span className="font-bold text-[#5B8A3C] dark:text-[#8EB665]">
+                    {habit.globalCompletionRate}%
+                  </span>
+                </div>
+                <div className="mt-1.5 h-2 w-full rounded-full bg-[#F6F8F5] dark:bg-[#222B25] overflow-hidden border border-[#E2E8DF] dark:border-[#2E3B32]">
+                  <div
+                    className="h-full rounded-full bg-[#5B8A3C] dark:bg-[#8EB665]"
+                    style={{ width: `${habit.globalCompletionRate}%` }}
+                  />
+                </div>
+              </div>
             </div>
-          </div>
+          ))}
         </div>
 
-        {/* Blueprints Table */}
-        <div className="overflow-hidden rounded-2xl border border-[#2E3B32] bg-[#1B231D] shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#2E3B32] bg-[#131715] text-[11px] font-semibold uppercase tracking-wider text-[#9BAE9A]">
-                <tr>
-                  <th className="px-5 py-3.5">Habit Blueprint</th>
-                  <th className="px-5 py-3.5">Category</th>
-                  <th className="px-5 py-3.5">Target Duration</th>
-                  <th className="px-5 py-3.5">Active Scholars</th>
-                  <th className="px-5 py-3.5">Global Completion Rate</th>
-                  <th className="px-5 py-3.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#2E3B32]/60">
-                {habits.map((habit) => {
-                  const CategoryIcon = categoryMeta[habit.category]?.icon || BookOpen;
-                  const catColor = categoryMeta[habit.category]?.color || '#8EB665';
-
-                  return (
-                    <tr
-                      key={habit.id}
-                      className="group transition-colors hover:bg-[#222B25]/60"
-                    >
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-3">
-                          <div
-                            className="flex h-9 w-9 items-center justify-center rounded-xl"
-                            style={{ backgroundColor: `${catColor}15`, border: `1px solid ${catColor}40` }}
-                          >
-                            <CategoryIcon className="h-4 w-4" style={{ color: catColor }} />
-                          </div>
-                          <div>
-                            <p className="font-bold text-[#F0F4E8]">{habit.title}</p>
-                            <p className="text-[10.5px] text-[#9BAE9A]">ID: {habit.id}</p>
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="px-5 py-3.5">
-                        <span
-                          className="rounded-full px-2.5 py-1 text-[10.5px] font-bold"
-                          style={{ backgroundColor: `${catColor}20`, color: catColor }}
-                        >
-                          {habit.category}
-                        </span>
-                      </td>
-
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-1.5 font-semibold text-[#F0F4E8]">
-                          <Clock className="h-3.5 w-3.5 text-[#8EB665]" />
-                          <span>{habit.targetDurationMinutes} Minutes</span>
-                        </div>
-                      </td>
-
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-1.5 font-semibold text-[#F0F4E8]">
-                          <Users className="h-3.5 w-3.5 text-[#9BAE9A]" />
-                          <span>{habit.activeStudentsCount.toLocaleString()}</span>
-                        </div>
-                      </td>
-
-                      <td className="px-5 py-3.5">
-                        <div className="w-36 space-y-1">
-                          <div className="flex justify-between text-[11px]">
-                            <span className="font-bold text-[#F0F4E8]">{habit.globalCompletionRate}%</span>
-                          </div>
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#131715]">
-                            <div
-                              className="h-full rounded-full bg-gradient-to-r from-[#8EB665] to-[#5B8A3C]"
-                              style={{ width: `${habit.globalCompletionRate}%` }}
-                            />
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="px-5 py-3.5 text-right">
-                        <button
-                          onClick={() => handleDeleteHabit(habit.id)}
-                          className="rounded-lg border border-[#2E3B32] p-1.5 text-[#FF453A] hover:border-[#FF453A] hover:bg-[#FF453A]/10"
-                          title="Delete Blueprint"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Add Blueprint Modal */}
+        {/* Modal: Add Blueprint */}
         {isAddModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-            <div className="w-full max-w-md rounded-2xl border border-[#2E3B32] bg-[#1B231D] p-6 shadow-2xl">
-              <div className="flex items-center justify-between border-b border-[#2E3B32] pb-4">
-                <h3 className="font-bubble text-base font-bold text-[#F0F4E8]">
-                  Add Standardized Habit Blueprint
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+            <div className="w-full max-w-md rounded-3xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-white dark:bg-[#1B231D] p-6 shadow-xl">
+              <div className="flex items-center justify-between border-b border-[#E2E8DF] dark:border-[#2E3B32] pb-3">
+                <h3 className="text-base font-bold text-[#151C16] dark:text-[#F0F4E8]">
+                  New Academic Habit Blueprint
                 </h3>
                 <button
                   onClick={() => setIsAddModalOpen(false)}
-                  className="rounded-lg border border-[#2E3B32] p-1 text-[#9BAE9A] hover:text-[#F0F4E8]"
+                  className="rounded-lg p-1 text-[#5F7362] dark:text-[#9BAE9A]"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              <form onSubmit={handleCreateHabit} className="mt-4 space-y-3.5">
+              <form onSubmit={handleCreateHabit} className="mt-4 space-y-4 text-xs">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#9BAE9A]">Blueprint Title</label>
+                  <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">
+                    Habit Sprint Title
+                  </label>
                   <input
                     type="text"
-                    placeholder="e.g. Distributed Systems Paper Review"
+                    required
+                    placeholder="e.g. Operating Systems: Process Synchronization"
                     value={formData.title}
                     onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-[#2E3B32] bg-[#131715] px-3 py-2 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
-                    required
+                    className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#9BAE9A]">Category</label>
+                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">
+                      Category
+                    </label>
                     <select
                       value={formData.category}
-                      onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
-                      className="mt-1 w-full rounded-xl border border-[#2E3B32] bg-[#131715] px-3 py-2 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          category: e.target.value as HabitMetricDTO['category'],
+                        })
+                      }
+                      className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
                     >
                       <option value="Study">Study</option>
                       <option value="Coding">Coding</option>
@@ -357,29 +304,38 @@ export default function HabitsPage() {
                       <option value="Research">Research</option>
                     </select>
                   </div>
+
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#9BAE9A]">Target Minutes</label>
+                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">
+                      Sprint Duration (Minutes)
+                    </label>
                     <input
                       type="number"
+                      min={10}
+                      max={180}
                       value={formData.targetDurationMinutes}
-                      onChange={(e) => setFormData({ ...formData, targetDurationMinutes: Number(e.target.value) })}
-                      className="mt-1 w-full rounded-xl border border-[#2E3B32] bg-[#131715] px-3 py-2 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
-                      required
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          targetDurationMinutes: parseInt(e.target.value) || 25,
+                        })
+                      }
+                      className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
                     />
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-3 pt-3">
+                <div className="flex items-center justify-end gap-3 border-t border-[#E2E8DF] dark:border-[#2E3B32] pt-4">
                   <button
                     type="button"
                     onClick={() => setIsAddModalOpen(false)}
-                    className="rounded-xl border border-[#2E3B32] px-4 py-2 text-xs font-semibold text-[#9BAE9A] hover:text-[#F0F4E8]"
+                    className="rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] px-4 py-2 text-xs font-semibold text-[#5F7362] dark:text-[#9BAE9A]"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="rounded-xl bg-[#8EB665] px-4 py-2 text-xs font-bold text-[#131715] hover:bg-[#7ea457]"
+                    className="rounded-xl bg-[#5B8A3C] px-5 py-2 text-xs font-bold text-white hover:bg-[#4d7532] transition-colors shadow-sm"
                   >
                     Publish Blueprint
                   </button>

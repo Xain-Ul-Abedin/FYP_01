@@ -7,51 +7,70 @@ import { StudentDTO } from '@/services/studentService';
 import {
   Users,
   Search,
-  Filter,
   Plus,
   ShieldCheck,
   ShieldAlert,
   Sparkles,
   Flame,
-  MoreVertical,
   CheckCircle2,
   XCircle,
   Edit,
   Trash2,
-  Coins,
   KeyRound,
   GraduationCap,
-  ExternalLink,
-  RefreshCw,
+  Send,
   X,
+  Clock,
+  Crown,
+  Info,
+  Check,
 } from 'lucide-react';
 
 export default function StudentsPage() {
   const [students, setStudents] = useState<StudentDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [universityFilter, setUniversityFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
-  
-  // Modals & Drawers State
+
+  // Modals State
   const [selectedStudent, setSelectedStudent] = useState<StudentDTO | null>(null);
   const [isDetailDrawerOpen, setIsDetailDrawerOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isSparksModalOpen, setIsSparksModalOpen] = useState(false);
-  const [sparksAdjustment, setSparksAdjustment] = useState<number>(50);
-  const [sparksReason, setSparksReason] = useState('Merit reward for weekly sprint');
+  const [isStreakModalOpen, setIsStreakModalOpen] = useState(false);
+  const [isAlertModalOpen, setIsAlertModalOpen] = useState(false);
+  const [tempPasswordResult, setTempPasswordResult] = useState<string | null>(null);
 
-  // Form State for Add / Edit
-  const [formData, setFormData] = useState({
+  // Form Fields
+  const [sparksAdjustment, setSparksAdjustment] = useState<number>(100);
+  const [sparksReason, setSparksReason] = useState('Academic merit reward');
+  const [streakAdjustment, setStreakAdjustment] = useState<number>(14);
+  const [shieldsAdjustment, setShieldsAdjustment] = useState<number>(2);
+  const [alertTitle, setAlertTitle] = useState('Coursework Deadline Reminder');
+  const [alertMessage, setAlertMessage] = useState('Your Software Architecture sprint submission is due tomorrow at 5:00 PM.');
+
+  // Add/Edit Student Form
+  const [formData, setFormData] = useState<{
+    name: string;
+    email: string;
+    rollNo: string;
+    university: string;
+    major: string;
+    academicYear: string;
+    sparksBalance: number;
+    currentStreak: number;
+    status: StudentDTO['status'];
+  }>({
     name: '',
     email: '',
     rollNo: '',
     university: 'Punjab Tianjin University of Technology',
     major: 'Software Engineering Technology',
     academicYear: '2024-2028',
-    sparksBalance: 100,
-    status: 'active' as const,
+    sparksBalance: 2450,
+    currentStreak: 14,
+    status: 'active',
   });
 
   const fetchStudents = async () => {
@@ -59,13 +78,15 @@ export default function StudentsPage() {
     try {
       const params = new URLSearchParams();
       if (search) params.append('search', search);
-      if (universityFilter !== 'All') params.append('university', universityFilter);
       if (statusFilter !== 'All') params.append('status', statusFilter);
 
       const res = await fetch(`/api/admin/students?${params.toString()}`);
       const json = await res.json();
       if (json.success) {
         setStudents(json.data);
+        if (json.data.length > 0 && !selectedStudent) {
+          setSelectedStudent(json.data[0]);
+        }
       }
     } catch (err) {
       console.error('Failed to load students', err);
@@ -76,27 +97,27 @@ export default function StudentsPage() {
 
   useEffect(() => {
     fetchStudents();
-  }, [universityFilter, statusFilter]);
+  }, [statusFilter]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     fetchStudents();
   };
 
-  const handleToggleVerification = async (id: string) => {
+  const handleToggleVerification = async (student: StudentDTO) => {
     try {
       const res = await fetch('/api/admin/students', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, action: 'toggle_verification' }),
+        body: JSON.stringify({ id: student.id, action: 'toggle_verification' }),
       });
       const json = await res.json();
       if (json.success) {
         setStudents((prev) =>
-          prev.map((s) => (s.id === id ? { ...s, isVerified: !s.isVerified } : s))
+          prev.map((s) => (s.id === student.id ? { ...s, isVerified: !s.isVerified } : s))
         );
-        if (selectedStudent?.id === id) {
-          setSelectedStudent((prev) => prev ? { ...prev, isVerified: !prev.isVerified } : null);
+        if (selectedStudent?.id === student.id) {
+          setSelectedStudent({ ...selectedStudent, isVerified: !selectedStudent.isVerified });
         }
       }
     } catch (err) {
@@ -104,10 +125,29 @@ export default function StudentsPage() {
     }
   };
 
-  const handleAdjustSparks = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedStudent) return;
+  const handleTogglePro = async (student: StudentDTO) => {
+    try {
+      const res = await fetch('/api/admin/students', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: student.id, action: 'toggle_pro' }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setStudents((prev) =>
+          prev.map((s) => (s.id === student.id ? { ...s, isPro: !s.isPro } : s))
+        );
+        if (selectedStudent?.id === student.id) {
+          setSelectedStudent({ ...selectedStudent, isPro: !selectedStudent.isPro });
+        }
+      }
+    } catch (err) {
+      console.error('Error toggling pro status', err);
+    }
+  };
 
+  const handleAdjustSparks = async () => {
+    if (!selectedStudent) return;
     try {
       const res = await fetch('/api/admin/students', {
         method: 'PATCH',
@@ -132,42 +172,18 @@ export default function StudentsPage() {
     }
   };
 
-  const handleCreateStudent = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const res = await fetch('/api/admin/students', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
-      const json = await res.json();
-      if (json.success) {
-        setStudents((prev) => [json.data, ...prev]);
-        setIsAddModalOpen(false);
-        setFormData({
-          name: '',
-          email: '',
-          rollNo: '',
-          university: 'Punjab Tianjin University of Technology',
-          major: 'Software Engineering Technology',
-          academicYear: '2024-2028',
-          sparksBalance: 100,
-          status: 'active',
-        });
-      }
-    } catch (err) {
-      console.error('Error creating student', err);
-    }
-  };
-
-  const handleUpdateStudent = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAdjustStreak = async () => {
     if (!selectedStudent) return;
     try {
       const res = await fetch('/api/admin/students', {
-        method: 'PUT',
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: selectedStudent.id, ...formData }),
+        body: JSON.stringify({
+          id: selectedStudent.id,
+          action: 'adjust_streak',
+          streak: streakAdjustment,
+          shields: shieldsAdjustment,
+        }),
       });
       const json = await res.json();
       if (json.success) {
@@ -175,60 +191,164 @@ export default function StudentsPage() {
           prev.map((s) => (s.id === selectedStudent.id ? json.data : s))
         );
         setSelectedStudent(json.data);
-        setIsEditModalOpen(false);
+        setIsStreakModalOpen(false);
       }
     } catch (err) {
-      console.error('Error updating student', err);
+      console.error('Error adjusting streak', err);
+    }
+  };
+
+  const handleResetPassword = async (student: StudentDTO) => {
+    try {
+      const res = await fetch('/api/admin/students', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: student.id, action: 'reset_password' }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setTempPasswordResult(json.data.tempKey);
+      }
+    } catch (err) {
+      console.error('Error resetting password', err);
+    }
+  };
+
+  const handleSendAlert = async () => {
+    if (!selectedStudent) return;
+    try {
+      const res = await fetch('/api/admin/students', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: selectedStudent.id,
+          action: 'send_alert',
+          title: alertTitle,
+          message: alertMessage,
+        }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setIsAlertModalOpen(false);
+        alert(`Notification dispatched to ${selectedStudent.name}!`);
+      }
+    } catch (err) {
+      console.error('Error sending alert', err);
+    }
+  };
+
+  const handleSaveStudent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      if (isEditModalOpen && selectedStudent) {
+        const res = await fetch('/api/admin/students', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: selectedStudent.id, ...formData }),
+        });
+        const json = await res.json();
+        if (json.success) {
+          setStudents((prev) =>
+            prev.map((s) => (s.id === selectedStudent.id ? json.data : s))
+          );
+          setSelectedStudent(json.data);
+          setIsEditModalOpen(false);
+        }
+      } else {
+        const res = await fetch('/api/admin/students', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData),
+        });
+        const json = await res.json();
+        if (json.success) {
+          setStudents((prev) => [json.data, ...prev]);
+          setSelectedStudent(json.data);
+          setIsAddModalOpen(false);
+        }
+      }
+    } catch (err) {
+      console.error('Error saving student', err);
     }
   };
 
   const handleDeleteStudent = async (id: string) => {
-    if (!window.confirm('Are you sure you want to permanently delete this student record?')) return;
+    if (!confirm('Are you sure you want to remove this student profile?')) return;
     try {
-      const res = await fetch(`/api/admin/students?id=${id}`, {
-        method: 'DELETE',
-      });
+      const res = await fetch(`/api/admin/students?id=${id}`, { method: 'DELETE' });
       const json = await res.json();
       if (json.success) {
         setStudents((prev) => prev.filter((s) => s.id !== id));
-        if (selectedStudent?.id === id) {
-          setIsDetailDrawerOpen(false);
-          setSelectedStudent(null);
-        }
+        setSelectedStudent(students.find((s) => s.id !== id) || null);
       }
     } catch (err) {
       console.error('Error deleting student', err);
     }
   };
 
-  // KPIs
-  const totalStudents = students.length;
-  const verifiedCount = students.filter((s) => s.isVerified).length;
-  const verifiedRate = totalStudents > 0 ? Math.round((verifiedCount / totalStudents) * 100) : 0;
-  const totalSparks = students.reduce((sum, s) => sum + s.sparksBalance, 0);
-  const avgStreak = totalStudents > 0 ? Math.round(students.reduce((sum, s) => sum + s.currentStreak, 0) / totalStudents) : 0;
-
   return (
-    <AdminShell>
-      <div className="space-y-6">
-        {/* Page Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="font-bubble text-2xl font-bold tracking-tight text-[#F0F4E8] sm:text-3xl">
-              Student Scholars Directory
-            </h1>
-            <p className="text-xs text-[#9BAE9A]">
-              Manage authenticated university profiles, enrollment records, and Sparks token balances.
-            </p>
-          </div>
+    <AdminShell
+      title="Student Scholars Management"
+      subtitle="Comprehensive Scholar Administration, Sparks Allocation & Profile Governance"
+      onRefresh={fetchStudents}
+      isRefreshing={loading}
+    >
+      <div className="space-y-8">
+        {/* KPI Strip */}
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+          <MetricCard
+            title="Total Scholars"
+            value={students.length.toString()}
+            subtitle="Registered in CRM"
+            change="100% Active"
+            isImportant={true}
+            icon={Users}
+            iconColor="#5B8A3C"
+          />
+          <MetricCard
+            title="Verified Credentials"
+            value={students.filter((s) => s.isVerified).length.toString()}
+            subtitle="Campus Validated"
+            change="Zero Fake Profiles"
+            icon={ShieldCheck}
+            iconColor="#34C759"
+          />
+          <MetricCard
+            title="Sparks Balance Pool"
+            value={students.reduce((a, b) => a + (b.sparksBalance || 0), 0).toLocaleString()}
+            subtitle="Circulating Coins"
+            change="Earned & Granted"
+            icon={Sparkles}
+            iconColor="#FF9500"
+          />
+        </div>
+
+        {/* Action Controls & Filter Bar */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 rounded-2xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-white dark:bg-[#1B231D] p-4 shadow-sm">
+          {/* Search Form */}
+          <form onSubmit={handleSearchSubmit} className="relative flex-1">
+            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F7362] dark:text-[#9BAE9A]" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by student name, roll number, or university email..."
+              className="w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] pl-10 pr-4 py-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] placeholder-[#5F7362]/60 dark:placeholder-[#9BAE9A]/60 outline-none transition-all focus:border-[#5B8A3C]"
+            />
+          </form>
+
+          {/* Status Filter & Add Student Button */}
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => fetchStudents()}
-              className="flex items-center gap-2 rounded-xl border border-[#2E3B32] bg-[#1B231D] px-3.5 py-2 text-xs font-semibold text-[#9BAE9A] transition-all hover:border-[#8EB665] hover:text-[#F0F4E8]"
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="h-10 rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] px-3 text-xs font-semibold text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span>Refresh</span>
-            </button>
+              <option value="All">All Statuses</option>
+              <option value="active">Active Only</option>
+              <option value="suspended">Suspended Only</option>
+            </select>
+
             <button
               onClick={() => {
                 setFormData({
@@ -238,219 +358,268 @@ export default function StudentsPage() {
                   university: 'Punjab Tianjin University of Technology',
                   major: 'Software Engineering Technology',
                   academicYear: '2024-2028',
-                  sparksBalance: 100,
+                  sparksBalance: 500,
+                  currentStreak: 1,
                   status: 'active',
                 });
                 setIsAddModalOpen(true);
               }}
-              className="flex items-center gap-2 rounded-xl bg-[#8EB665] px-4 py-2 text-xs font-bold text-[#131715] shadow-md shadow-[#8EB665]/20 transition-all hover:bg-[#7ea457]"
+              className="flex h-10 items-center gap-2 rounded-xl bg-[#5B8A3C] px-4 text-xs font-bold text-white transition-colors hover:bg-[#4d7532] shadow-sm"
             >
               <Plus className="h-4 w-4" />
-              <span>Register Scholar</span>
+              <span>Enroll Student</span>
             </button>
           </div>
         </div>
 
-        {/* KPI Bento Grid */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <MetricCard
-            title="Total Scholars"
-            value={totalStudents.toString()}
-            subtitle="Verified university accounts"
-            icon={Users}
-            badge="+12% this month"
-            badgeType="positive"
-          />
-          <MetricCard
-            title="Profile Verification"
-            value={`${verifiedRate}%`}
-            subtitle={`${verifiedCount} of ${totalStudents} active`}
-            icon={ShieldCheck}
-            badge="Allowlist active"
-            badgeType="neutral"
-          />
-          <MetricCard
-            title="Sparks in Circulation"
-            value={totalSparks.toLocaleString()}
-            subtitle="Total student token supply"
-            icon={Sparkles}
-            badge="Minted balance"
-            badgeType="positive"
-          />
-          <MetricCard
-            title="Average Habit Streak"
-            value={`${avgStreak} Days`}
-            subtitle="Daily cadence velocity"
-            icon={Flame}
-            badge="Top: 28 days"
-            badgeType="positive"
-          />
-        </div>
+        {/* Selected Student Active Command Card (Thick Border) */}
+        {selectedStudent && (
+          <div className="rounded-3xl border-2 border-[#5B8A3C] dark:border-[#8EB665] bg-white dark:bg-[#1B231D] p-6 shadow-sm">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between border-b border-[#E2E8DF] dark:border-[#2E3B32] pb-5 gap-4">
+              <div className="flex items-center gap-4">
+                <div className="relative">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#5B8A3C] text-lg font-bold text-white shadow-sm">
+                    {selectedStudent.name.split(' ').map((n) => n[0]).join('')}
+                  </div>
+                  {selectedStudent.isPro && (
+                    <div className="absolute -top-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#FF9500] text-white shadow-sm" title="Syncra Pro VIP">
+                      <Crown className="h-3.5 w-3.5" />
+                    </div>
+                  )}
+                </div>
 
-        {/* Filter & Search Bar */}
-        <div className="rounded-2xl border border-[#2E3B32] bg-[#1B231D] p-4 shadow-sm">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            {/* Search Input */}
-            <form onSubmit={handleSearchSubmit} className="relative flex-1">
-              <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9BAE9A]" />
-              <input
-                type="text"
-                placeholder="Search scholars by name, student ID, email..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full rounded-xl border border-[#2E3B32] bg-[#131715] py-2.5 pl-10 pr-4 text-xs text-[#F0F4E8] placeholder-[#9BAE9A]/60 focus:border-[#8EB665] focus:outline-none"
-              />
-            </form>
-
-            {/* Filter Dropdowns */}
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-2">
-                <Filter className="h-3.5 w-3.5 text-[#8EB665]" />
-                <span className="text-[11px] font-semibold text-[#9BAE9A]">University:</span>
-                <select
-                  value={universityFilter}
-                  onChange={(e) => setUniversityFilter(e.target.value)}
-                  className="rounded-xl border border-[#2E3B32] bg-[#131715] px-3 py-2 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
-                >
-                  <option value="All">All Campuses</option>
-                  <option value="Punjab Tianjin University of Technology">PTUT Lahore</option>
-                  <option value="FAST-NUCES Lahore">FAST-NUCES</option>
-                  <option value="NUST Islamabad">NUST Islamabad</option>
-                  <option value="LUMS Lahore">LUMS Lahore</option>
-                  <option value="GIKI Swabi">GIKI Swabi</option>
-                </select>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-xl font-bold text-[#151C16] dark:text-[#F0F4E8]">
+                      {selectedStudent.name}
+                    </h2>
+                    {selectedStudent.isVerified ? (
+                      <span className="flex items-center gap-1 rounded-full bg-[#E8F2D8] dark:bg-[#222B25] px-2.5 py-0.5 text-[11px] font-bold text-[#5B8A3C] dark:text-[#8EB665] border border-[#5B8A3C]/30">
+                        <CheckCircle2 className="h-3 w-3" />
+                        <span>Verified</span>
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-[#FFF1F0] dark:bg-[#3B2220] px-2.5 py-0.5 text-[11px] font-bold text-[#FF453A] border border-[#FF453A]/30">
+                        Unverified
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-[#5F7362] dark:text-[#9BAE9A]">
+                    {selectedStudent.rollNo} · {selectedStudent.email} · {selectedStudent.university}
+                  </p>
+                </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-semibold text-[#9BAE9A]">Status:</span>
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="rounded-xl border border-[#2E3B32] bg-[#131715] px-3 py-2 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
+              {/* Administrative Action Controls */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  onClick={() => {
+                    setSparksAdjustment(100);
+                    setIsSparksModalOpen(true);
+                  }}
+                  className="flex items-center gap-1.5 rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] px-3 py-2 text-xs font-bold text-[#5856D6] hover:border-[#5856D6] transition-colors"
                 >
-                  <option value="All">All Statuses</option>
-                  <option value="active">Active</option>
-                  <option value="suspended">Suspended</option>
-                  <option value="graduated">Graduated</option>
-                </select>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Adjust Sparks ({selectedStudent.sparksBalance})</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setStreakAdjustment(selectedStudent.currentStreak);
+                    setShieldsAdjustment(selectedStudent.streakShields);
+                    setIsStreakModalOpen(true);
+                  }}
+                  className="flex items-center gap-1.5 rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] px-3 py-2 text-xs font-bold text-[#FF9500] hover:border-[#FF9500] transition-colors"
+                >
+                  <Flame className="h-3.5 w-3.5" />
+                  <span>Streak ({selectedStudent.currentStreak}d)</span>
+                </button>
+
+                <button
+                  onClick={() => handleTogglePro(selectedStudent)}
+                  className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
+                    selectedStudent.isPro
+                      ? 'border-[#5B8A3C] bg-[#E8F2D8] text-[#5B8A3C] dark:bg-[#222B25] dark:text-[#8EB665]'
+                      : 'border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] text-[#5F7362] dark:text-[#9BAE9A]'
+                  }`}
+                >
+                  <Crown className="h-3.5 w-3.5" />
+                  <span>{selectedStudent.isPro ? 'Pro VIP Active' : 'Grant Pro VIP'}</span>
+                </button>
+
+                <button
+                  onClick={() => handleToggleVerification(selectedStudent)}
+                  className="flex items-center gap-1.5 rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] px-3 py-2 text-xs font-semibold text-[#5F7362] dark:text-[#9BAE9A] hover:border-[#5B8A3C] transition-colors"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  <span>{selectedStudent.isVerified ? 'Revoke Verification' : 'Verify Scholar'}</span>
+                </button>
+
+                <button
+                  onClick={() => setIsAlertModalOpen(true)}
+                  className="flex items-center gap-1.5 rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] px-3 py-2 text-xs font-semibold text-[#5F7362] dark:text-[#9BAE9A] hover:border-[#5B8A3C] transition-colors"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  <span>Send Direct Alert</span>
+                </button>
+
+                <button
+                  onClick={() => handleResetPassword(selectedStudent)}
+                  className="flex items-center gap-1.5 rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] px-3 py-2 text-xs font-semibold text-[#5F7362] dark:text-[#9BAE9A] hover:border-[#FF9500] transition-colors"
+                >
+                  <KeyRound className="h-3.5 w-3.5" />
+                  <span>Reset Access Key</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Metrics Bar */}
+            <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="rounded-2xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-3">
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#5F7362] dark:text-[#9BAE9A]">
+                  Total Study Hours
+                </p>
+                <p className="mt-1 text-lg font-bold text-[#151C16] dark:text-[#F0F4E8]">
+                  {selectedStudent.totalStudyHours}h
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-3">
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#5F7362] dark:text-[#9BAE9A]">
+                  Completed Habits
+                </p>
+                <p className="mt-1 text-lg font-bold text-[#151C16] dark:text-[#F0F4E8]">
+                  {selectedStudent.completedTasksCount} Tasks
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-3">
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#5F7362] dark:text-[#9BAE9A]">
+                  Streak Shields
+                </p>
+                <p className="mt-1 text-lg font-bold text-[#34C759]">
+                  {selectedStudent.streakShields} Active
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-3">
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#5F7362] dark:text-[#9BAE9A]">
+                  Account Status
+                </p>
+                <p className="mt-1 text-lg font-bold text-[#5B8A3C] dark:text-[#8EB665] capitalize">
+                  {selectedStudent.status}
+                </p>
               </div>
             </div>
           </div>
-        </div>
+        )}
 
-        {/* Students Table */}
-        <div className="overflow-hidden rounded-2xl border border-[#2E3B32] bg-[#1B231D] shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#2E3B32] bg-[#131715] text-[11px] font-semibold uppercase tracking-wider text-[#9BAE9A]">
-                <tr>
-                  <th className="px-5 py-3.5">Scholar</th>
-                  <th className="px-5 py-3.5">Student ID & University</th>
-                  <th className="px-5 py-3.5">Major & Year</th>
-                  <th className="px-5 py-3.5">Sparks Balance</th>
-                  <th className="px-5 py-3.5">Streak & Shields</th>
-                  <th className="px-5 py-3.5">Status</th>
-                  <th className="px-5 py-3.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#2E3B32]/60">
-                {students.map((student) => (
+        {/* Temporary Password Modal Alert */}
+        {tempPasswordResult && (
+          <div className="rounded-2xl border-2 border-[#FF9500] bg-[#FFF9F2] dark:bg-[#2B231A] p-4 text-xs flex items-center justify-between">
+            <div>
+              <p className="font-bold text-[#FF9500]">Temporary Access Key Generated:</p>
+              <p className="mt-1 font-mono text-sm font-bold text-[#151C16] dark:text-[#F0F4E8]">
+                {tempPasswordResult}
+              </p>
+              <p className="text-[11px] text-[#5F7362] dark:text-[#9BAE9A]">
+                Share this key with the student to verify their password reset.
+              </p>
+            </div>
+            <button
+              onClick={() => setTempPasswordResult(null)}
+              className="rounded-lg border border-[#FF9500] px-3 py-1.5 font-bold text-[#FF9500] hover:bg-[#FF9500] hover:text-white transition-colors"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {/* Students Table (Subtle Border) */}
+        <div className="overflow-hidden rounded-3xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-white dark:bg-[#1B231D] shadow-sm">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] text-[10.5px] font-bold uppercase tracking-wider text-[#5F7362] dark:text-[#9BAE9A]">
+              <tr>
+                <th className="px-6 py-3.5">Student Scholar</th>
+                <th className="px-6 py-3.5">Roll Number</th>
+                <th className="px-6 py-3.5">University & Major</th>
+                <th className="px-6 py-3.5">Sparks Balance</th>
+                <th className="px-6 py-3.5">Streak</th>
+                <th className="px-6 py-3.5">Status</th>
+                <th className="px-6 py-3.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E2E8DF] dark:divide-[#2E3B32]">
+              {students.map((student) => {
+                const isSelected = selectedStudent?.id === student.id;
+
+                return (
                   <tr
                     key={student.id}
-                    className="group transition-colors hover:bg-[#222B25]/60"
+                    onClick={() => setSelectedStudent(student)}
+                    className={`cursor-pointer transition-colors ${
+                      isSelected
+                        ? 'bg-[#E8F2D8]/40 dark:bg-[#222B25]/60'
+                        : 'hover:bg-[#F6F8F5] dark:hover:bg-[#222B25]/30'
+                    }`}
                   >
-                    {/* Scholar Identity */}
-                    <td className="px-5 py-3.5">
+                    <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#8EB665] to-[#5B8A3C] font-bold text-[#131715] text-xs shadow-sm">
-                          {student.name.substring(0, 2).toUpperCase()}
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#5B8A3C] text-xs font-bold text-white">
+                          {student.name.split(' ').map((n) => n[0]).join('')}
                         </div>
                         <div>
-                          <div className="flex items-center gap-1.5 font-bold text-[#F0F4E8]">
-                            <span>{student.name}</span>
-                            {student.isVerified && (
-                              <ShieldCheck className="h-3.5 w-3.5 text-[#8EB665]" />
-                            )}
-                          </div>
-                          <p className="text-[11px] text-[#9BAE9A]">{student.email}</p>
+                          <p className="font-bold text-[#151C16] dark:text-[#F0F4E8]">
+                            {student.name}
+                          </p>
+                          <p className="text-[11px] text-[#5F7362] dark:text-[#9BAE9A]">
+                            {student.email}
+                          </p>
                         </div>
                       </div>
                     </td>
 
-                    {/* Student ID & Campus */}
-                    <td className="px-5 py-3.5">
-                      <p className="font-mono text-xs font-semibold text-[#8EB665]">{student.rollNo}</p>
-                      <p className="truncate max-w-[180px] text-[11px] text-[#9BAE9A]">{student.university}</p>
+                    <td className="px-6 py-4 font-mono font-semibold text-[#151C16] dark:text-[#F0F4E8]">
+                      {student.rollNo}
                     </td>
 
-                    {/* Major */}
-                    <td className="px-5 py-3.5">
-                      <p className="font-medium text-[#F0F4E8]">{student.major}</p>
-                      <p className="text-[11px] text-[#9BAE9A]">{student.academicYear}</p>
+                    <td className="px-6 py-4">
+                      <p className="font-semibold text-[#151C16] dark:text-[#F0F4E8]">
+                        {student.university}
+                      </p>
+                      <p className="text-[11px] text-[#5F7362] dark:text-[#9BAE9A]">
+                        {student.major} ({student.academicYear})
+                      </p>
                     </td>
 
-                    {/* Sparks */}
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-1.5 font-bold text-[#F0F4E8]">
-                        <Sparkles className="h-3.5 w-3.5 text-[#FFD60A]" />
+                    <td className="px-6 py-4">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#F6F8F5] dark:bg-[#222B25] px-2.5 py-1 font-bold text-[#5856D6] border border-[#E2E8DF] dark:border-[#2E3B32]">
+                        <Sparkles className="h-3 w-3" />
                         <span>{student.sparksBalance}</span>
-                      </div>
+                      </span>
                     </td>
 
-                    {/* Streak & Shields */}
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-1 font-bold text-[#FF9F0A]">
-                          <Flame className="h-3.5 w-3.5" />
-                          <span>{student.currentStreak}d</span>
-                        </div>
-                        <span className="rounded-md border border-[#2E3B32] bg-[#131715] px-1.5 py-0.5 text-[10px] text-[#8EB665]">
-                          {student.streakShields} Shields
-                        </span>
-                      </div>
+                    <td className="px-6 py-4">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#F6F8F5] dark:bg-[#222B25] px-2.5 py-1 font-bold text-[#FF9500] border border-[#E2E8DF] dark:border-[#2E3B32]">
+                        <Flame className="h-3 w-3" />
+                        <span>{student.currentStreak}d</span>
+                      </span>
                     </td>
 
-                    {/* Status */}
-                    <td className="px-5 py-3.5">
+                    <td className="px-6 py-4">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold capitalize ${
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                           student.status === 'active'
-                            ? 'bg-[#34C759]/15 text-[#34C759]'
-                            : student.status === 'suspended'
-                            ? 'bg-[#FF453A]/15 text-[#FF453A]'
-                            : 'bg-[#9BAE9A]/15 text-[#9BAE9A]'
+                            ? 'bg-[#E8F2D8] text-[#5B8A3C] dark:bg-[#222B25] dark:text-[#8EB665]'
+                            : 'bg-[#FFF1F0] text-[#FF453A] dark:bg-[#3B2220]'
                         }`}
                       >
-                        <span className={`h-1.5 w-1.5 rounded-full ${student.status === 'active' ? 'bg-[#34C759]' : 'bg-[#FF453A]'}`} />
                         {student.status}
                       </span>
                     </td>
 
-                    {/* Actions */}
-                    <td className="px-5 py-3.5 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td className="px-6 py-4 text-right">
+                      <div className="flex items-center justify-end gap-2">
                         <button
-                          onClick={() => {
-                            setSelectedStudent(student);
-                            setIsDetailDrawerOpen(true);
-                          }}
-                          className="rounded-lg border border-[#2E3B32] p-1.5 text-[#9BAE9A] transition-colors hover:border-[#8EB665] hover:text-[#8EB665]"
-                          title="View Scholar Profile"
-                        >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          onClick={() => {
-                            setSelectedStudent(student);
-                            setIsSparksModalOpen(true);
-                          }}
-                          className="rounded-lg border border-[#2E3B32] p-1.5 text-[#FFD60A] transition-colors hover:border-[#FFD60A] hover:bg-[#FFD60A]/10"
-                          title="Grant or Deduct Sparks"
-                        >
-                          <Coins className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          onClick={() => {
+                          onClick={(e) => {
+                            e.stopPropagation();
                             setSelectedStudent(student);
                             setFormData({
                               name: student.name,
@@ -460,321 +629,319 @@ export default function StudentsPage() {
                               major: student.major,
                               academicYear: student.academicYear,
                               sparksBalance: student.sparksBalance,
-                              status: student.status as any,
+                              currentStreak: student.currentStreak,
+                              status: student.status,
                             });
                             setIsEditModalOpen(true);
                           }}
-                          className="rounded-lg border border-[#2E3B32] p-1.5 text-[#9BAE9A] transition-colors hover:border-[#8EB665] hover:text-[#8EB665]"
+                          className="rounded-lg border border-[#E2E8DF] dark:border-[#2E3B32] p-1.5 text-[#5F7362] dark:text-[#9BAE9A] hover:border-[#5B8A3C] hover:text-[#5B8A3C] transition-colors"
                           title="Edit Profile"
                         >
                           <Edit className="h-3.5 w-3.5" />
                         </button>
-                        <button
-                          onClick={() => handleDeleteStudent(student.id)}
-                          className="rounded-lg border border-[#2E3B32] p-1.5 text-[#FF453A] transition-colors hover:border-[#FF453A] hover:bg-[#FF453A]/10"
-                          title="Delete Scholar Record"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        {students.length > 1 && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteStudent(student.id);
+                            }}
+                            className="rounded-lg border border-[#E2E8DF] dark:border-[#2E3B32] p-1.5 text-[#5F7362] dark:text-[#9BAE9A] hover:border-[#FF453A] hover:text-[#FF453A] transition-colors"
+                            title="Delete Student"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
 
-        {/* Student Detail Drawer */}
-        {isDetailDrawerOpen && selectedStudent && (
-          <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm">
-            <div className="h-full w-full max-w-md border-l border-[#2E3B32] bg-[#1B231D] p-6 shadow-2xl overflow-y-auto">
-              <div className="flex items-center justify-between border-b border-[#2E3B32] pb-4">
-                <h3 className="font-bubble text-lg font-bold text-[#F0F4E8]">Scholar Profile Dossier</h3>
-                <button
-                  onClick={() => setIsDetailDrawerOpen(false)}
-                  className="rounded-lg border border-[#2E3B32] p-1.5 text-[#9BAE9A] hover:text-[#F0F4E8]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              <div className="mt-6 space-y-6">
-                {/* Avatar Banner */}
-                <div className="flex items-center gap-4 rounded-2xl border border-[#2E3B32] bg-[#131715] p-4">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#8EB665] text-lg font-bold text-[#131715]">
-                    {selectedStudent.name.substring(0, 2).toUpperCase()}
-                  </div>
-                  <div>
-                    <h4 className="font-bubble text-base font-bold text-[#F0F4E8]">{selectedStudent.name}</h4>
-                    <p className="font-mono text-xs text-[#8EB665]">{selectedStudent.rollNo}</p>
-                    <p className="text-[11px] text-[#9BAE9A]">{selectedStudent.email}</p>
-                  </div>
-                </div>
-
-                {/* Profile Key-Value Pairs */}
-                <div className="space-y-3 rounded-2xl border border-[#2E3B32] bg-[#131715] p-4 text-xs">
-                  <div className="flex justify-between border-b border-[#2E3B32]/60 pb-2">
-                    <span className="text-[#9BAE9A]">University Campus:</span>
-                    <span className="font-semibold text-[#F0F4E8] text-right">{selectedStudent.university}</span>
-                  </div>
-                  <div className="flex justify-between border-b border-[#2E3B32]/60 pb-2">
-                    <span className="text-[#9BAE9A]">Major / Discipline:</span>
-                    <span className="font-semibold text-[#F0F4E8]">{selectedStudent.major}</span>
-                  </div>
-                  <div className="flex justify-between border-b border-[#2E3B32]/60 pb-2">
-                    <span className="text-[#9BAE9A]">Academic Batch:</span>
-                    <span className="font-semibold text-[#F0F4E8]">{selectedStudent.academicYear}</span>
-                  </div>
-                  <div className="flex justify-between border-b border-[#2E3B32]/60 pb-2">
-                    <span className="text-[#9BAE9A]">Avatar Key:</span>
-                    <span className="font-mono text-[#8EB665]">{selectedStudent.avatarStyle}</span>
-                  </div>
-                  <div className="flex justify-between border-b border-[#2E3B32]/60 pb-2">
-                    <span className="text-[#9BAE9A]">Verification Status:</span>
-                    <span className={selectedStudent.isVerified ? 'text-[#34C759] font-bold' : 'text-[#FF9F0A] font-bold'}>
-                      {selectedStudent.isVerified ? '[VERIFIED AUTH]' : '[PENDING EMAIL CHECK]'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#9BAE9A]">Account Created:</span>
-                    <span className="text-[#F0F4E8]">{selectedStudent.createdAt}</span>
-                  </div>
-                </div>
-
-                {/* Telemetry Stats */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-2xl border border-[#2E3B32] bg-[#131715] p-3 text-center">
-                    <p className="text-[10px] uppercase font-bold text-[#9BAE9A]">Current Streak</p>
-                    <p className="mt-1 font-bubble text-xl font-bold text-[#FF9F0A]">{selectedStudent.currentStreak} Days</p>
-                  </div>
-                  <div className="rounded-2xl border border-[#2E3B32] bg-[#131715] p-3 text-center">
-                    <p className="text-[10px] uppercase font-bold text-[#9BAE9A]">Longest Streak</p>
-                    <p className="mt-1 font-bubble text-xl font-bold text-[#8EB665]">{selectedStudent.longestStreak} Days</p>
-                  </div>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="space-y-2 pt-4">
-                  <button
-                    onClick={() => handleToggleVerification(selectedStudent.id)}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#2E3B32] bg-[#131715] py-2.5 text-xs font-semibold text-[#F0F4E8] transition-all hover:border-[#8EB665]"
-                  >
-                    <ShieldCheck className="h-4 w-4 text-[#8EB665]" />
-                    <span>{selectedStudent.isVerified ? 'Revoke Verification' : 'Verify Student Profile'}</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setIsDetailDrawerOpen(false);
-                      setIsSparksModalOpen(true);
-                    }}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#8EB665] py-2.5 text-xs font-bold text-[#131715] shadow-md transition-all hover:bg-[#7ea457]"
-                  >
-                    <Sparkles className="h-4 w-4" />
-                    <span>Adjust Sparks Balance</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Sparks Adjustment Modal */}
+        {/* Modal: Adjust Sparks */}
         {isSparksModalOpen && selectedStudent && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-            <div className="w-full max-w-md rounded-2xl border border-[#2E3B32] bg-[#1B231D] p-6 shadow-2xl">
-              <div className="flex items-center justify-between border-b border-[#2E3B32] pb-4">
-                <div className="flex items-center gap-2">
-                  <Coins className="h-5 w-5 text-[#FFD60A]" />
-                  <h3 className="font-bubble text-base font-bold text-[#F0F4E8]">Adjust Sparks Ledger</h3>
-                </div>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+            <div className="w-full max-w-md rounded-3xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-white dark:bg-[#1B231D] p-6 shadow-xl">
+              <div className="flex items-center justify-between border-b border-[#E2E8DF] dark:border-[#2E3B32] pb-3">
+                <h3 className="text-base font-bold text-[#151C16] dark:text-[#F0F4E8]">
+                  Adjust Sparks for {selectedStudent.name}
+                </h3>
                 <button
                   onClick={() => setIsSparksModalOpen(false)}
-                  className="rounded-lg border border-[#2E3B32] p-1 text-[#9BAE9A] hover:text-[#F0F4E8]"
+                  className="rounded-lg p-1 text-[#5F7362] dark:text-[#9BAE9A]"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              <form onSubmit={handleAdjustSparks} className="mt-4 space-y-4">
+              <div className="mt-4 space-y-4 text-xs">
                 <div>
-                  <p className="text-xs text-[#9BAE9A]">
-                    Recipient: <strong className="text-[#F0F4E8]">{selectedStudent.name}</strong> ({selectedStudent.rollNo})
-                  </p>
-                  <p className="text-xs text-[#9BAE9A] mt-1">
-                    Current Balance: <strong className="text-[#8EB665]">{selectedStudent.sparksBalance} Sparks</strong>
-                  </p>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#9BAE9A]">
-                    Amount (Positive to grant, Negative to deduct)
+                  <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">
+                    Sparks Adjustment Amount (Positive to add, Negative to deduct)
                   </label>
                   <input
                     type="number"
                     value={sparksAdjustment}
                     onChange={(e) => setSparksAdjustment(parseInt(e.target.value) || 0)}
-                    className="mt-1.5 w-full rounded-xl border border-[#2E3B32] bg-[#131715] px-3.5 py-2.5 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
-                    required
+                    className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#9BAE9A]">
-                    Administrative Reason / Memo
+                  <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">
+                    Reason for Adjustment
                   </label>
                   <input
                     type="text"
                     value={sparksReason}
                     onChange={(e) => setSparksReason(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-[#2E3B32] bg-[#131715] px-3.5 py-2.5 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
-                    placeholder="e.g. Squad tournament victory bonus"
-                    required
+                    className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
                   />
                 </div>
 
-                <div className="flex items-center justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsSparksModalOpen(false)}
-                    className="rounded-xl border border-[#2E3B32] px-4 py-2 text-xs font-semibold text-[#9BAE9A] hover:text-[#F0F4E8]"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="rounded-xl bg-[#8EB665] px-4 py-2 text-xs font-bold text-[#131715] hover:bg-[#7ea457]"
-                  >
-                    Commit Adjustment
-                  </button>
+                <div className="rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-3">
+                  <span className="text-[#5F7362] dark:text-[#9BAE9A]">New Resulting Balance: </span>
+                  <span className="font-bold text-[#5856D6]">
+                    {Math.max(0, selectedStudent.sparksBalance + sparksAdjustment)} Sparks
+                  </span>
                 </div>
-              </form>
+              </div>
+
+              <div className="mt-6 flex items-center justify-end gap-3 border-t border-[#E2E8DF] dark:border-[#2E3B32] pt-4">
+                <button
+                  onClick={() => setIsSparksModalOpen(false)}
+                  className="rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] px-4 py-2 text-xs font-semibold text-[#5F7362] dark:text-[#9BAE9A]"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleAdjustSparks}
+                  className="rounded-xl bg-[#5B8A3C] px-4 py-2 text-xs font-bold text-white hover:bg-[#4d7532] transition-colors shadow-sm"
+                >
+                  Apply Sparks
+                </button>
+              </div>
             </div>
           </div>
         )}
 
-        {/* Add / Edit Student Modal */}
+        {/* Modal: Adjust Streak */}
+        {isStreakModalOpen && selectedStudent && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+            <div className="w-full max-w-md rounded-3xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-white dark:bg-[#1B231D] p-6 shadow-xl">
+              <div className="flex items-center justify-between border-b border-[#E2E8DF] dark:border-[#2E3B32] pb-3">
+                <h3 className="text-base font-bold text-[#151C16] dark:text-[#F0F4E8]">
+                  Adjust Streak & Shields for {selectedStudent.name}
+                </h3>
+                <button
+                  onClick={() => setIsStreakModalOpen(false)}
+                  className="rounded-lg p-1 text-[#5F7362] dark:text-[#9BAE9A]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-4 space-y-4 text-xs">
+                <div>
+                  <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">
+                    Current Streak (Days)
+                  </label>
+                  <input
+                    type="number"
+                    value={streakAdjustment}
+                    onChange={(e) => setStreakAdjustment(parseInt(e.target.value) || 0)}
+                    className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">
+                    Streak Shields Count (Max 2)
+                  </label>
+                  <input
+                    type="number"
+                    max={2}
+                    min={0}
+                    value={shieldsAdjustment}
+                    onChange={(e) => setShieldsAdjustment(parseInt(e.target.value) || 0)}
+                    className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
+                  />
+                </div>
+              </div>
+
+              <div className="mt-6 flex items-center justify-end gap-3 border-t border-[#E2E8DF] dark:border-[#2E3B32] pt-4">
+                <button
+                  onClick={() => setIsStreakModalOpen(false)}
+                  className="rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] px-4 py-2 text-xs font-semibold text-[#5F7362] dark:text-[#9BAE9A]"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleAdjustStreak}
+                  className="rounded-xl bg-[#FF9500] px-4 py-2 text-xs font-bold text-white hover:bg-[#e08300] transition-colors shadow-sm"
+                >
+                  Update Streak
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Modal: Direct Alert */}
+        {isAlertModalOpen && selectedStudent && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+            <div className="w-full max-w-md rounded-3xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-white dark:bg-[#1B231D] p-6 shadow-xl">
+              <div className="flex items-center justify-between border-b border-[#E2E8DF] dark:border-[#2E3B32] pb-3">
+                <h3 className="text-base font-bold text-[#151C16] dark:text-[#F0F4E8]">
+                  Send Direct Alert to {selectedStudent.name}
+                </h3>
+                <button
+                  onClick={() => setIsAlertModalOpen(false)}
+                  className="rounded-lg p-1 text-[#5F7362] dark:text-[#9BAE9A]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-4 space-y-4 text-xs">
+                <div>
+                  <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">
+                    Notification Title
+                  </label>
+                  <input
+                    type="text"
+                    value={alertTitle}
+                    onChange={(e) => setAlertTitle(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">
+                    Message Content
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={alertMessage}
+                    onChange={(e) => setAlertMessage(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
+                  />
+                </div>
+              </div>
+
+              <div className="mt-6 flex items-center justify-end gap-3 border-t border-[#E2E8DF] dark:border-[#2E3B32] pt-4">
+                <button
+                  onClick={() => setIsAlertModalOpen(false)}
+                  className="rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] px-4 py-2 text-xs font-semibold text-[#5F7362] dark:text-[#9BAE9A]"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSendAlert}
+                  className="rounded-xl bg-[#5B8A3C] px-4 py-2 text-xs font-bold text-white hover:bg-[#4d7532] transition-colors shadow-sm"
+                >
+                  Dispatch Alert
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Modal: Add or Edit Student */}
         {(isAddModalOpen || isEditModalOpen) && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-            <div className="w-full max-w-lg rounded-2xl border border-[#2E3B32] bg-[#1B231D] p-6 shadow-2xl">
-              <div className="flex items-center justify-between border-b border-[#2E3B32] pb-4">
-                <h3 className="font-bubble text-base font-bold text-[#F0F4E8]">
-                  {isAddModalOpen ? 'Register New Student Scholar' : 'Edit Scholar Profile'}
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+            <div className="w-full max-w-lg rounded-3xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-white dark:bg-[#1B231D] p-6 shadow-xl">
+              <div className="flex items-center justify-between border-b border-[#E2E8DF] dark:border-[#2E3B32] pb-3">
+                <h3 className="text-base font-bold text-[#151C16] dark:text-[#F0F4E8]">
+                  {isEditModalOpen ? 'Edit Student Profile' : 'Enroll New Student'}
                 </h3>
                 <button
                   onClick={() => {
                     setIsAddModalOpen(false);
                     setIsEditModalOpen(false);
                   }}
-                  className="rounded-lg border border-[#2E3B32] p-1 text-[#9BAE9A] hover:text-[#F0F4E8]"
+                  className="rounded-lg p-1 text-[#5F7362] dark:text-[#9BAE9A]"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              <form onSubmit={isAddModalOpen ? handleCreateStudent : handleUpdateStudent} className="mt-4 space-y-3.5">
+              <form onSubmit={handleSaveStudent} className="mt-4 space-y-4 text-xs">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#9BAE9A]">Full Name</label>
+                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Full Name</label>
                     <input
                       type="text"
+                      required
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className="mt-1 w-full rounded-xl border border-[#2E3B32] bg-[#131715] px-3 py-2 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
-                      required
+                      className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#9BAE9A]">Student Roll Number</label>
+                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Roll Number</label>
                     <input
                       type="text"
+                      required
                       value={formData.rollNo}
                       onChange={(e) => setFormData({ ...formData, rollNo: e.target.value })}
-                      className="mt-1 w-full rounded-xl border border-[#2E3B32] bg-[#131715] px-3 py-2 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
-                      required
+                      className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#9BAE9A]">University Email</label>
+                  <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Academic Email</label>
                   <input
                     type="email"
+                    required
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-[#2E3B32] bg-[#131715] px-3 py-2 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
-                    required
+                    className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#9BAE9A]">University Campus</label>
-                    <select
+                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">University</label>
+                    <input
+                      type="text"
+                      required
                       value={formData.university}
                       onChange={(e) => setFormData({ ...formData, university: e.target.value })}
-                      className="mt-1 w-full rounded-xl border border-[#2E3B32] bg-[#131715] px-3 py-2 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
-                    >
-                      <option value="Punjab Tianjin University of Technology">PTUT Lahore</option>
-                      <option value="FAST-NUCES Lahore">FAST-NUCES Lahore</option>
-                      <option value="NUST Islamabad">NUST Islamabad</option>
-                      <option value="LUMS Lahore">LUMS Lahore</option>
-                      <option value="GIKI Swabi">GIKI Swabi</option>
-                    </select>
+                      className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
+                    />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#9BAE9A]">Major Discipline</label>
+                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Major / Degree</label>
                     <input
                       type="text"
+                      required
                       value={formData.major}
                       onChange={(e) => setFormData({ ...formData, major: e.target.value })}
-                      className="mt-1 w-full rounded-xl border border-[#2E3B32] bg-[#131715] px-3 py-2 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
-                      required
+                      className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-[#9BAE9A]">Academic Batch</label>
-                    <input
-                      type="text"
-                      value={formData.academicYear}
-                      onChange={(e) => setFormData({ ...formData, academicYear: e.target.value })}
-                      className="mt-1 w-full rounded-xl border border-[#2E3B32] bg-[#131715] px-3 py-2 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-[#9BAE9A]">Status</label>
-                    <select
-                      value={formData.status}
-                      onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
-                      className="mt-1 w-full rounded-xl border border-[#2E3B32] bg-[#131715] px-3 py-2 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
-                    >
-                      <option value="active">Active</option>
-                      <option value="suspended">Suspended</option>
-                      <option value="graduated">Graduated</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-end gap-3 pt-3">
+                <div className="flex items-center justify-end gap-3 border-t border-[#E2E8DF] dark:border-[#2E3B32] pt-4">
                   <button
                     type="button"
                     onClick={() => {
                       setIsAddModalOpen(false);
                       setIsEditModalOpen(false);
                     }}
-                    className="rounded-xl border border-[#2E3B32] px-4 py-2 text-xs font-semibold text-[#9BAE9A] hover:text-[#F0F4E8]"
+                    className="rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] px-4 py-2 text-xs font-semibold text-[#5F7362] dark:text-[#9BAE9A]"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="rounded-xl bg-[#8EB665] px-4 py-2 text-xs font-bold text-[#131715] hover:bg-[#7ea457]"
+                    className="rounded-xl bg-[#5B8A3C] px-5 py-2 text-xs font-bold text-white hover:bg-[#4d7532] transition-colors shadow-sm"
                   >
-                    {isAddModalOpen ? 'Save Scholar' : 'Update Profile'}
+                    {isEditModalOpen ? 'Save Changes' : 'Enroll Student'}
                   </button>
                 </div>
               </form>

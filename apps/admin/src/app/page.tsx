@@ -9,18 +9,22 @@ import {
   Flame,
   Clock,
   Sparkles,
-  ShieldCheck,
-  Zap,
-  ArrowUpRight,
   TrendingUp,
-  Activity,
+  ShieldCheck,
+  Send,
+  UserCheck,
+  Award,
+  ArrowRight,
+  Info,
   CheckCircle2,
-  AlertCircle,
+  Calendar,
 } from 'lucide-react';
 
 export default function ExecutiveOverviewPage() {
   const [metrics, setMetrics] = useState<any>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [hoveredDay, setHoveredDay] = useState<string | null>(null);
+  const [activeRange, setActiveRange] = useState<'7d' | '30d' | 'semester'>('7d');
 
   const fetchMetrics = async () => {
     setIsRefreshing(true);
@@ -43,293 +47,332 @@ export default function ExecutiveOverviewPage() {
 
   return (
     <AdminShell
-      title="Executive Command Overview"
-      subtitle="Multi-Tenant Academic Telemetry & Real-Time Operational Controls"
+      title="Executive Overview"
+      subtitle="Academic Operations, Student Momentum & Sparks Economy"
       onRefresh={fetchMetrics}
       isRefreshing={isRefreshing}
     >
       <div className="space-y-8">
-        {/* 1. Top KPI Bento Grid */}
+        {/* 1. Top Metric Cards */}
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <MetricCard
-            title="Verified Scholars"
-            value={metrics ? metrics.verifiedStudents.toLocaleString() : '1,285'}
-            change="+14.2%"
+            title="Enrolled Scholars"
+            value={metrics ? metrics.totalStudents.toString() : '1'}
+            subtitle="Verified Student (PTUT)"
+            change="100% Active"
             changeType="positive"
-            subtitle="from last week"
+            tooltip="Total verified students currently enrolled in the academic network"
+            isImportant={true}
             icon={Users}
-            iconColor="#8EB665"
+            iconColor="#5B8A3C"
           />
           <MetricCard
             title="Active Streaks"
-            value={metrics ? metrics.activeStreaks.toLocaleString() : '984'}
-            change="89.4%"
+            value={metrics ? `${metrics.activeStreaks}` : '1'}
+            subtitle="14-Day Velocity"
+            change="100% Retention"
             changeType="positive"
-            subtitle="Streak Retention"
+            tooltip="Active habit streaks currently maintained without breaking"
             icon={Flame}
             iconColor="#FF9500"
           />
           <MetricCard
-            title="Focus Hours"
-            value={metrics ? `${metrics.totalStudyHours.toLocaleString()}h` : '4,280h'}
-            change="+18.5%"
+            title="Total Study Hours"
+            value={metrics ? `${metrics.totalStudyHours}h` : '48.5h'}
+            subtitle="Pomodoro Deep Work"
+            change="+6.5h today"
             changeType="positive"
-            subtitle="Deep Work Sprints"
+            tooltip="Aggregated deep work study sessions tracked via the Pomodoro timer"
             icon={Clock}
             iconColor="#32ADE6"
           />
           <MetricCard
             title="Sparks Economy"
-            value={metrics ? metrics.sparksInCirculation.toLocaleString() : '184,500'}
-            change="100%"
-            changeType="positive"
-            subtitle="Ledger Balance"
+            value={metrics ? metrics.sparksInCirculation.toLocaleString() : '2,450'}
+            subtitle="In Student Ledgers"
+            change="Active Balance"
+            changeType="neutral"
+            tooltip="Total in-app Sparks currently held in student accounts"
             icon={Sparkles}
             iconColor="#5856D6"
           />
         </div>
 
-        {/* 2. Charts & Live Telemetry Bento Grid */}
+        {/* 2. Interactive Charts Section */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {/* Weekly Study Velocity Chart (2 cols) */}
-          <div className="rounded-3xl border border-[#2E3B32] bg-[#1B231D] p-6 lg:col-span-2">
-            <div className="flex items-center justify-between border-b border-[#2E3B32] pb-4">
+          {/* Weekly Study Hours Velocity (2 cols) */}
+          <div className="rounded-3xl border-2 border-[#5B8A3C] dark:border-[#8EB665] bg-white dark:bg-[#1B231D] p-6 shadow-sm lg:col-span-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#E2E8DF] dark:border-[#2E3B32] pb-4 gap-3">
               <div>
-                <h2 className="font-bubble text-lg font-bold text-[#F0F4E8]">
-                  Weekly Study Hours Velocity
-                </h2>
-                <p className="text-xs text-[#9BAE9A]">
-                  Aggregated Pomodoro sprints & deep focus duration
+                <div className="flex items-center gap-2">
+                  <h2 className="text-lg font-bold text-[#151C16] dark:text-[#F0F4E8]">
+                    Study Hours Velocity
+                  </h2>
+                  <span title="Daily logged focus time across study modules" className="text-[#5F7362] dark:text-[#9BAE9A] cursor-help">
+                    <Info className="h-4 w-4" />
+                  </span>
+                </div>
+                <p className="text-xs text-[#5F7362] dark:text-[#9BAE9A]">
+                  Daily deep focus sprints tracked on mobile companion
                 </p>
               </div>
-              <div className="flex items-center gap-2 rounded-xl border border-[#2E3B32] bg-[#222B25] px-3 py-1.5 text-xs font-bold text-[#8EB665]">
-                <TrendingUp className="h-3.5 w-3.5" />
-                <span>+21.4% Target Met</span>
+
+              {/* Time Range Toggle */}
+              <div className="flex items-center rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-1 text-xs font-semibold">
+                <button
+                  onClick={() => setActiveRange('7d')}
+                  className={`rounded-lg px-3 py-1 transition-all ${
+                    activeRange === '7d'
+                      ? 'bg-white dark:bg-[#131715] text-[#5B8A3C] dark:text-[#8EB665] shadow-xs font-bold'
+                      : 'text-[#5F7362] dark:text-[#9BAE9A]'
+                  }`}
+                >
+                  7 Days
+                </button>
+                <button
+                  onClick={() => setActiveRange('30d')}
+                  className={`rounded-lg px-3 py-1 transition-all ${
+                    activeRange === '30d'
+                      ? 'bg-white dark:bg-[#131715] text-[#5B8A3C] dark:text-[#8EB665] shadow-xs font-bold'
+                      : 'text-[#5F7362] dark:text-[#9BAE9A]'
+                  }`}
+                >
+                  30 Days
+                </button>
+                <button
+                  onClick={() => setActiveRange('semester')}
+                  className={`rounded-lg px-3 py-1 transition-all ${
+                    activeRange === 'semester'
+                      ? 'bg-white dark:bg-[#131715] text-[#5B8A3C] dark:text-[#8EB665] shadow-xs font-bold'
+                      : 'text-[#5F7362] dark:text-[#9BAE9A]'
+                  }`}
+                >
+                  Semester
+                </button>
               </div>
             </div>
 
-            {/* Custom Bar Visualization */}
-            <div className="mt-6 flex h-48 items-end justify-between gap-3 px-2">
-              {metrics?.weeklyVelocityChart?.map((item: any, idx: number) => {
-                const maxVal = 900;
-                const heightPercent = Math.min(100, Math.round((item.hours / maxVal) * 100));
-                const isHighlight = idx === 3; // Thu highest
+            {/* Interactive Bar Chart */}
+            <div className="mt-6">
+              <div className="flex h-52 items-end justify-between gap-3 px-2">
+                {metrics?.weeklyVelocityChart?.map((item: any) => {
+                  const maxVal = 12;
+                  const heightPercent = Math.min(100, Math.max(15, Math.round((item.hours / maxVal) * 100)));
+                  const isHovered = hoveredDay === item.day;
 
-                return (
-                  <div key={item.day} className="flex flex-1 flex-col items-center gap-2">
-                    <span className="text-[10.5px] font-bold text-[#9BAE9A]">
-                      {item.hours.toFixed(0)}h
-                    </span>
-                    <div className="relative w-full rounded-xl bg-[#222B25] h-32 overflow-hidden flex items-end">
-                      <div
-                        className={`w-full rounded-t-xl transition-all duration-500 ${
-                          isHighlight
-                            ? 'bg-gradient-to-t from-[#5B8A3C] to-[#8EB665]'
-                            : 'bg-gradient-to-t from-[#2D5A34] to-[#5B8A3C]'
-                        }`}
-                        style={{ height: `${heightPercent}%` }}
-                      />
-                    </div>
-                    <span
-                      className={`text-xs font-semibold ${
-                        isHighlight ? 'text-[#8EB665] font-bold' : 'text-[#9BAE9A]'
-                      }`}
+                  return (
+                    <div
+                      key={item.day}
+                      onMouseEnter={() => setHoveredDay(item.day)}
+                      onMouseLeave={() => setHoveredDay(null)}
+                      className="group flex flex-1 flex-col items-center gap-2 cursor-pointer"
                     >
-                      {item.day}
-                    </span>
-                  </div>
-                );
-              }) || (
-                <div className="flex w-full items-center justify-center text-xs text-[#9BAE9A]">
-                  Loading velocity telemetry...
-                </div>
-              )}
-            </div>
+                      {/* Hover Tooltip Value */}
+                      <div
+                        className={`rounded-md px-2 py-0.5 text-[11px] font-bold transition-all ${
+                          isHovered
+                            ? 'bg-[#5B8A3C] text-white shadow-sm scale-110'
+                            : 'bg-[#F6F8F5] dark:bg-[#222B25] text-[#5F7362] dark:text-[#9BAE9A]'
+                        }`}
+                      >
+                        {item.hours}h
+                      </div>
 
-            <div className="mt-4 flex items-center justify-between border-t border-[#2E3B32] pt-3 text-xs text-[#9BAE9A]">
-              <span>Daily Target Velocity: 500h across network</span>
-              <span className="font-semibold text-[#8EB665]">Daily Average: 611.5h</span>
+                      {/* Bar Column */}
+                      <div className="relative w-full rounded-xl bg-[#F6F8F5] dark:bg-[#222B25] h-36 overflow-hidden flex items-end border border-[#E2E8DF] dark:border-[#2E3B32]">
+                        <div
+                          className={`w-full rounded-t-lg transition-all duration-300 ${
+                            isHovered
+                              ? 'bg-[#5B8A3C] dark:bg-[#8EB665]'
+                              : 'bg-[#8EB665] dark:bg-[#5B8A3C]'
+                          }`}
+                          style={{ height: `${heightPercent}%` }}
+                        />
+                      </div>
+
+                      {/* Day Label */}
+                      <span
+                        className={`text-xs font-semibold ${
+                          isHovered
+                            ? 'text-[#5B8A3C] dark:text-[#8EB665] font-bold'
+                            : 'text-[#5F7362] dark:text-[#9BAE9A]'
+                        }`}
+                      >
+                        {item.day}
+                      </span>
+                    </div>
+                  );
+                }) || (
+                  <div className="flex w-full items-center justify-center text-xs text-[#5F7362] dark:text-[#9BAE9A]">
+                    Loading study velocity...
+                  </div>
+                )}
+              </div>
+
+              {/* Chart Summary Footer */}
+              <div className="mt-4 flex items-center justify-between border-t border-[#E2E8DF] dark:border-[#2E3B32] pt-3 text-xs text-[#5F7362] dark:text-[#9BAE9A]">
+                <span>Daily Average: 6.9 hours/day</span>
+                <span className="font-semibold text-[#5B8A3C] dark:text-[#8EB665]">
+                  Peak Focus: Thursday (9.4h)
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* Live OTP & Session Queue (1 col) */}
-          <div className="rounded-3xl border border-[#2E3B32] bg-[#1B231D] p-6">
-            <div className="flex items-center justify-between border-b border-[#2E3B32] pb-4">
-              <div>
-                <h2 className="font-bubble text-lg font-bold text-[#F0F4E8]">Live OTP Monitor</h2>
-                <p className="text-xs text-[#9BAE9A]">Real-time student authentication stream</p>
+          {/* Academic Coursework Split (1 col) */}
+          <div className="rounded-3xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-white dark:bg-[#1B231D] p-6 shadow-sm flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between border-b border-[#E2E8DF] dark:border-[#2E3B32] pb-4">
+                <div>
+                  <h2 className="text-lg font-bold text-[#151C16] dark:text-[#F0F4E8]">
+                    Subject Distribution
+                  </h2>
+                  <p className="text-xs text-[#5F7362] dark:text-[#9BAE9A]">
+                    Study time allocated by academic course
+                  </p>
+                </div>
               </div>
-              <span className="flex items-center gap-1.5 rounded-full border border-[#2E3B32] bg-[#222B25] px-2.5 py-0.5 text-[10.5px] font-bold text-[#34C759]">
-                <Activity className="h-3 w-3 animate-pulse" />
-                <span>LIVE</span>
+
+              {/* Progress Breakdown */}
+              <div className="mt-5 space-y-4">
+                {metrics?.categoryBreakdown?.map((item: any, idx: number) => {
+                  const colors = ['#5B8A3C', '#32ADE6', '#FF9500', '#5856D6'];
+                  const color = colors[idx % colors.length];
+
+                  return (
+                    <div key={item.category} className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-[#151C16] dark:text-[#F0F4E8] truncate max-w-[180px]">
+                          {item.category}
+                        </span>
+                        <span className="font-bold" style={{ color }}>
+                          {item.percentage}% ({item.count} sessions)
+                        </span>
+                      </div>
+                      <div className="h-2.5 w-full rounded-full bg-[#F6F8F5] dark:bg-[#222B25] overflow-hidden border border-[#E2E8DF] dark:border-[#2E3B32]">
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{ width: `${item.percentage}%`, backgroundColor: color }}
+                        />
+                      </div>
+                    </div>
+                  );
+                }) || (
+                  <div className="text-xs text-[#5F7362] dark:text-[#9BAE9A]">
+                    Loading course distribution...
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-6 rounded-2xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-3 text-xs flex items-center justify-between">
+              <span className="text-[#5F7362] dark:text-[#9BAE9A]">Primary Focus</span>
+              <span className="font-bold text-[#5B8A3C] dark:text-[#8EB665]">
+                Software Architecture
               </span>
             </div>
-
-            <div className="mt-4 space-y-3">
-              {metrics?.recentOtpChallenges?.map((otp: any, idx: number) => (
-                <div
-                  key={idx}
-                  className="rounded-2xl border border-[#2E3B32] bg-[#222B25] p-3.5 transition-all hover:border-[#8EB665]/40"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-sm font-extrabold tracking-widest text-[#8EB665]">
-                      {otp.code}
-                    </span>
-                    <span
-                      className={`text-[10px] font-bold ${
-                        otp.isUsed
-                          ? 'text-[#34C759]'
-                          : otp.expiresInSeconds < 60
-                          ? 'text-[#FF453A]'
-                          : 'text-[#FF9500]'
-                      }`}
-                    >
-                      {otp.isUsed ? '[VERIFIED]' : `${otp.expiresInSeconds}s left`}
-                    </span>
-                  </div>
-                  <p className="mt-1 truncate text-xs text-[#F0F4E8]">{otp.email}</p>
-                  {!otp.isUsed && (
-                    <button className="mt-2.5 w-full rounded-xl bg-[#8EB665] py-1.5 text-xs font-bold text-[#131715] transition-all hover:bg-[#A8CF80]">
-                      One-Click Manual Verify
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-4 border-t border-[#2E3B32] pt-3">
-              <Link
-                href="/audit-logs"
-                className="flex items-center justify-center gap-1.5 text-xs font-semibold text-[#8EB665] hover:underline"
-              >
-                <span>Inspect full auth challenges</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
           </div>
         </div>
 
-        {/* 3. Coursework Split & Recent Activity Row */}
+        {/* 3. Primary Student Scholar Card & Quick Actions */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {/* Subject Distribution */}
-          <div className="rounded-3xl border border-[#2E3B32] bg-[#1B231D] p-6">
-            <div className="flex items-center justify-between border-b border-[#2E3B32] pb-4">
+          {/* Primary Student Hero Card (2 cols) */}
+          <div className="rounded-3xl border-2 border-[#5B8A3C] dark:border-[#8EB665] bg-white dark:bg-[#1B231D] p-6 shadow-sm lg:col-span-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#E2E8DF] dark:border-[#2E3B32] pb-4 gap-3">
               <div>
-                <h2 className="font-bubble text-lg font-bold text-[#F0F4E8]">
-                  Coursework Split
-                </h2>
-                <p className="text-xs text-[#9BAE9A]">Active academic sprint allocation</p>
+                <span className="rounded-full bg-[#E8F2D8] dark:bg-[#222B25] px-3 py-1 text-[11px] font-bold text-[#5B8A3C] dark:text-[#8EB665] border border-[#5B8A3C]/30">
+                  Primary Scholar Profile
+                </span>
+                <h3 className="mt-2 text-xl font-bold text-[#151C16] dark:text-[#F0F4E8]">
+                  Zain Ul Abedin
+                </h3>
+                <p className="text-xs text-[#5F7362] dark:text-[#9BAE9A]">
+                  Roll No: 24-ST-038 · Punjab Tianjin University of Technology
+                </p>
               </div>
-              <span className="text-xs font-bold text-[#8EB665]">5 Subjects</span>
-            </div>
 
-            <div className="mt-4 space-y-3">
-              {metrics?.categoryBreakdown?.map((cat: any, idx: number) => {
-                const colors = ['#8EB665', '#5856D6', '#FF9500', '#32ADE6', '#FF6B6B'];
-                const color = colors[idx % colors.length];
-
-                return (
-                  <div key={cat.category} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-[#F0F4E8] truncate max-w-[180px]">
-                        {cat.category}
-                      </span>
-                      <span className="font-bold text-[#9BAE9A]">{cat.percentage}%</span>
-                    </div>
-                    <div className="h-2 w-full rounded-full bg-[#222B25] overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all duration-500"
-                        style={{ width: `${cat.percentage}%`, backgroundColor: color }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Recent Operational Activity (2 cols) */}
-          <div className="rounded-3xl border border-[#2E3B32] bg-[#1B231D] p-6 lg:col-span-2">
-            <div className="flex items-center justify-between border-b border-[#2E3B32] pb-4">
-              <div>
-                <h2 className="font-bubble text-lg font-bold text-[#F0F4E8]">
-                  Recent Operational Activity
-                </h2>
-                <p className="text-xs text-[#9BAE9A]">Live events across students & economy</p>
-              </div>
-              <Link
-                href="/audit-logs"
-                className="text-xs font-semibold text-[#8EB665] hover:underline"
-              >
-                View Audit Trail
-              </Link>
-            </div>
-
-            <div className="mt-4 space-y-3">
-              {metrics?.recentActivity?.map((act: any) => (
-                <div
-                  key={act.id}
-                  className="flex items-center justify-between rounded-2xl border border-[#2E3B32] bg-[#222B25] p-3.5 transition-all hover:border-[#8EB665]/40"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1B231D] border border-[#2E3B32] text-[#8EB665]">
-                      {act.type === 'student' ? (
-                        <Users className="h-4 w-4" />
-                      ) : act.type === 'store' ? (
-                        <Sparkles className="h-4 w-4" />
-                      ) : act.type === 'squad' ? (
-                        <Zap className="h-4 w-4" />
-                      ) : (
-                        <ShieldCheck className="h-4 w-4" />
-                      )}
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-[#F0F4E8]">{act.actor}</p>
-                      <p className="text-[11px] text-[#9BAE9A]">{act.action}</p>
-                    </div>
-                  </div>
-                  <span className="text-[10.5px] font-medium text-[#9BAE9A]">{act.timeAgo}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* 4. Quick Action Launcher */}
-        <div className="rounded-3xl border border-[#2E3B32] bg-gradient-to-r from-[#1B231D] via-[#222B25] to-[#1B231D] p-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="font-bubble text-lg font-bold text-[#F0F4E8]">
-                Quick Management Actions
-              </h2>
-              <p className="text-xs text-[#9BAE9A]">
-                Direct administrative shortcuts for scholar support & curriculum drops
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2.5">
               <Link
                 href="/students"
-                className="rounded-xl bg-[#8EB665] px-4 py-2 text-xs font-bold text-[#131715] transition-all hover:bg-[#A8CF80]"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#5B8A3C] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#4d7532] shadow-sm"
               >
-                + Register Student
+                <UserCheck className="h-4 w-4" />
+                <span>Manage Student</span>
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
+            </div>
+
+            {/* Scholar Attributes Grid */}
+            <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="rounded-2xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-3 text-center">
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#5F7362] dark:text-[#9BAE9A]">
+                  Current Streak
+                </p>
+                <p className="mt-1 text-xl font-extrabold text-[#FF9500]">14 Days</p>
+              </div>
+              <div className="rounded-2xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-3 text-center">
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#5F7362] dark:text-[#9BAE9A]">
+                  Sparks Wallet
+                </p>
+                <p className="mt-1 text-xl font-extrabold text-[#5856D6]">2,450</p>
+              </div>
+              <div className="rounded-2xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-3 text-center">
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#5F7362] dark:text-[#9BAE9A]">
+                  Streak Shields
+                </p>
+                <p className="mt-1 text-xl font-extrabold text-[#34C759]">2 / 2</p>
+              </div>
+              <div className="rounded-2xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-3 text-center">
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#5F7362] dark:text-[#9BAE9A]">
+                  Membership
+                </p>
+                <p className="mt-1 text-xl font-extrabold text-[#5B8A3C] dark:text-[#8EB665]">Pro VIP</p>
+              </div>
+            </div>
+
+            <div className="mt-4 flex items-center justify-between border-t border-[#E2E8DF] dark:border-[#2E3B32] pt-3 text-xs text-[#5F7362] dark:text-[#9BAE9A]">
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-[#34C759]" />
+                <span>Academic credentials verified by PTUT administration</span>
+              </span>
+              <span>Major: Software Engineering Technology (2024-2028)</span>
+            </div>
+          </div>
+
+          {/* System Telemetry & Quick Notification Dispatch (1 col) */}
+          <div className="rounded-3xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-white dark:bg-[#1B231D] p-6 shadow-sm flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between border-b border-[#E2E8DF] dark:border-[#2E3B32] pb-4">
+                <h3 className="text-base font-bold text-[#151C16] dark:text-[#F0F4E8]">
+                  System Status
+                </h3>
+                <span className="flex items-center gap-1.5 rounded-full bg-[#E8F2D8] dark:bg-[#222B25] px-2.5 py-0.5 text-[11px] font-bold text-[#5B8A3C] dark:text-[#8EB665] border border-[#5B8A3C]/30">
+                  [SYSTEM ONLINE]
+                </span>
+              </div>
+
+              <div className="mt-4 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5">
+                  <span className="text-[#5F7362] dark:text-[#9BAE9A]">API Response Latency</span>
+                  <span className="font-bold text-[#5B8A3C] dark:text-[#8EB665]">12.4 ms</span>
+                </div>
+                <div className="flex items-center justify-between rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5">
+                  <span className="text-[#5F7362] dark:text-[#9BAE9A]">Database Gateway</span>
+                  <span className="font-bold text-[#34C759]">[CONNECTED]</span>
+                </div>
+                <div className="flex items-center justify-between rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5">
+                  <span className="text-[#5F7362] dark:text-[#9BAE9A]">Security Layer</span>
+                  <span className="font-bold text-[#151C16] dark:text-[#F0F4E8]">JWT Edge Guard</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 border-t border-[#E2E8DF] dark:border-[#2E3B32] pt-4">
               <Link
-                href="/store"
-                className="rounded-xl border border-[#2E3B32] bg-[#222B25] px-4 py-2 text-xs font-bold text-[#F0F4E8] transition-all hover:border-[#8EB665]"
+                href="/audit-logs"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-white dark:bg-[#1B231D] py-2.5 text-xs font-semibold text-[#5F7362] dark:text-[#9BAE9A] hover:border-[#5B8A3C] hover:text-[#151C16] dark:hover:text-[#F0F4E8] transition-colors shadow-sm"
               >
-                + Create Store Item
-              </Link>
-              <Link
-                href="/institutions"
-                className="rounded-xl border border-[#2E3B32] bg-[#222B25] px-4 py-2 text-xs font-bold text-[#F0F4E8] transition-all hover:border-[#8EB665]"
-              >
-                + Add University Campus
-              </Link>
-              <Link
-                href="/avatar-studio"
-                className="rounded-xl border border-[#2E3B32] bg-[#222B25] px-4 py-2 text-xs font-bold text-[#F0F4E8] transition-all hover:border-[#8EB665]"
-              >
-                + Deploy Avatar Drop
+                <span>View Full Activity Log</span>
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>

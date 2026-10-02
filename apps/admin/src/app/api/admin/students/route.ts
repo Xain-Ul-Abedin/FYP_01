@@ -32,10 +32,10 @@ export async function POST(req: NextRequest) {
     const created = await StudentService.createStudent(body);
 
     await AuditService.logAction(
-      'Admin User',
+      'Xain Wolf',
       'CREATE_STUDENT',
       'students',
-      `Registered new student: ${created.name} (${created.rollNo})`
+      `Enrolled new student: ${created.name} (${created.rollNo})`
     );
 
     return NextResponse.json({ success: true, data: created }, { status: 201 });
@@ -62,10 +62,10 @@ export async function PUT(req: NextRequest) {
     }
 
     await AuditService.logAction(
-      'Admin User',
+      'Xain Wolf',
       'UPDATE_STUDENT',
       'students',
-      `Updated profile fields for ${updated.name} (${updated.rollNo})`
+      `Updated academic profile for ${updated.name} (${updated.rollNo})`
     );
 
     return NextResponse.json({ success: true, data: updated });
@@ -80,7 +80,7 @@ export async function PUT(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   try {
     const body = await req.json();
-    const { id, action, amount, reason } = body;
+    const { id, action, amount, reason, streak, shields, title, message } = body;
 
     if (!id) {
       return NextResponse.json({ success: false, error: 'Student ID is required' }, { status: 400 });
@@ -90,19 +90,61 @@ export async function PATCH(req: NextRequest) {
     if (action === 'toggle_verification') {
       result = await StudentService.toggleVerification(id);
       await AuditService.logAction(
-        'Admin User',
+        'Xain Wolf',
         'TOGGLE_VERIFICATION',
         'students',
         `Toggled verification status to ${result?.isVerified} for ${result?.name}`
       );
+    } else if (action === 'toggle_pro') {
+      result = await StudentService.toggleProStatus(id);
+      await AuditService.logAction(
+        'Xain Wolf',
+        'TOGGLE_PRO_STATUS',
+        'students',
+        `Toggled Pro VIP subscription to ${result?.isPro} for ${result?.name}`
+      );
     } else if (action === 'adjust_sparks') {
       result = await StudentService.adjustSparks(id, amount || 0, reason || 'Admin grant');
       await AuditService.logAction(
-        'Admin User',
+        'Xain Wolf',
         'ADJUST_SPARKS',
         'store',
         `Adjusted Sparks by ${amount > 0 ? '+' : ''}${amount} for ${result?.name}. Reason: ${reason}`
       );
+    } else if (action === 'adjust_streak') {
+      result = await StudentService.adjustStreak(id, streak ?? 1, shields);
+      await AuditService.logAction(
+        'Xain Wolf',
+        'ADJUST_STREAK',
+        'students',
+        `Adjusted Streak to ${streak}d (Shields: ${shields}) for ${result?.name}`
+      );
+    } else if (action === 'reset_password') {
+      const student = await StudentService.getStudentById(id);
+      const tempKey = `SYNCRA-PASS-${Math.floor(100000 + Math.random() * 900000)}`;
+      await AuditService.logAction(
+        'Xain Wolf',
+        'RESET_STUDENT_PASSWORD',
+        'security',
+        `Generated temporary access key for ${student?.name} (${student?.rollNo})`,
+        'warning'
+      );
+      return NextResponse.json({
+        success: true,
+        data: { tempKey, studentName: student?.name, email: student?.email },
+      });
+    } else if (action === 'send_alert') {
+      const student = await StudentService.getStudentById(id);
+      await AuditService.logAction(
+        'Xain Wolf',
+        'DIRECT_STUDENT_ALERT',
+        'notifications',
+        `Dispatched direct notification to ${student?.name}: "${title || 'Academic Alert'}"`
+      );
+      return NextResponse.json({
+        success: true,
+        data: { dispatched: true, recipient: student?.name, title, message },
+      });
     } else {
       return NextResponse.json({ success: false, error: 'Invalid PATCH action' }, { status: 400 });
     }
@@ -130,10 +172,10 @@ export async function DELETE(req: NextRequest) {
 
     if (success && student) {
       await AuditService.logAction(
-        'Admin User',
+        'Xain Wolf',
         'DELETE_STUDENT',
         'students',
-        `Deleted student record: ${student.name} (${student.rollNo})`,
+        `Removed student record: ${student.name} (${student.rollNo})`,
         'warning'
       );
     }

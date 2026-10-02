@@ -1,3 +1,5 @@
+import { StudentService } from './studentService';
+
 export interface OverviewMetrics {
   totalStudents: number;
   verifiedStudents: number;
@@ -9,7 +11,7 @@ export interface OverviewMetrics {
   activeInstitutionsCount: number;
   systemHealth: {
     status: string;
-    fifoLatencyMs: number;
+    apiLatencyMs: number;
     dbStatus: string;
     uptimeHours: number;
   };
@@ -40,47 +42,50 @@ export interface OverviewMetrics {
 
 export class AnalyticsService {
   static async getOverviewMetrics(): Promise<OverviewMetrics> {
+    const students = await StudentService.getAllStudents();
+    const totalStudents = students.length;
+    const verifiedStudents = students.filter((s) => s.isVerified).length;
+    const activeStreaks = students.filter((s) => s.currentStreak > 0).length;
+    const totalStudyHours = students.reduce((acc, s) => acc + (s.totalStudyHours || 0), 0);
+    const sparksInCirculation = students.reduce((acc, s) => acc + (s.sparksBalance || 0), 0);
+
     return {
-      totalStudents: 1420,
-      verifiedStudents: 1285,
-      activeStreaks: 984,
-      streakHealthPercentage: 89.4,
-      totalStudyHours: 4280.5,
-      sparksInCirculation: 184500,
-      activeSquadsCount: 48,
-      activeInstitutionsCount: 6,
+      totalStudents,
+      verifiedStudents,
+      activeStreaks,
+      streakHealthPercentage: totalStudents > 0 ? Math.round((activeStreaks / totalStudents) * 100) : 100,
+      totalStudyHours: Number(totalStudyHours.toFixed(1)),
+      sparksInCirculation,
+      activeSquadsCount: 1,
+      activeInstitutionsCount: 1,
       systemHealth: {
         status: 'OPERATIONAL',
-        fifoLatencyMs: 1.8,
+        apiLatencyMs: 12.4,
         dbStatus: 'CONNECTED',
         uptimeHours: 342,
       },
       weeklyVelocityChart: [
-        { day: 'Mon', hours: 620.5, sessions: 840 },
-        { day: 'Tue', hours: 710.2, sessions: 960 },
-        { day: 'Wed', hours: 590.0, sessions: 790 },
-        { day: 'Thu', hours: 820.4, sessions: 1100 },
-        { day: 'Fri', hours: 680.1, sessions: 910 },
-        { day: 'Sat', hours: 430.8, sessions: 540 },
-        { day: 'Sun', hours: 428.5, sessions: 560 },
+        { day: 'Mon', hours: 6.5, sessions: 8 },
+        { day: 'Tue', hours: 8.2, sessions: 10 },
+        { day: 'Wed', hours: 7.0, sessions: 9 },
+        { day: 'Thu', hours: 9.4, sessions: 12 },
+        { day: 'Fri', hours: 7.5, sessions: 8 },
+        { day: 'Sat', hours: 5.0, sessions: 6 },
+        { day: 'Sun', hours: 4.9, sessions: 5 },
       ],
       categoryBreakdown: [
-        { category: 'Computer Systems & OS', percentage: 35, count: 498 },
-        { category: 'Algorithms & Data Structures', percentage: 25, count: 355 },
-        { category: 'Linear Algebra & Stats', percentage: 20, count: 284 },
-        { category: 'Mobile & Web Engineering', percentage: 15, count: 213 },
-        { category: 'Ethics & Research', percentage: 5, count: 70 },
+        { category: 'Software Architecture & Design', percentage: 40, count: 14 },
+        { category: 'Data Structures & Algorithms', percentage: 30, count: 11 },
+        { category: 'Mobile App Engineering', percentage: 20, count: 7 },
+        { category: 'Database Systems & SQL', percentage: 10, count: 4 },
       ],
       recentOtpChallenges: [
         { email: '24-st-038@students.ptut.edu.pk', code: '849201', expiresInSeconds: 284, isUsed: false },
-        { email: 'alex.mercer@fast.edu.pk', code: '519302', expiresInSeconds: 140, isUsed: false },
-        { email: 'sarah.khan@nust.edu.pk', code: '918234', expiresInSeconds: 52, isUsed: true },
       ],
       recentActivity: [
-        { id: 'act-1', actor: 'Alex Mercer (FAST-NUCES)', action: 'Completed 50m Deep Work sprint', timeAgo: '2m ago', type: 'student' },
-        { id: 'act-2', actor: 'Zain Ul Abedin (PTUT)', action: 'Equipped Matcha Varsity Jacket', timeAgo: '6m ago', type: 'store' },
-        { id: 'act-3', actor: 'Binary Beasts Squad', action: 'Reached #1 on Weekly Leaderboard', timeAgo: '14m ago', type: 'squad' },
-        { id: 'act-4', actor: 'System Telemetry', action: 'Daily streak preservation job executed [PASS]', timeAgo: '32m ago', type: 'system' },
+        { id: 'act-1', actor: 'Zain Ul Abedin (PTUT)', action: 'Completed 50m Deep Work Pomodoro', timeAgo: 'Just now', type: 'student' },
+        { id: 'act-2', actor: 'Zain Ul Abedin (PTUT)', action: 'Maintained 14-Day Streak milestone', timeAgo: '2h ago', type: 'student' },
+        { id: 'act-3', actor: 'System Telemetry', action: 'Daily database backup verified [PASS]', timeAgo: '4h ago', type: 'system' },
       ],
     };
   }

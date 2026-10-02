@@ -14,14 +14,11 @@ import {
   Coffee,
   Shirt,
   Zap,
-  Tag,
-  Lock,
   Edit,
   Trash2,
   CheckCircle2,
-  RefreshCw,
   X,
-  TrendingUp,
+  Lock,
 } from 'lucide-react';
 
 export default function StorePage() {
@@ -53,7 +50,7 @@ export default function StorePage() {
     sparksCost: 100,
     iconType: 'bolt',
     description: '',
-    perksText: '2x Sparks Multiplier, Stackable with squads',
+    perksText: '2x Sparks Multiplier',
     isAvailable: true,
     isPaywallExclusive: false,
   });
@@ -61,11 +58,7 @@ export default function StorePage() {
   const fetchItems = async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams();
-      if (search) params.append('search', search);
-      if (categoryFilter !== 'All') params.append('category', categoryFilter);
-
-      const res = await fetch(`/api/admin/store?${params.toString()}`);
+      const res = await fetch('/api/admin/store');
       const json = await res.json();
       if (json.success) {
         setItems(json.data);
@@ -79,155 +72,148 @@ export default function StorePage() {
 
   useEffect(() => {
     fetchItems();
-  }, [categoryFilter]);
+  }, []);
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
+  const handleSaveItem = async (e: React.FormEvent) => {
     e.preventDefault();
-    fetchItems();
-  };
+    const perks = formData.perksText
+      .split(',')
+      .map((p) => p.trim())
+      .filter(Boolean);
 
-  const handleCreateItem = async (e: React.FormEvent) => {
-    e.preventDefault();
+    const payload = {
+      ...formData,
+      perks,
+    };
+
     try {
-      const payload = {
-        title: formData.title,
-        subtitle: formData.subtitle,
-        category: formData.category,
-        sparksCost: Number(formData.sparksCost),
-        iconType: formData.iconType,
-        description: formData.description,
-        perks: formData.perksText.split(',').map((p) => p.trim()).filter(Boolean),
-        isAvailable: formData.isAvailable,
-        isPaywallExclusive: formData.isPaywallExclusive,
-      };
-
-      const res = await fetch('/api/admin/store', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const json = await res.json();
-      if (json.success) {
-        setItems((prev) => [json.data, ...prev]);
-        setIsAddModalOpen(false);
+      if (isEditModalOpen && selectedItem) {
+        const res = await fetch('/api/admin/store', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: selectedItem.id, ...payload }),
+        });
+        const json = await res.json();
+        if (json.success) {
+          setItems((prev) =>
+            prev.map((i) => (i.id === selectedItem.id ? json.data : i))
+          );
+          setIsEditModalOpen(false);
+        }
+      } else {
+        const res = await fetch('/api/admin/store', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json();
+        if (json.success) {
+          setItems((prev) => [...prev, json.data]);
+          setIsAddModalOpen(false);
+        }
       }
     } catch (err) {
-      console.error('Error creating store item', err);
-    }
-  };
-
-  const handleUpdateItem = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedItem) return;
-    try {
-      const payload = {
-        id: selectedItem.id,
-        title: formData.title,
-        subtitle: formData.subtitle,
-        category: formData.category,
-        sparksCost: Number(formData.sparksCost),
-        iconType: formData.iconType,
-        description: formData.description,
-        perks: formData.perksText.split(',').map((p) => p.trim()).filter(Boolean),
-        isAvailable: formData.isAvailable,
-        isPaywallExclusive: formData.isPaywallExclusive,
-      };
-
-      const res = await fetch('/api/admin/store', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const json = await res.json();
-      if (json.success) {
-        setItems((prev) =>
-          prev.map((item) => (item.id === selectedItem.id ? json.data : item))
-        );
-        setIsEditModalOpen(false);
-      }
-    } catch (err) {
-      console.error('Error updating store item', err);
-    }
-  };
-
-  const handleToggleAvailability = async (id: string) => {
-    try {
-      const res = await fetch('/api/admin/store', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, action: 'toggle_availability' }),
-      });
-      const json = await res.json();
-      if (json.success) {
-        setItems((prev) =>
-          prev.map((item) => (item.id === id ? { ...item, isAvailable: !item.isAvailable } : item))
-        );
-      }
-    } catch (err) {
-      console.error('Error toggling availability', err);
+      console.error('Error saving store item', err);
     }
   };
 
   const handleDeleteItem = async (id: string) => {
-    if (!window.confirm('Are you sure you want to remove this perk from the Sparks Store?')) return;
+    if (!confirm('Remove this store product from the catalog?')) return;
     try {
-      const res = await fetch(`/api/admin/store?id=${id}`, {
-        method: 'DELETE',
-      });
+      const res = await fetch(`/api/admin/store?id=${id}`, { method: 'DELETE' });
       const json = await res.json();
       if (json.success) {
-        setItems((prev) => prev.filter((item) => item.id !== id));
+        setItems((prev) => prev.filter((i) => i.id !== id));
       }
     } catch (err) {
-      console.error('Error deleting item', err);
+      console.error('Error deleting store item', err);
     }
   };
 
-  const totalCatalog = items.length;
-  const totalSales = items.reduce((sum, item) => sum + item.salesCount, 0);
-  const totalSparksTraded = items.reduce((sum, item) => sum + item.salesCount * item.sparksCost, 0);
-  const paywallCount = items.filter((item) => item.isPaywallExclusive).length;
-
-  const renderIcon = (iconType: string) => {
-    switch (iconType) {
-      case 'shield':
-        return <Shield className="h-6 w-6 text-[#34C759]" />;
-      case 'elixir':
-        return <Zap className="h-6 w-6 text-[#FF9F0A]" />;
-      case 'palette':
-        return <Palette className="h-6 w-6 text-[#BF5AF2]" />;
-      case 'honor':
-        return <Award className="h-6 w-6 text-[#FFD60A]" />;
-      case 'coffee':
-        return <Coffee className="h-6 w-6 text-[#FF453A]" />;
-      case 'checkroom':
-        return <Shirt className="h-6 w-6 text-[#64D2FF]" />;
+  const getCategoryIcon = (category: string) => {
+    switch (category) {
+      case 'boosters':
+        return <Shield className="h-4 w-4 text-[#34C759]" />;
+      case 'themes':
+        return <Palette className="h-4 w-4 text-[#5856D6]" />;
+      case 'crests':
+        return <Award className="h-4 w-4 text-[#FF9500]" />;
+      case 'vouchers':
+        return <Coffee className="h-4 w-4 text-[#32ADE6]" />;
       default:
-        return <Sparkles className="h-6 w-6 text-[#8EB665]" />;
+        return <Shirt className="h-4 w-4 text-[#5B8A3C] dark:text-[#8EB665]" />;
     }
   };
+
+  const filteredItems = items.filter((item) => {
+    const matchesSearch =
+      item.title.toLowerCase().includes(search.toLowerCase()) ||
+      item.description.toLowerCase().includes(search.toLowerCase());
+    const matchesCat = categoryFilter === 'All' || item.category === categoryFilter;
+    return matchesSearch && matchesCat;
+  });
 
   return (
-    <AdminShell>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="font-bubble text-2xl font-bold tracking-tight text-[#F0F4E8] sm:text-3xl">
-              Sparks Economy & Store Manager
-            </h1>
-            <p className="text-xs text-[#9BAE9A]">
-              Configure student inventory perks, pricing tiers, streak shields, and monetization drops.
-            </p>
+    <AdminShell
+      title="Store Catalog & Sparks Monetization"
+      subtitle="Digital Catalog Management, Sparks Pricing Modifiers & Pro VIP Perks"
+      onRefresh={fetchItems}
+      isRefreshing={loading}
+    >
+      <div className="space-y-8">
+        {/* KPI Strip */}
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+          <MetricCard
+            title="Catalog Items"
+            value={items.length.toString()}
+            subtitle="Active Products"
+            isImportant={true}
+            icon={Sparkles}
+            iconColor="#5856D6"
+          />
+          <MetricCard
+            title="Avg Item Price"
+            value="350 Sparks"
+            subtitle="Catalog Economy"
+            icon={Zap}
+            iconColor="#FF9500"
+          />
+          <MetricCard
+            title="Pro Exclusive Drops"
+            value={items.filter((i) => i.isPaywallExclusive).length.toString()}
+            subtitle="VIP Perks"
+            icon={Lock}
+            iconColor="#5B8A3C"
+          />
+        </div>
+
+        {/* Action Controls */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 rounded-2xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-white dark:bg-[#1B231D] p-4 shadow-sm">
+          <div className="relative flex-1">
+            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F7362] dark:text-[#9BAE9A]" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search store catalog by item title or description..."
+              className="w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] pl-10 pr-4 py-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] placeholder-[#5F7362]/60 dark:placeholder-[#9BAE9A]/60 outline-none transition-all focus:border-[#5B8A3C]"
+            />
           </div>
+
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => fetchItems()}
-              className="flex items-center gap-2 rounded-xl border border-[#2E3B32] bg-[#1B231D] px-3.5 py-2 text-xs font-semibold text-[#9BAE9A] hover:text-[#F0F4E8]"
+            <select
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              className="h-10 rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] px-3 text-xs font-semibold text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span>Refresh</span>
-            </button>
+              <option value="All">All Categories</option>
+              <option value="boosters">Boosters</option>
+              <option value="apparel">Apparel</option>
+              <option value="themes">Themes</option>
+              <option value="crests">Crests</option>
+              <option value="vouchers">Vouchers</option>
+            </select>
+
             <button
               onClick={() => {
                 setFormData({
@@ -237,115 +223,44 @@ export default function StorePage() {
                   sparksCost: 100,
                   iconType: 'bolt',
                   description: '',
-                  perksText: '2x Sparks Multiplier, Stackable with squads',
+                  perksText: '2x Sparks Multiplier',
                   isAvailable: true,
                   isPaywallExclusive: false,
                 });
                 setIsAddModalOpen(true);
               }}
-              className="flex items-center gap-2 rounded-xl bg-[#8EB665] px-4 py-2 text-xs font-bold text-[#131715] shadow-md shadow-[#8EB665]/20 hover:bg-[#7ea457]"
+              className="flex h-10 items-center gap-2 rounded-xl bg-[#5B8A3C] px-4 text-xs font-bold text-white hover:bg-[#4d7532] transition-colors shadow-sm"
             >
               <Plus className="h-4 w-4" />
-              <span>New Store Item</span>
+              <span>Add Store Product</span>
             </button>
           </div>
         </div>
 
-        {/* KPIs */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <MetricCard
-            title="Catalog Items"
-            value={totalCatalog.toString()}
-            subtitle="Active in-app store products"
-            icon={Tag}
-            badge="Live Catalog"
-            badgeType="neutral"
-          />
-          <MetricCard
-            title="Total Redemptions"
-            value={totalSales.toLocaleString()}
-            subtitle="Completed student transactions"
-            icon={TrendingUp}
-            badge="+31% this sprint"
-            badgeType="positive"
-          />
-          <MetricCard
-            title="Sparks Transacted"
-            value={totalSparksTraded.toLocaleString()}
-            subtitle="Tokens redeemed by scholars"
-            icon={Sparkles}
-            badge="High Velocity"
-            badgeType="positive"
-          />
-          <MetricCard
-            title="Exclusive Paywalls"
-            value={paywallCount.toString()}
-            subtitle="Premium tier perks locked"
-            icon={Lock}
-            badge="VIP Catalog"
-            badgeType="neutral"
-          />
-        </div>
-
-        {/* Search & Category Filter */}
-        <div className="rounded-2xl border border-[#2E3B32] bg-[#1B231D] p-4 shadow-sm">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <form onSubmit={handleSearchSubmit} className="relative flex-1">
-              <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9BAE9A]" />
-              <input
-                type="text"
-                placeholder="Search items by title, perks, or description..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full rounded-xl border border-[#2E3B32] bg-[#131715] py-2.5 pl-10 pr-4 text-xs text-[#F0F4E8] placeholder-[#9BAE9A]/60 focus:border-[#8EB665] focus:outline-none"
-              />
-            </form>
-
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold text-[#9BAE9A]">Category:</span>
-              <select
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-                className="rounded-xl border border-[#2E3B32] bg-[#131715] px-3 py-2 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
-              >
-                <option value="All">All Categories</option>
-                <option value="boosters">Boosters & Shields</option>
-                <option value="themes">Color Themes</option>
-                <option value="badges">Merit Badges</option>
-                <option value="perks">Campus Vouchers</option>
-                <option value="avatar">Avatar Apparel</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* Store Items Bento Grid */}
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {items.map((item) => (
+        {/* Catalog Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredItems.map((item) => (
             <div
               key={item.id}
-              className={`flex flex-col justify-between rounded-2xl border bg-[#1B231D] p-5 shadow-sm transition-all ${
-                item.isAvailable ? 'border-[#2E3B32] hover:border-[#8EB665]/60' : 'border-[#FF453A]/30 opacity-70'
+              className={`rounded-3xl bg-white dark:bg-[#1B231D] p-5 shadow-sm flex flex-col justify-between transition-all ${
+                item.isPaywallExclusive
+                  ? 'border-2 border-[#5856D6]'
+                  : 'border border-[#E2E8DF] dark:border-[#2E3B32] hover:border-[#5B8A3C]'
               }`}
             >
               <div>
-                {/* Top Row */}
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#2E3B32] bg-[#131715]">
-                      {renderIcon(item.iconType)}
+                <div className="flex items-start justify-between border-b border-[#E2E8DF] dark:border-[#2E3B32] pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F6F8F5] dark:bg-[#222B25] border border-[#E2E8DF] dark:border-[#2E3B32]">
+                      {getCategoryIcon(item.category)}
                     </div>
                     <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-bubble text-base font-bold text-[#F0F4E8]">{item.title}</h3>
-                        {item.isPaywallExclusive && (
-                          <span className="flex items-center gap-1 rounded-full bg-[#FFD60A]/15 px-2 py-0.5 text-[9.5px] font-bold text-[#FFD60A]">
-                            <Lock className="h-2.5 w-2.5" />
-                            EXCLUSIVE
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-[#8EB665] font-medium">{item.subtitle}</p>
+                      <h3 className="text-sm font-bold text-[#151C16] dark:text-[#F0F4E8]">
+                        {item.title}
+                      </h3>
+                      <p className="text-[11px] text-[#5F7362] dark:text-[#9BAE9A] capitalize">
+                        {item.category}
+                      </p>
                     </div>
                   </div>
 
@@ -366,14 +281,14 @@ export default function StorePage() {
                         });
                         setIsEditModalOpen(true);
                       }}
-                      className="rounded-lg border border-[#2E3B32] p-1.5 text-[#9BAE9A] hover:border-[#8EB665] hover:text-[#8EB665]"
+                      className="rounded-lg border border-[#E2E8DF] dark:border-[#2E3B32] p-1.5 text-[#5F7362] dark:text-[#9BAE9A] hover:border-[#5B8A3C] hover:text-[#5B8A3C] transition-colors"
                       title="Edit Item"
                     >
                       <Edit className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => handleDeleteItem(item.id)}
-                      className="rounded-lg border border-[#2E3B32] p-1.5 text-[#FF453A] hover:border-[#FF453A] hover:bg-[#FF453A]/10"
+                      className="rounded-lg border border-[#E2E8DF] dark:border-[#2E3B32] p-1.5 text-[#5F7362] dark:text-[#9BAE9A] hover:border-[#FF453A] hover:text-[#FF453A] transition-colors"
                       title="Delete Item"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -381,187 +296,182 @@ export default function StorePage() {
                   </div>
                 </div>
 
-                {/* Description */}
-                <p className="mt-3 text-xs text-[#9BAE9A] line-clamp-2">{item.description}</p>
+                <p className="mt-3 text-xs text-[#5F7362] dark:text-[#9BAE9A] line-clamp-2">
+                  {item.description}
+                </p>
 
-                {/* Perks Checklist */}
-                <div className="mt-3 space-y-1.5 border-t border-[#2E3B32]/60 pt-3">
-                  {item.perks.map((perk, idx) => (
-                    <div key={idx} className="flex items-center gap-2 text-[11px] text-[#F0F4E8]">
-                      <div className="h-1.5 w-1.5 rounded-full bg-[#8EB665]" />
-                      <span>{perk}</span>
-                    </div>
+                {/* Perks list */}
+                <div className="mt-3 flex flex-wrap gap-1">
+                  {item.perks.map((perk) => (
+                    <span
+                      key={perk}
+                      className="rounded-md bg-[#F6F8F5] dark:bg-[#222B25] px-2 py-0.5 text-[10.5px] font-semibold text-[#151C16] dark:text-[#F0F4E8] border border-[#E2E8DF] dark:border-[#2E3B32]"
+                    >
+                      {perk}
+                    </span>
                   ))}
                 </div>
               </div>
 
-              {/* Bottom Details */}
-              <div className="mt-5 border-t border-[#2E3B32]/60 pt-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <Sparkles className="h-4 w-4 text-[#FFD60A]" />
-                    <span className="font-bubble text-base font-bold text-[#F0F4E8]">
-                      {item.sparksCost} <span className="text-[11px] font-normal text-[#9BAE9A]">Sparks</span>
-                    </span>
-                  </div>
+              {/* Footer Price & Availability */}
+              <div className="mt-5 border-t border-[#E2E8DF] dark:border-[#2E3B32] pt-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1 font-bold text-sm text-[#FF9500]">
+                  <Sparkles className="h-4 w-4" />
+                  <span>{item.sparksCost} Sparks</span>
+                </span>
 
-                  <div className="flex items-center gap-3">
-                    <span className="text-[11px] text-[#9BAE9A]">{item.salesCount} sold</span>
-                    <button
-                      onClick={() => handleToggleAvailability(item.id)}
-                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase transition-all ${
-                        item.isAvailable
-                          ? 'bg-[#34C759]/15 text-[#34C759] hover:bg-[#34C759]/25'
-                          : 'bg-[#FF453A]/15 text-[#FF453A] hover:bg-[#FF453A]/25'
-                      }`}
-                    >
-                      {item.isAvailable ? 'Active' : 'Archived'}
-                    </button>
-                  </div>
+                <div className="flex items-center gap-1.5">
+                  {item.isPaywallExclusive && (
+                    <span className="rounded-full bg-[#5856D6]/10 px-2 py-0.5 text-[10.5px] font-bold text-[#5856D6] border border-[#5856D6]/30">
+                      VIP Pro
+                    </span>
+                  )}
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
+                      item.isAvailable
+                        ? 'bg-[#E8F2D8] text-[#5B8A3C] dark:bg-[#222B25] dark:text-[#8EB665]'
+                        : 'bg-[#FFF1F0] text-[#FF453A] dark:bg-[#3B2220]'
+                    }`}
+                  >
+                    {item.isAvailable ? 'In Stock' : 'Archived'}
+                  </span>
                 </div>
               </div>
             </div>
           ))}
         </div>
 
-        {/* Add / Edit Store Item Modal */}
+        {/* Modal: Add or Edit Store Item */}
         {(isAddModalOpen || isEditModalOpen) && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-            <div className="w-full max-w-md rounded-2xl border border-[#2E3B32] bg-[#1B231D] p-6 shadow-2xl">
-              <div className="flex items-center justify-between border-b border-[#2E3B32] pb-4">
-                <h3 className="font-bubble text-base font-bold text-[#F0F4E8]">
-                  {isAddModalOpen ? 'Create In-App Store Perk' : 'Edit Store Item'}
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+            <div className="w-full max-w-lg rounded-3xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-white dark:bg-[#1B231D] p-6 shadow-xl">
+              <div className="flex items-center justify-between border-b border-[#E2E8DF] dark:border-[#2E3B32] pb-3">
+                <h3 className="text-base font-bold text-[#151C16] dark:text-[#F0F4E8]">
+                  {isEditModalOpen ? 'Edit Store Product' : 'Add Store Product'}
                 </h3>
                 <button
                   onClick={() => {
                     setIsAddModalOpen(false);
                     setIsEditModalOpen(false);
                   }}
-                  className="rounded-lg border border-[#2E3B32] p-1 text-[#9BAE9A] hover:text-[#F0F4E8]"
+                  className="rounded-lg p-1 text-[#5F7362] dark:text-[#9BAE9A]"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              <form onSubmit={isAddModalOpen ? handleCreateItem : handleUpdateItem} className="mt-4 space-y-3.5">
+              <form onSubmit={handleSaveItem} className="mt-4 space-y-4 text-xs">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#9BAE9A]">Perk Title</label>
+                  <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Product Title</label>
                   <input
                     type="text"
+                    required
                     value={formData.title}
                     onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-[#2E3B32] bg-[#131715] px-3 py-2 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
-                    placeholder="e.g. 7-Day Streak Insurance"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#9BAE9A]">Subtitle / Badge Label</label>
-                  <input
-                    type="text"
-                    value={formData.subtitle}
-                    onChange={(e) => setFormData({ ...formData, subtitle: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-[#2E3B32] bg-[#131715] px-3 py-2 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
-                    placeholder="e.g. Automatic Midnight Fallback"
-                    required
+                    className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#9BAE9A]">Category</label>
+                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Category</label>
                     <select
                       value={formData.category}
-                      onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
-                      className="mt-1 w-full rounded-xl border border-[#2E3B32] bg-[#131715] px-3 py-2 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          category: e.target.value as StoreItemDTO['category'],
+                        })
+                      }
+                      className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
                     >
-                      <option value="boosters">Boosters & Shields</option>
-                      <option value="themes">Color Themes</option>
-                      <option value="badges">Merit Badges</option>
-                      <option value="perks">Campus Vouchers</option>
-                      <option value="avatar">Avatar Apparel</option>
+                      <option value="boosters">Boosters</option>
+                      <option value="apparel">Apparel</option>
+                      <option value="themes">Themes</option>
+                      <option value="crests">Crests</option>
+                      <option value="vouchers">Vouchers</option>
                     </select>
                   </div>
+
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#9BAE9A]">Icon Preset</label>
-                    <select
-                      value={formData.iconType}
-                      onChange={(e) => setFormData({ ...formData, iconType: e.target.value })}
-                      className="mt-1 w-full rounded-xl border border-[#2E3B32] bg-[#131715] px-3 py-2 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
-                    >
-                      <option value="shield">Shield</option>
-                      <option value="elixir">Elixir (Zap)</option>
-                      <option value="palette">Palette</option>
-                      <option value="honor">Honor Crest</option>
-                      <option value="coffee">Coffee Cup</option>
-                      <option value="checkroom">Outfit / Checkroom</option>
-                      <option value="bolt">Bolt</option>
-                    </select>
+                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Price (Sparks)</label>
+                    <input
+                      type="number"
+                      required
+                      min={0}
+                      value={formData.sparksCost}
+                      onChange={(e) =>
+                        setFormData({ ...formData, sparksCost: parseInt(e.target.value) || 0 })
+                      }
+                      className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
+                    />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#9BAE9A]">Sparks Price</label>
-                  <input
-                    type="number"
-                    value={formData.sparksCost}
-                    onChange={(e) => setFormData({ ...formData, sparksCost: Number(e.target.value) })}
-                    className="mt-1 w-full rounded-xl border border-[#2E3B32] bg-[#131715] px-3 py-2 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#9BAE9A]">Item Description</label>
+                  <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Description</label>
                   <textarea
                     rows={2}
+                    required
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-[#2E3B32] bg-[#131715] px-3 py-2 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
-                    required
+                    className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#9BAE9A]">Perks (Comma separated)</label>
+                  <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">
+                    Perks (comma separated)
+                  </label>
                   <input
                     type="text"
+                    required
                     value={formData.perksText}
                     onChange={(e) => setFormData({ ...formData, perksText: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-[#2E3B32] bg-[#131715] px-3 py-2 text-xs text-[#F0F4E8] focus:border-[#8EB665] focus:outline-none"
-                    required
+                    className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
                   />
                 </div>
 
-                <div className="flex items-center gap-4 pt-1">
-                  <label className="flex items-center gap-2 text-xs text-[#F0F4E8] cursor-pointer">
+                <div className="flex items-center gap-6 pt-1">
+                  <label className="flex items-center gap-2 cursor-pointer font-semibold text-[#151C16] dark:text-[#F0F4E8]">
+                    <input
+                      type="checkbox"
+                      checked={formData.isAvailable}
+                      onChange={(e) => setFormData({ ...formData, isAvailable: e.target.checked })}
+                      className="rounded border-[#E2E8DF] text-[#5B8A3C]"
+                    />
+                    <span>Available in Store</span>
+                  </label>
+
+                  <label className="flex items-center gap-2 cursor-pointer font-semibold text-[#151C16] dark:text-[#F0F4E8]">
                     <input
                       type="checkbox"
                       checked={formData.isPaywallExclusive}
-                      onChange={(e) => setFormData({ ...formData, isPaywallExclusive: e.target.checked })}
-                      className="rounded border-[#2E3B32] bg-[#131715] text-[#8EB665] focus:ring-[#8EB665]"
+                      onChange={(e) =>
+                        setFormData({ ...formData, isPaywallExclusive: e.target.checked })
+                      }
+                      className="rounded border-[#E2E8DF] text-[#5856D6]"
                     />
-                    <span>Paywall / Exclusive Drop</span>
+                    <span>Pro VIP Exclusive</span>
                   </label>
                 </div>
 
-                <div className="flex items-center justify-end gap-3 pt-3">
+                <div className="flex items-center justify-end gap-3 border-t border-[#E2E8DF] dark:border-[#2E3B32] pt-4">
                   <button
                     type="button"
                     onClick={() => {
                       setIsAddModalOpen(false);
                       setIsEditModalOpen(false);
                     }}
-                    className="rounded-xl border border-[#2E3B32] px-4 py-2 text-xs font-semibold text-[#9BAE9A] hover:text-[#F0F4E8]"
+                    className="rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] px-4 py-2 text-xs font-semibold text-[#5F7362] dark:text-[#9BAE9A]"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="rounded-xl bg-[#8EB665] px-4 py-2 text-xs font-bold text-[#131715] hover:bg-[#7ea457]"
+                    className="rounded-xl bg-[#5B8A3C] px-5 py-2 text-xs font-bold text-white hover:bg-[#4d7532] transition-colors shadow-sm"
                   >
-                    {isAddModalOpen ? 'Publish Perk' : 'Update Item'}
+                    {isEditModalOpen ? 'Save Product' : 'Add to Catalog'}
                   </button>
                 </div>
               </form>
