@@ -15,7 +15,7 @@ class AppTheme {
       colorScheme: const ColorScheme.light(
         primary: MatchaColors.pillDark,
         secondary: MatchaColors.matchaDeep,
-        tertiary: MatchaColors.matchaLime,
+        tertiary: MatchaColors.matchaPrimary,
         surface: MatchaColors.lightCard,
         error: MatchaColors.alertDanger,
         onPrimary: Colors.white,
@@ -76,7 +76,7 @@ class AppTheme {
     );
   }
 
-  /// Dark Theme (Matcha Noir with Lexend)
+  /// Dark Theme (Matcha Noir with Professional Subdued Olive-Sage Accents & Lexend)
   static ThemeData get darkTheme {
     return ThemeData(
       useMaterial3: true,
@@ -84,8 +84,8 @@ class AppTheme {
       scaffoldBackgroundColor: MatchaColors.obsidian,
       textTheme: AppTypography.darkTextTheme,
       colorScheme: const ColorScheme.dark(
-        primary: MatchaColors.matchaLime,
-        secondary: MatchaColors.softMint,
+        primary: MatchaColors.darkMatchaPrimary,
+        secondary: MatchaColors.darkMatchaAccent,
         surface: MatchaColors.surfaceCharcoal,
         error: MatchaColors.alertDanger,
         onPrimary: MatchaColors.obsidian,
@@ -110,7 +110,7 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: MatchaColors.matchaLime,
+          backgroundColor: MatchaColors.darkMatchaPrimary,
           foregroundColor: MatchaColors.obsidian,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
@@ -134,7 +134,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: MatchaColors.matchaLime, width: 2),
+          borderSide: const BorderSide(color: MatchaColors.darkMatchaPrimary, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),

@@ -1,53 +1,96 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/colors.dart';
-import '../../../../core/widgets/geometric_matcha_art.dart';
+import '../../../../core/theme/theme_provider.dart';
 import 'onboarding_carousel_screen.dart';
 import '../../../dashboard/presentation/screens/dashboard_screen.dart';
 
-class WelcomeScreen extends StatelessWidget {
+class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: MatchaColors.lightBg,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
-          child: Column(
-            children: [
-              const Spacer(flex: 1),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeModeProvider);
+    final isDark = themeMode == ThemeMode.dark;
 
-              // Top Minimalist Geometric Illustration
-              const Center(
-                child: GeometricMatchaArt(size: 260, variant: 0),
+    final bgColor = isDark ? MatchaColors.obsidian : MatchaColors.lightBg;
+    final textPrimary = isDark ? MatchaColors.darkTextPrimary : MatchaColors.lightTextPrimary;
+    final textSecondary = isDark ? MatchaColors.darkTextSecondary : MatchaColors.lightTextSecondary;
+    final textMuted = isDark ? MatchaColors.darkTextMuted : MatchaColors.lightTextMuted;
+    final pillBg = isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.pillDark;
+    final pillFg = isDark ? MatchaColors.obsidian : Colors.white;
+    final podBg = isDark ? MatchaColors.surfaceCharcoal : MatchaColors.lightCardAccent.withAlpha(150);
+    final borderCol = isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder;
+
+    return Scaffold(
+      backgroundColor: bgColor,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Top Bar with Theme Toggle
+              Align(
+                alignment: Alignment.topRight,
+                child: IconButton(
+                  tooltip: isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme',
+                  onPressed: () {
+                    ref.read(themeModeProvider.notifier).toggleTheme();
+                  },
+                  icon: Icon(
+                    isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                    color: textPrimary,
+                    size: 22,
+                  ),
+                ),
               ),
 
-              const SizedBox(height: 40),
+              const SizedBox(height: 12),
+
+              // Hero Flat Illustration inside Soft Botanical Pod
+              Container(
+                width: 270,
+                height: 220,
+                decoration: BoxDecoration(
+                  color: podBg,
+                  borderRadius: BorderRadius.circular(32),
+                ),
+                padding: const EdgeInsets.all(12),
+                child: Center(
+                  child: Image.asset(
+                    'assets/illustrations/onboarding_welcome.png',
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 28),
 
               // Brand Title & Tagline
-              const Text(
+              Text(
                 'Syncra',
                 style: TextStyle(
-                  color: MatchaColors.lightTextPrimary,
+                  color: textPrimary,
                   fontSize: 34,
                   fontWeight: FontWeight.w900,
                   letterSpacing: -1.0,
                 ),
               ),
-              const SizedBox(height: 10),
-              const Text(
+              const SizedBox(height: 8),
+              Text(
                 'Synchronize your daily habits, coursework sprints, and academic milestones seamlessly.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: MatchaColors.lightTextSecondary,
+                  color: textSecondary,
                   fontSize: 14,
                   height: 1.4,
                   fontWeight: FontWeight.w500,
                 ),
               ),
 
-              const Spacer(flex: 2),
+              const SizedBox(height: 36),
 
               // Primary "Let's Start" Pill Action Button
               SizedBox(
@@ -62,8 +105,8 @@ class WelcomeScreen extends StatelessWidget {
                     );
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: MatchaColors.pillDark,
-                    foregroundColor: Colors.white,
+                    backgroundColor: pillBg,
+                    foregroundColor: pillFg,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30),
                     ),
@@ -101,8 +144,8 @@ class WelcomeScreen extends StatelessWidget {
                     );
                   },
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: MatchaColors.lightTextPrimary,
-                    side: const BorderSide(color: MatchaColors.lightBorder, width: 1.5),
+                    foregroundColor: textPrimary,
+                    side: BorderSide(color: borderCol, width: 1.5),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30),
                     ),
@@ -117,17 +160,18 @@ class WelcomeScreen extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
 
-              // Footer Terms Note
-              const Text(
+              // Footer Note
+              Text(
                 'By tapping Start you agree to our Terms and Privacy Policy',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: MatchaColors.lightTextMuted,
+                  color: textMuted,
                   fontSize: 11,
                 ),
               ),
+              const SizedBox(height: 8),
             ],
           ),
         ),

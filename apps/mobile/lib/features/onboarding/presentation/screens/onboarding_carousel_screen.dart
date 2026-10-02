@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/theme_provider.dart';
-import '../../../../core/widgets/geometric_matcha_art.dart';
+import '../providers/onboarding_provider.dart';
 import '../../../auth/presentation/screens/login_screen.dart';
 
 class OnboardingCarouselScreen extends ConsumerStatefulWidget {
@@ -14,31 +14,9 @@ class OnboardingCarouselScreen extends ConsumerStatefulWidget {
 
 class _OnboardingCarouselScreenState extends ConsumerState<OnboardingCarouselScreen> {
   final PageController _pageController = PageController();
-  int _currentPage = 0;
 
-  final List<OnboardingSlideData> _slides = const [
-    OnboardingSlideData(
-      title: 'Build Lasting Study Habits',
-      subtitle: 'Track your daily academic routines, technical reading, and wellness goals with automatic streak protection shields.',
-      artVariant: 1,
-      badgeText: 'DAILY VELOCITY',
-    ),
-    OnboardingSlideData(
-      title: 'Defend Your 75% Attendance',
-      subtitle: 'Visualize your weekly lecture schedule, manage assignment milestones with Gantt bars, and receive proactive attendance deficit alerts.',
-      artVariant: 2,
-      badgeText: 'TIMETABLE RADAR',
-    ),
-    OnboardingSlideData(
-      title: 'Sync with Your Study Squad',
-      subtitle: 'Collaborate in group capstone rooms, fulfill shared sprint contracts, earn Syncra Sparks, and unlock custom Matcha visual themes.',
-      artVariant: 3,
-      badgeText: 'TEAM CONTRACTS',
-    ),
-  ];
-
-  void _onNext() {
-    if (_currentPage < _slides.length - 1) {
+  void _onNext(int currentIndex, int totalSteps) {
+    if (currentIndex < totalSteps - 1) {
       _pageController.nextPage(
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
@@ -48,8 +26,8 @@ class _OnboardingCarouselScreenState extends ConsumerState<OnboardingCarouselScr
     }
   }
 
-  void _onBack() {
-    if (_currentPage > 0) {
+  void _onBack(int currentIndex) {
+    if (currentIndex > 0) {
       _pageController.previousPage(
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
@@ -60,6 +38,7 @@ class _OnboardingCarouselScreenState extends ConsumerState<OnboardingCarouselScr
   }
 
   void _navigateToAuth() {
+    ref.read(onboardingControllerProvider.notifier).completeOnboarding();
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) => const LoginScreen(),
@@ -77,29 +56,33 @@ class _OnboardingCarouselScreenState extends ConsumerState<OnboardingCarouselScr
   Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
     final isDark = themeMode == ThemeMode.dark;
+    final onboardingState = ref.watch(onboardingControllerProvider);
+    final steps = onboardingState.steps;
+    final currentIndex = onboardingState.currentIndex;
 
     final bgColor = isDark ? MatchaColors.obsidian : MatchaColors.lightBg;
     final textPrimary = isDark ? MatchaColors.darkTextPrimary : MatchaColors.lightTextPrimary;
     final textSecondary = isDark ? MatchaColors.darkTextSecondary : MatchaColors.lightTextSecondary;
-    final pillColor = isDark ? MatchaColors.matchaLime : MatchaColors.pillDark;
+    final pillColor = isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.pillDark;
     final pillTextColor = isDark ? MatchaColors.obsidian : Colors.white;
     final badgeBg = isDark ? MatchaColors.surfaceCharcoal : MatchaColors.lightCardAccent;
-    final badgeText = isDark ? MatchaColors.matchaLime : MatchaColors.matchaDeep;
+    final badgeText = isDark ? MatchaColors.darkMatchaAccent : MatchaColors.matchaDeep;
     final dotInactive = isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder;
+    final podBg = isDark ? MatchaColors.surfaceCharcoal : MatchaColors.lightCardAccent.withAlpha(150);
 
     return Scaffold(
       backgroundColor: bgColor,
       body: SafeArea(
         child: Column(
           children: [
-            // Top Navigation Bar (Back, Dark/Light Theme Toggle, and Skip)
+            // Top Navigation Bar (Back, Theme Toggle, Skip)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   IconButton(
-                    onPressed: _onBack,
+                    onPressed: () => _onBack(currentIndex),
                     icon: Icon(
                       Icons.arrow_back_ios_new_rounded,
                       color: textPrimary,
@@ -109,7 +92,7 @@ class _OnboardingCarouselScreenState extends ConsumerState<OnboardingCarouselScr
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Dark / Light Theme Toggle Action Button
+                      // Refined Dark / Light Theme Toggle Action Button
                       IconButton(
                         tooltip: isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme',
                         onPressed: () {
@@ -143,19 +126,20 @@ class _OnboardingCarouselScreenState extends ConsumerState<OnboardingCarouselScr
             Expanded(
               child: PageView.builder(
                 controller: _pageController,
-                itemCount: _slides.length,
+                itemCount: steps.length,
                 onPageChanged: (index) {
-                  setState(() => _currentPage = index);
+                  ref.read(onboardingControllerProvider.notifier).setPageIndex(index);
                 },
                 itemBuilder: (context, index) {
-                  final slide = _slides[index];
+                  final step = steps[index];
                   return SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
                     padding: const EdgeInsets.symmetric(horizontal: 24.0),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 8),
+
                         // Tag Badge
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -164,7 +148,7 @@ class _OnboardingCarouselScreenState extends ConsumerState<OnboardingCarouselScr
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
-                            slide.badgeText,
+                            step.tag,
                             style: TextStyle(
                               color: badgeText,
                               fontSize: 11,
@@ -173,33 +157,47 @@ class _OnboardingCarouselScreenState extends ConsumerState<OnboardingCarouselScr
                             ),
                           ),
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 20),
 
-                        // Center Art
-                        GeometricMatchaArt(size: 200, variant: slide.artVariant),
-                        const SizedBox(height: 28),
+                        // Flat Botanical Illustration Pod
+                        Container(
+                          width: 280,
+                          height: 230,
+                          decoration: BoxDecoration(
+                            color: podBg,
+                            borderRadius: BorderRadius.circular(32),
+                          ),
+                          padding: const EdgeInsets.all(10),
+                          child: Center(
+                            child: Image.asset(
+                              step.imagePath,
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
 
                         // Slide Title
                         Text(
-                          slide.title,
+                          step.title,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: textPrimary,
-                            fontSize: 26,
+                            fontSize: 25,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.6,
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 10),
 
                         // Slide Subtitle
                         Text(
-                          slide.subtitle,
+                          step.subtitle,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: textSecondary,
                             fontSize: 14,
-                            height: 1.5,
+                            height: 1.45,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -211,45 +209,46 @@ class _OnboardingCarouselScreenState extends ConsumerState<OnboardingCarouselScr
               ),
             ),
 
-            // Bottom Navigation Controls & Animated Indicator
+            // Bottom Navigation Controls & Animated Indicator Capsules
             Padding(
-              padding: const EdgeInsets.all(24.0),
+              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
               child: Column(
                 children: [
                   // Animated Indicator Capsules
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: List.generate(
-                      _slides.length,
+                      steps.length,
                       (index) => AnimatedContainer(
                         duration: const Duration(milliseconds: 250),
                         margin: const EdgeInsets.symmetric(horizontal: 4.0),
                         height: 8,
-                        width: _currentPage == index ? 28 : 8,
+                        width: currentIndex == index ? 28 : 8,
                         decoration: BoxDecoration(
-                          color: _currentPage == index ? pillColor : dotInactive,
+                          color: currentIndex == index ? pillColor : dotInactive,
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
 
                   // Bottom Action Button
                   SizedBox(
                     width: double.infinity,
                     height: 56,
                     child: ElevatedButton(
-                      onPressed: _onNext,
+                      onPressed: () => _onNext(currentIndex, steps.length),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: pillColor,
                         foregroundColor: pillTextColor,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(30),
                         ),
+                        elevation: 0,
                       ),
                       child: Text(
-                        _currentPage == _slides.length - 1 ? 'Get Started' : 'Continue',
+                        currentIndex == steps.length - 1 ? 'Get Started' : 'Continue',
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -265,18 +264,4 @@ class _OnboardingCarouselScreenState extends ConsumerState<OnboardingCarouselScr
       ),
     );
   }
-}
-
-class OnboardingSlideData {
-  final String title;
-  final String subtitle;
-  final int artVariant;
-  final String badgeText;
-
-  const OnboardingSlideData({
-    required this.title,
-    required this.subtitle,
-    required this.artVariant,
-    required this.badgeText,
-  });
 }
