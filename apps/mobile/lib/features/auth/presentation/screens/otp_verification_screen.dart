@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/theme_provider.dart';
-import '../../../dashboard/presentation/screens/dashboard_screen.dart';
+import '../../../navigation/presentation/screens/main_navigation_shell.dart';
 import '../providers/auth_provider.dart';
 import '../providers/auth_state.dart';
 
@@ -113,7 +113,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
         ),
       );
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const DashboardScreen()),
+        MaterialPageRoute(builder: (_) => const MainNavigationShell()),
         (route) => false,
       );
     }

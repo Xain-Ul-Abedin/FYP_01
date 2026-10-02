@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/theme_provider.dart';
-import '../../../dashboard/presentation/screens/dashboard_screen.dart';
+import '../../../navigation/presentation/screens/main_navigation_shell.dart';
 import '../../domain/validators/auth_validators.dart';
 import '../providers/auth_provider.dart';
 import '../providers/auth_state.dart';
@@ -41,7 +41,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     if (success && mounted) {
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const DashboardScreen()),
+        MaterialPageRoute(builder: (_) => const MainNavigationShell()),
         (route) => false,
       );
     }
@@ -335,7 +335,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     await ref.read(authControllerProvider.notifier).continueAsGuest();
                     if (mounted) {
                       nav.pushAndRemoveUntil(
-                        MaterialPageRoute(builder: (_) => const DashboardScreen()),
+                        MaterialPageRoute(builder: (_) => const MainNavigationShell()),
                         (route) => false,
                       );
                     }

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/theme_provider.dart';
 import 'onboarding_carousel_screen.dart';
-import '../../../dashboard/presentation/screens/dashboard_screen.dart';
+import '../../../navigation/presentation/screens/main_navigation_shell.dart';
 
 class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
@@ -139,7 +139,7 @@ class WelcomeScreen extends ConsumerWidget {
                   onPressed: () {
                     Navigator.of(context).pushReplacement(
                       MaterialPageRoute(
-                        builder: (_) => const DashboardScreen(),
+                        builder: (_) => const MainNavigationShell(),
                       ),
                     );
                   },
