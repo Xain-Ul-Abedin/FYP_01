@@ -65,6 +65,8 @@ export default function ExecutiveOverviewPage() {
             isImportant={true}
             icon={Users}
             iconColor="#5B8A3C"
+            href="/students"
+            sparkline={[1, 1, 1, 1, 1, 1, 1]}
           />
           <MetricCard
             title="Active Streaks"
@@ -75,6 +77,8 @@ export default function ExecutiveOverviewPage() {
             tooltip="Active habit streaks currently maintained without breaking"
             icon={Flame}
             iconColor="#FF9500"
+            href="/habits"
+            sparkline={[8, 10, 11, 12, 13, 14, 14]}
           />
           <MetricCard
             title="Total Study Hours"
@@ -85,6 +89,8 @@ export default function ExecutiveOverviewPage() {
             tooltip="Aggregated deep work study sessions tracked via the Pomodoro timer"
             icon={Clock}
             iconColor="#32ADE6"
+            href="/audit-logs"
+            sparkline={[6.5, 8.2, 7.0, 9.4, 7.5, 5.0, 4.9]}
           />
           <MetricCard
             title="Sparks Economy"
@@ -95,6 +101,8 @@ export default function ExecutiveOverviewPage() {
             tooltip="Total in-app Sparks currently held in student accounts"
             icon={Sparkles}
             iconColor="#5856D6"
+            href="/store"
+            sparkline={[1800, 1950, 2100, 2250, 2350, 2400, 2450]}
           />
         </div>
 

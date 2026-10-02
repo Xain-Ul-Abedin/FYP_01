@@ -4,12 +4,17 @@ export interface IStoreItem extends Document {
   id: string;
   title: string;
   subtitle: string;
-  category: 'boosters' | 'themes' | 'badges' | 'perks';
+  category: 'boosters' | 'themes' | 'badges' | 'perks' | 'avatar';
   sparksCost: number;
+  priceUsd: number;
   iconType: string;
+  imageUrl?: string;
   description: string;
   perks: string[];
   isAvailable: boolean;
+  isPaywallExclusive: boolean;
+  stockQuantity: number;
+  salesCount: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -31,7 +36,7 @@ const StoreItemSchema: Schema<IStoreItem> = new Schema(
     },
     category: {
       type: String,
-      enum: ['boosters', 'themes', 'badges', 'perks'],
+      enum: ['boosters', 'themes', 'badges', 'perks', 'avatar'],
       default: 'boosters',
     },
     sparksCost: {
@@ -39,9 +44,17 @@ const StoreItemSchema: Schema<IStoreItem> = new Schema(
       required: true,
       min: 0,
     },
+    priceUsd: {
+      type: Number,
+      default: 0,
+    },
     iconType: {
       type: String,
       required: true,
+    },
+    imageUrl: {
+      type: String,
+      default: '',
     },
     description: {
       type: String,
@@ -54,6 +67,18 @@ const StoreItemSchema: Schema<IStoreItem> = new Schema(
     isAvailable: {
       type: Boolean,
       default: true,
+    },
+    isPaywallExclusive: {
+      type: Boolean,
+      default: false,
+    },
+    stockQuantity: {
+      type: Number,
+      default: 999,
+    },
+    salesCount: {
+      type: Number,
+      default: 0,
     },
   },
   {

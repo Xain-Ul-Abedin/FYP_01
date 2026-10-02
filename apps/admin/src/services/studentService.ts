@@ -10,6 +10,9 @@ export interface StudentDTO {
   university: string;
   major: string;
   academicYear: string;
+  gender?: 'male' | 'female' | 'other';
+  phoneNumber?: string;
+  dob?: string;
   sparksBalance: number;
   currentStreak: number;
   streakShields: number;
@@ -34,6 +37,9 @@ let memoryStudentsStore: StudentDTO[] = [
     university: 'Punjab Tianjin University of Technology',
     major: 'Software Engineering Technology',
     academicYear: '2024-2028',
+    gender: 'male',
+    phoneNumber: '+92 300 1234567',
+    dob: '2004-06-15',
     sparksBalance: 2450,
     currentStreak: 14,
     streakShields: 2,
@@ -70,14 +76,14 @@ export class StudentService {
 
         await User.create({
           email: seed.email,
-          passwordHash: '$2b$10$EpRnTzVlqHNP0.fUbXUwSOyuiXe/QLSUG6x8ecJm2fO41uM3p7qCq', // hashed default
+          passwordHash: '$2b$10$EpRnTzVlqHNP0.fUbXUwSOyuiXe/QLSUG6x8ecJm2fO41uM3p7qCq',
           role: 'student',
           isVerified: true,
           studentProfile: profile._id,
         });
       }
     } catch {
-      // Graceful fallback to memory store if DB is offline
+      // Graceful fallback
     }
   }
 
@@ -97,7 +103,8 @@ export class StudentService {
         (s) =>
           s.name.toLowerCase().includes(q) ||
           s.rollNo.toLowerCase().includes(q) ||
-          s.email.toLowerCase().includes(q)
+          s.email.toLowerCase().includes(q) ||
+          (s.phoneNumber && s.phoneNumber.includes(q))
       );
     }
 
@@ -135,6 +142,9 @@ export class StudentService {
       university: data.university || 'Punjab Tianjin University of Technology',
       major: data.major || 'Software Engineering Technology',
       academicYear: data.academicYear || '2024-2028',
+      gender: data.gender || 'male',
+      phoneNumber: data.phoneNumber || '+92 300 0000000',
+      dob: data.dob || '2004-01-01',
       sparksBalance: data.sparksBalance ?? 500,
       currentStreak: data.currentStreak ?? 1,
       streakShields: data.streakShields ?? 2,
@@ -153,7 +163,7 @@ export class StudentService {
 
     try {
       await connectToDatabase();
-      await StudentProfile.create({
+      const profile = await StudentProfile.create({
         name: newStudent.name,
         rollNo: newStudent.rollNo,
         university: newStudent.university,
@@ -163,6 +173,14 @@ export class StudentService {
         currentStreak: newStudent.currentStreak,
         longestStreak: newStudent.longestStreak,
         avatarUrl: newStudent.avatarStyle,
+      });
+
+      await User.create({
+        email: newStudent.email,
+        passwordHash: '$2b$10$EpRnTzVlqHNP0.fUbXUwSOyuiXe/QLSUG6x8ecJm2fO41uM3p7qCq',
+        role: 'student',
+        isVerified: newStudent.isVerified,
+        studentProfile: profile._id,
       });
     } catch {
       // Fallback
@@ -256,6 +274,7 @@ export class StudentService {
       try {
         await connectToDatabase();
         await StudentProfile.findOneAndDelete({ rollNo: target.rollNo });
+        await User.findOneAndDelete({ email: target.email });
       } catch {
         // Fallback
       }

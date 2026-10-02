@@ -7,11 +7,14 @@ export interface StoreItemDTO {
   subtitle: string;
   category: 'boosters' | 'themes' | 'badges' | 'perks' | 'avatar';
   sparksCost: number;
+  priceUsd: number;
   iconType: string;
+  imageUrl?: string;
   description: string;
   perks: string[];
   isAvailable: boolean;
   isPaywallExclusive: boolean;
+  stockQuantity: number;
   salesCount: number;
   createdAt: string;
 }
@@ -23,11 +26,14 @@ let memoryStoreItems: StoreItemDTO[] = [
     subtitle: '1-Day Grace Protection',
     category: 'boosters',
     sparksCost: 50,
+    priceUsd: 0.99,
     iconType: 'shield',
+    imageUrl: '/images/elements/shield_booster.png',
     description: 'Guarantees that your daily streak is protected if an academic sprint is missed.',
     perks: ['Preserves active momentum', 'Automatic trigger on midnight cutoff'],
     isAvailable: true,
     isPaywallExclusive: false,
+    stockQuantity: 500,
     salesCount: 1420,
     createdAt: '2026-09-01',
   },
@@ -37,11 +43,14 @@ let memoryStoreItems: StoreItemDTO[] = [
     subtitle: '24-Hour 2x Multiplier',
     category: 'boosters',
     sparksCost: 80,
+    priceUsd: 1.49,
     iconType: 'elixir',
+    imageUrl: '/images/elements/elixir_potion.png',
     description: 'Doubles all Sparks earned from Pomodoro focus sessions and completed habits.',
     perks: ['2x Sparks on all 25m/50m timers', 'Stackable with squad milestones'],
     isAvailable: true,
     isPaywallExclusive: false,
+    stockQuantity: 450,
     salesCount: 890,
     createdAt: '2026-09-05',
   },
@@ -51,11 +60,14 @@ let memoryStoreItems: StoreItemDTO[] = [
     subtitle: 'High-Contrast Charcoal & Jade',
     category: 'themes',
     sparksCost: 150,
+    priceUsd: 2.99,
     iconType: 'palette',
+    imageUrl: '/images/elements/theme_sage.png',
     description: 'Exclusive soothing dark-mode aesthetic engineered for late night research sprints.',
     perks: ['OLED True Black elements', 'Soothing matcha jade highlights'],
     isAvailable: true,
     isPaywallExclusive: false,
+    stockQuantity: 999,
     salesCount: 650,
     createdAt: '2026-09-10',
   },
@@ -65,11 +77,14 @@ let memoryStoreItems: StoreItemDTO[] = [
     subtitle: 'Verified Academic Merit Badge',
     category: 'badges',
     sparksCost: 200,
+    priceUsd: 3.99,
     iconType: 'honor',
+    imageUrl: '/images/elements/honor_crest.png',
     description: 'Displays a prestigious botanical gold seal next to your student scholar profile.',
     perks: ['Featured in squad rankings', '+10% bonus squad influence'],
     isAvailable: true,
     isPaywallExclusive: false,
+    stockQuantity: 200,
     salesCount: 310,
     createdAt: '2026-09-12',
   },
@@ -79,11 +94,14 @@ let memoryStoreItems: StoreItemDTO[] = [
     subtitle: 'Free Matcha Green Tea / Latte',
     category: 'perks',
     sparksCost: 500,
+    priceUsd: 4.99,
     iconType: 'coffee',
+    imageUrl: '/images/elements/cafe_voucher.png',
     description: 'Real-world physical reward redeemable at participating campus cafeterias.',
     perks: ['Instant QR verification token', 'Single use coupon'],
     isAvailable: true,
     isPaywallExclusive: true,
+    stockQuantity: 50,
     salesCount: 180,
     createdAt: '2026-09-15',
   },
@@ -93,11 +111,14 @@ let memoryStoreItems: StoreItemDTO[] = [
     subtitle: 'Scholar Edition Vector Wear',
     category: 'avatar',
     sparksCost: 150,
+    priceUsd: 1.99,
     iconType: 'checkroom',
+    imageUrl: '/images/elements/code_crest.png',
     description: 'Custom emerald green varsity jacket with dual-stripe details for your vector avatar.',
     perks: ['Equippable across all avatar studios', 'Exclusive scholar crest emblem'],
     isAvailable: true,
     isPaywallExclusive: false,
+    stockQuantity: 300,
     salesCount: 420,
     createdAt: '2026-09-18',
   },
@@ -111,13 +132,20 @@ export class StoreService {
       if (count === 0) {
         for (const item of memoryStoreItems) {
           await StoreItem.create({
+            id: item.id,
             title: item.title,
+            subtitle: item.subtitle,
             description: item.description,
-            sparksPrice: item.sparksCost,
+            sparksCost: item.sparksCost,
+            priceUsd: item.priceUsd,
             category: item.category,
-            iconKey: item.iconType,
-            badge: item.subtitle,
-            isActive: item.isAvailable,
+            iconType: item.iconType,
+            imageUrl: item.imageUrl,
+            perks: item.perks,
+            isAvailable: item.isAvailable,
+            isPaywallExclusive: item.isPaywallExclusive,
+            stockQuantity: item.stockQuantity,
+            salesCount: item.salesCount,
           });
         }
       }
@@ -162,11 +190,14 @@ export class StoreService {
       subtitle: data.subtitle || 'Special Student Booster',
       category: data.category || 'boosters',
       sparksCost: data.sparksCost ?? 100,
+      priceUsd: data.priceUsd ?? 0.99,
       iconType: data.iconType || 'bolt',
+      imageUrl: data.imageUrl || '',
       description: data.description || 'Description of this academic store item.',
       perks: data.perks || ['Boosts academic productivity'],
       isAvailable: data.isAvailable ?? true,
       isPaywallExclusive: data.isPaywallExclusive ?? false,
+      stockQuantity: data.stockQuantity ?? 100,
       salesCount: 0,
       createdAt: new Date().toISOString().split('T')[0],
     };
@@ -176,13 +207,20 @@ export class StoreService {
     try {
       await connectToDatabase();
       await StoreItem.create({
+        id: newItem.id,
         title: newItem.title,
+        subtitle: newItem.subtitle,
         description: newItem.description,
-        sparksPrice: newItem.sparksCost,
+        sparksCost: newItem.sparksCost,
+        priceUsd: newItem.priceUsd,
         category: newItem.category,
-        iconKey: newItem.iconType,
-        badge: newItem.subtitle,
-        isActive: newItem.isAvailable,
+        iconType: newItem.iconType,
+        imageUrl: newItem.imageUrl,
+        perks: newItem.perks,
+        isAvailable: newItem.isAvailable,
+        isPaywallExclusive: newItem.isPaywallExclusive,
+        stockQuantity: newItem.stockQuantity,
+        salesCount: 0,
       });
     } catch {
       // Fallback
@@ -206,11 +244,18 @@ export class StoreService {
     try {
       await connectToDatabase();
       await StoreItem.findOneAndUpdate(
-        { title: memoryStoreItems[idx].title },
+        { id: memoryStoreItems[idx].id },
         {
+          title: memoryStoreItems[idx].title,
+          subtitle: memoryStoreItems[idx].subtitle,
           description: memoryStoreItems[idx].description,
-          sparksPrice: memoryStoreItems[idx].sparksCost,
-          isActive: memoryStoreItems[idx].isAvailable,
+          sparksCost: memoryStoreItems[idx].sparksCost,
+          priceUsd: memoryStoreItems[idx].priceUsd,
+          imageUrl: memoryStoreItems[idx].imageUrl,
+          perks: memoryStoreItems[idx].perks,
+          isAvailable: memoryStoreItems[idx].isAvailable,
+          isPaywallExclusive: memoryStoreItems[idx].isPaywallExclusive,
+          stockQuantity: memoryStoreItems[idx].stockQuantity,
         }
       );
     } catch {
@@ -235,7 +280,7 @@ export class StoreService {
     if (target) {
       try {
         await connectToDatabase();
-        await StoreItem.findOneAndDelete({ title: target.title });
+        await StoreItem.findOneAndDelete({ id: target.id });
       } catch {
         // Fallback
       }

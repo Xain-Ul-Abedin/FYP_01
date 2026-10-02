@@ -58,8 +58,14 @@ export default function StudentsPage() {
     university: string;
     major: string;
     academicYear: string;
+    gender: 'male' | 'female' | 'other';
+    phoneNumber: string;
+    dob: string;
     sparksBalance: number;
     currentStreak: number;
+    streakShields: number;
+    isVerified: boolean;
+    isPro: boolean;
     status: StudentDTO['status'];
   }>({
     name: '',
@@ -68,8 +74,14 @@ export default function StudentsPage() {
     university: 'Punjab Tianjin University of Technology',
     major: 'Software Engineering Technology',
     academicYear: '2024-2028',
+    gender: 'male',
+    phoneNumber: '+92 300 1234567',
+    dob: '2004-06-15',
     sparksBalance: 2450,
     currentStreak: 14,
+    streakShields: 2,
+    isVerified: true,
+    isPro: true,
     status: 'active',
   });
 
@@ -358,8 +370,14 @@ export default function StudentsPage() {
                   university: 'Punjab Tianjin University of Technology',
                   major: 'Software Engineering Technology',
                   academicYear: '2024-2028',
+                  gender: 'male',
+                  phoneNumber: '+92 300 1234567',
+                  dob: '2004-06-15',
                   sparksBalance: 500,
                   currentStreak: 1,
+                  streakShields: 2,
+                  isVerified: true,
+                  isPro: false,
                   status: 'active',
                 });
                 setIsAddModalOpen(true);
@@ -406,6 +424,9 @@ export default function StudentsPage() {
                   </div>
                   <p className="text-xs text-[#5F7362] dark:text-[#9BAE9A]">
                     {selectedStudent.rollNo} · {selectedStudent.email} · {selectedStudent.university}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#5F7362]/80 dark:text-[#9BAE9A]/80">
+                    Phone: {selectedStudent.phoneNumber || '+92 300 1234567'} · Gender: {selectedStudent.gender || 'Male'} · DOB: {selectedStudent.dob || '2004-06-15'} · Batch: {selectedStudent.academicYear || '2024-2028'}
                   </p>
                 </div>
               </div>
@@ -628,8 +649,14 @@ export default function StudentsPage() {
                               university: student.university,
                               major: student.major,
                               academicYear: student.academicYear,
+                              gender: student.gender || 'male',
+                              phoneNumber: student.phoneNumber || '+92 300 1234567',
+                              dob: student.dob || '2004-06-15',
                               sparksBalance: student.sparksBalance,
                               currentStreak: student.currentStreak,
+                              streakShields: student.streakShields,
+                              isVerified: student.isVerified,
+                              isPro: student.isPro,
                               status: student.status,
                             });
                             setIsEditModalOpen(true);
@@ -871,7 +898,7 @@ export default function StudentsPage() {
               <form onSubmit={handleSaveStudent} className="mt-4 space-y-4 text-xs">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Full Name</label>
+                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Full Name *</label>
                     <input
                       type="text"
                       required
@@ -881,7 +908,7 @@ export default function StudentsPage() {
                     />
                   </div>
                   <div>
-                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Roll Number</label>
+                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Roll Number *</label>
                     <input
                       type="text"
                       required
@@ -892,20 +919,68 @@ export default function StudentsPage() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Academic Email</label>
-                  <input
-                    type="email"
-                    required
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
-                  />
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Academic Email *</label>
+                    <input
+                      type="email"
+                      required
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Phone Number</label>
+                    <input
+                      type="tel"
+                      value={formData.phoneNumber}
+                      onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
+                      placeholder="+92 300 1234567"
+                      className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Gender</label>
+                    <select
+                      value={formData.gender}
+                      onChange={(e) =>
+                        setFormData({ ...formData, gender: e.target.value as any })
+                      }
+                      className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
+                    >
+                      <option value="male">Male</option>
+                      <option value="female">Female</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Date of Birth</label>
+                    <input
+                      type="date"
+                      value={formData.dob}
+                      onChange={(e) => setFormData({ ...formData, dob: e.target.value })}
+                      className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Academic Batch</label>
+                    <input
+                      type="text"
+                      value={formData.academicYear}
+                      onChange={(e) => setFormData({ ...formData, academicYear: e.target.value })}
+                      placeholder="2024-2028"
+                      className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
+                    />
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">University</label>
+                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">University *</label>
                     <input
                       type="text"
                       required
@@ -915,7 +990,7 @@ export default function StudentsPage() {
                     />
                   </div>
                   <div>
-                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Major / Degree</label>
+                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Major / Degree *</label>
                     <input
                       type="text"
                       required
@@ -924,6 +999,68 @@ export default function StudentsPage() {
                       className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none focus:border-[#5B8A3C]"
                     />
                   </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Sparks Balance</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={formData.sparksBalance}
+                      onChange={(e) =>
+                        setFormData({ ...formData, sparksBalance: parseInt(e.target.value) || 0 })
+                      }
+                      className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Streak Days</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={formData.currentStreak}
+                      onChange={(e) =>
+                        setFormData({ ...formData, currentStreak: parseInt(e.target.value) || 0 })
+                      }
+                      className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-semibold text-[#5F7362] dark:text-[#9BAE9A]">Streak Shields</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={5}
+                      value={formData.streakShields}
+                      onChange={(e) =>
+                        setFormData({ ...formData, streakShields: parseInt(e.target.value) || 0 })
+                      }
+                      className="mt-1.5 w-full rounded-xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-2.5 text-xs text-[#151C16] dark:text-[#F0F4E8] outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-6 pt-2">
+                  <label className="flex items-center gap-2 cursor-pointer font-semibold text-[#151C16] dark:text-[#F0F4E8]">
+                    <input
+                      type="checkbox"
+                      checked={formData.isVerified}
+                      onChange={(e) => setFormData({ ...formData, isVerified: e.target.checked })}
+                      className="h-4 w-4 rounded-md accent-[#5B8A3C]"
+                    />
+                    <span>Verified Academic ID</span>
+                  </label>
+
+                  <label className="flex items-center gap-2 cursor-pointer font-semibold text-[#151C16] dark:text-[#F0F4E8]">
+                    <input
+                      type="checkbox"
+                      checked={formData.isPro}
+                      onChange={(e) => setFormData({ ...formData, isPro: e.target.checked })}
+                      className="h-4 w-4 rounded-md accent-[#5856D6]"
+                    />
+                    <span>Syncra Pro VIP</span>
+                  </label>
                 </div>
 
                 <div className="flex items-center justify-end gap-3 border-t border-[#E2E8DF] dark:border-[#2E3B32] pt-4">
