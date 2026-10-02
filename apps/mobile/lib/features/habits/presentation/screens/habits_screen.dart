@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../../core/theme/typography.dart';
 import '../../../../core/widgets/info_tooltip_button.dart';
 import '../../../home/presentation/providers/home_provider.dart';
 import '../providers/habits_provider.dart';
@@ -10,6 +11,7 @@ import '../widgets/delete_confirmation_modal.dart';
 import '../widgets/focus_timer_sheet.dart';
 import '../widgets/habit_card.dart';
 import '../widgets/habit_form_sheet.dart';
+import '../widgets/habit_velocity_spline_card.dart';
 import '../widgets/habits_empty_state.dart';
 import '../widgets/habits_pagination_bar.dart';
 
@@ -114,16 +116,15 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                       children: [
                         Text(
                           'Habit & Focus Sprints',
-                          style: GoogleFonts.lexend(
+                          style: AppTypography.bubbleHeading(
                             fontSize: 22,
-                            fontWeight: FontWeight.w800,
                             color: textPrimary,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           'Build consistent daily momentum',
-                          style: GoogleFonts.lexend(
+                          style: AppTypography.lexendText(
                             fontSize: 13,
                             color: textSecondary,
                           ),
@@ -189,75 +190,13 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // 2. Streamlined Daily Velocity & Sparks Momentum Bar (No Bulky Shield Card)
+                // 2. Velocity Spline & Metric Capsules Card (Image 1 Inspired)
                 if (habitsState is HabitsLoaded) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 14),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: isDark
-                            ? [
-                                MatchaColors.surfaceCharcoal,
-                                MatchaColors.cardSurface,
-                              ]
-                            : [
-                                MatchaColors.lightCard,
-                                MatchaColors.lightCardAccent.withAlpha(100),
-                              ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(
-                        color: isDark
-                            ? MatchaColors.darkBorder
-                            : MatchaColors.lightBorder,
-                        width: 1,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _buildStatItem(
-                          icon: Icons.local_fire_department_rounded,
-                          iconColor: const Color(0xFFFF7A00),
-                          value: '${habitsState.currentStreak} Days',
-                          label: 'Active Streak',
-                          isDark: isDark,
-                        ),
-                        Container(
-                          height: 32,
-                          width: 1,
-                          color: isDark
-                              ? MatchaColors.darkBorder
-                              : MatchaColors.lightBorder,
-                        ),
-                        _buildStatItem(
-                          icon: Icons.track_changes_rounded,
-                          iconColor: isDark
-                              ? MatchaColors.darkMatchaPrimary
-                              : MatchaColors.matchaDeep,
-                          value: '${habitsState.velocityPercentage}%',
-                          label: 'Daily Velocity',
-                          isDark: isDark,
-                        ),
-                        Container(
-                          height: 32,
-                          width: 1,
-                          color: isDark
-                              ? MatchaColors.darkBorder
-                              : MatchaColors.lightBorder,
-                        ),
-                        _buildStatItem(
-                          icon: Icons.bolt_rounded,
-                          iconColor: const Color(0xFFF59E0B),
-                          value: '${habitsState.sparksBalance}',
-                          label: 'Sparks',
-                          isDark: isDark,
-                        ),
-                      ],
-                    ),
+                  HabitVelocitySplineCard(
+                    totalHabits: habitsState.totalDaily,
+                    completedHabits: habitsState.completedToday,
+                    velocityPercentage: habitsState.velocityPercentage,
+                    isDark: isDark,
                   ),
                   const SizedBox(height: 16),
                 ],
@@ -553,41 +492,6 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildStatItem({
-    required IconData icon,
-    required Color iconColor,
-    required String value,
-    required String label,
-    required bool isDark,
-  }) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: iconColor, size: 20),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: GoogleFonts.lexend(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: isDark
-                ? MatchaColors.darkTextPrimary
-                : MatchaColors.lightTextPrimary,
-          ),
-        ),
-        Text(
-          label,
-          style: GoogleFonts.lexend(
-            fontSize: 11,
-            color: isDark
-                ? MatchaColors.darkTextSecondary
-                : MatchaColors.lightTextSecondary,
-          ),
-        ),
-      ],
     );
   }
 }

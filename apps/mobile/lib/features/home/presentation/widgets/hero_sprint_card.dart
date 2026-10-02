@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../../core/theme/typography.dart';
 import '../../../../core/widgets/info_tooltip_button.dart';
 import '../../domain/entities/home_summary.dart';
 
@@ -92,7 +93,7 @@ class HeroSprintCard extends StatelessWidget {
                           const SizedBox(width: 4),
                           Text(
                             'FOCUS SPRINT',
-                            style: TextStyle(
+                            style: AppTypography.lexendText(
                               color: isDark ? Colors.white : MatchaColors.pillDark,
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
@@ -120,11 +121,9 @@ class HeroSprintCard extends StatelessWidget {
                 // Main Title
                 Text(
                   title,
-                  style: TextStyle(
+                  style: AppTypography.bubbleHeading(
                     color: isDark ? Colors.white : MatchaColors.pillDark,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
+                    fontSize: 21,
                   ),
                 ),
 
@@ -133,9 +132,9 @@ class HeroSprintCard extends StatelessWidget {
                 // Subtitle
                 Text(
                   subtitle,
-                  style: TextStyle(
+                  style: AppTypography.lexendText(
                     color: (isDark ? Colors.white : MatchaColors.pillDark).withAlpha(180),
-                    fontSize: 12,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -158,19 +157,19 @@ class HeroSprintCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           'Start Sprint',
-                          style: TextStyle(
+                          style: AppTypography.lexendText(
                             color: Colors.white,
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        SizedBox(width: 6),
-                        Icon(
+                        const SizedBox(width: 6),
+                        const Icon(
                           Icons.play_arrow_rounded,
                           color: Colors.white,
                           size: 16,

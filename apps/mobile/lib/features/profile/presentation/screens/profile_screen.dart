@@ -3,15 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/theme_provider.dart';
+import '../../../../core/theme/typography.dart';
 import '../../../../core/widgets/info_tooltip_button.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/presentation/screens/login_screen.dart';
+import '../../../avatar/presentation/providers/avatar_provider.dart';
+import '../../../avatar/presentation/widgets/avatar_customizer_sheet.dart';
+import '../../../avatar/presentation/widgets/student_avatar_widget.dart';
 import '../../../onboarding/presentation/screens/welcome_screen.dart';
 import '../../../store/presentation/providers/store_provider.dart';
 import '../../domain/entities/student_profile.dart';
 import '../providers/profile_provider.dart';
 import '../providers/profile_state.dart';
-import '../widgets/avatar_picker_sheet.dart';
 import '../widgets/change_password_sheet.dart';
 import '../widgets/delete_account_dialog.dart';
 import '../widgets/edit_profile_dialog.dart';
@@ -24,6 +27,7 @@ class ProfileScreen extends ConsumerWidget {
     final profileState = ref.watch(profileControllerProvider);
     final themeMode = ref.watch(themeModeProvider);
     final storeState = ref.watch(storeControllerProvider);
+    final avatarState = ref.watch(avatarControllerProvider);
     final isDark = themeMode == ThemeMode.dark ||
         (themeMode == ThemeMode.system &&
             Theme.of(context).brightness == Brightness.dark);
@@ -42,6 +46,7 @@ class ProfileScreen extends ConsumerWidget {
           profile,
           isDark,
           storeState.sparksBalance,
+          avatarState,
         ),
       ),
     );
@@ -53,6 +58,7 @@ class ProfileScreen extends ConsumerWidget {
     StudentProfile profile,
     bool isDark,
     int liveSparks,
+    AvatarState avatarState,
   ) {
     final textPrimary =
         isDark ? MatchaColors.darkTextPrimary : MatchaColors.lightTextPrimary;
@@ -76,16 +82,15 @@ class ProfileScreen extends ConsumerWidget {
                 children: [
                   Text(
                     'Student Profile',
-                    style: GoogleFonts.lexend(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
+                    style: AppTypography.bubbleHeading(
+                      fontSize: 24,
                       color: textPrimary,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     'Academic credentials and preferences',
-                    style: GoogleFonts.lexend(
+                    style: AppTypography.lexendText(
                       fontSize: 13,
                       color: textSecondary,
                     ),
@@ -165,41 +170,36 @@ class ProfileScreen extends ConsumerWidget {
                     Center(
                       child: Stack(
                         children: [
-                          _buildAvatarCircle(profile, isDark),
+                          GestureDetector(
+                            onTap: () => AvatarCustomizerSheet.show(context),
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: MatchaColors.royalIris,
+                                  width: 2.5,
+                                ),
+                              ),
+                              child: StudentAvatarWidget(
+                                config: avatarState.currentConfig,
+                                size: 76,
+                                showAura: true,
+                              ),
+                            ),
+                          ),
                           Positioned(
                             bottom: 0,
                             right: 0,
                             child: GestureDetector(
                               onTap: () {
-                                AvatarPickerSheet.show(
-                                  context,
-                                  currentPresetId: profile.avatarPresetId,
-                                  currentAvatarUrl: profile.avatarUrl,
-                                  studentName: profile.name,
-                                  onSelectPreset: (presetId) {
-                                    ref
-                                        .read(profileControllerProvider.notifier)
-                                        .updateAvatarPreset(presetId);
-                                  },
-                                  onCustomImageSelected: (url) {
-                                    ref
-                                        .read(profileControllerProvider.notifier)
-                                        .updateCustomAvatarImage(url);
-                                  },
-                                  onResetAvatar: () {
-                                    ref
-                                        .read(profileControllerProvider.notifier)
-                                        .removeAvatar();
-                                  },
-                                );
+                                AvatarCustomizerSheet.show(context);
                               },
                               child: Container(
                                 width: 32,
                                 height: 32,
                                 decoration: BoxDecoration(
-                                  color: isDark
-                                      ? MatchaColors.darkMatchaPrimary
-                                      : MatchaColors.pillDark,
+                                  color: MatchaColors.royalIris,
                                   shape: BoxShape.circle,
                                   border: Border.all(
                                     color: isDark
@@ -208,12 +208,10 @@ class ProfileScreen extends ConsumerWidget {
                                     width: 2.5,
                                   ),
                                 ),
-                                child: Icon(
-                                  Icons.edit_rounded,
-                                  size: 15,
-                                  color: isDark
-                                      ? MatchaColors.obsidian
-                                      : Colors.white,
+                                child: const Icon(
+                                  Icons.checkroom_rounded,
+                                  size: 16,
+                                  color: Colors.white,
                                 ),
                               ),
                             ),
@@ -225,16 +223,15 @@ class ProfileScreen extends ConsumerWidget {
 
                     Text(
                       profile.name,
-                      style: GoogleFonts.lexend(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
+                      style: AppTypography.bubbleHeading(
+                        fontSize: 20,
                         color: textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       profile.email,
-                      style: GoogleFonts.lexend(
+                      style: AppTypography.lexendText(
                         fontSize: 12.5,
                         color: textSecondary,
                       ),
@@ -245,7 +242,7 @@ class ProfileScreen extends ConsumerWidget {
                       Text(
                         profile.bio,
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.lexend(
+                        style: AppTypography.lexendText(
                           fontSize: 12,
                           color: textSecondary,
                         ),
@@ -344,9 +341,8 @@ class ProfileScreen extends ConsumerWidget {
             children: [
               Text(
                 'Academic Verification',
-                style: GoogleFonts.lexend(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
+                style: AppTypography.bubbleHeading(
+                  fontSize: 16,
                   color: textPrimary,
                 ),
               ),
@@ -439,9 +435,8 @@ class ProfileScreen extends ConsumerWidget {
           // Security & Password Section
           Text(
             'Account Security',
-            style: GoogleFonts.lexend(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
+            style: AppTypography.bubbleHeading(
+              fontSize: 16,
               color: textPrimary,
             ),
           ),
@@ -478,7 +473,7 @@ class ProfileScreen extends ConsumerWidget {
               ),
               title: Text(
                 'Change Password',
-                style: GoogleFonts.lexend(
+                style: AppTypography.lexendText(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: textPrimary,
@@ -486,7 +481,7 @@ class ProfileScreen extends ConsumerWidget {
               ),
               subtitle: Text(
                 'Update your login credentials',
-                style: GoogleFonts.lexend(
+                style: AppTypography.lexendText(
                   fontSize: 12,
                   color: textSecondary,
                 ),
@@ -515,9 +510,8 @@ class ProfileScreen extends ConsumerWidget {
           // Preferences: Audio, Haptics & Appearance Section
           Text(
             'Preferences & Feedback',
-            style: GoogleFonts.lexend(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
+            style: AppTypography.bubbleHeading(
+              fontSize: 16,
               color: textPrimary,
             ),
           ),
@@ -755,61 +749,6 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildAvatarCircle(StudentProfile profile, bool isDark) {
-    IconData presetIcon = Icons.person_rounded;
-    Color presetColor =
-        isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaPrimary;
-
-    switch (profile.avatarPresetId) {
-      case 'preset_terminal':
-        presetIcon = Icons.terminal_rounded;
-        presetColor = const Color(0xFFF59E0B);
-        break;
-      case 'preset_math':
-        presetIcon = Icons.calculate_rounded;
-        presetColor = const Color(0xFF60A5FA);
-        break;
-      case 'preset_design':
-        presetIcon = Icons.palette_rounded;
-        presetColor = const Color(0xFFA78BFA);
-        break;
-      case 'preset_research':
-        presetIcon = Icons.biotech_rounded;
-        presetColor = const Color(0xFF34D399);
-        break;
-      case 'preset_nomad':
-        presetIcon = Icons.explore_rounded;
-        presetColor = const Color(0xFFFB923C);
-        break;
-      case 'preset_botanical':
-      default:
-        presetIcon = Icons.eco_rounded;
-        presetColor =
-            isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaPrimary;
-        break;
-    }
-
-    return Container(
-      width: 76,
-      height: 76,
-      decoration: BoxDecoration(
-        color: presetColor.withAlpha(40),
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: presetColor,
-          width: 2.5,
-        ),
-      ),
-      child: Center(
-        child: Icon(
-          presetIcon,
-          color: presetColor,
-          size: 40,
-        ),
-      ),
-    );
-  }
-
   Widget _buildMetricTile({
     required String label,
     required String value,
@@ -835,9 +774,8 @@ class ProfileScreen extends ConsumerWidget {
           const SizedBox(height: 6),
           Text(
             value,
-            style: GoogleFonts.lexend(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
+            style: AppTypography.bubbleHeading(
+              fontSize: 17,
               color: isDark
                   ? MatchaColors.darkTextPrimary
                   : MatchaColors.lightTextPrimary,
@@ -846,7 +784,7 @@ class ProfileScreen extends ConsumerWidget {
           const SizedBox(height: 2),
           Text(
             label,
-            style: GoogleFonts.lexend(
+            style: AppTypography.lexendText(
               fontSize: 11,
               color: isDark
                   ? MatchaColors.darkTextSecondary

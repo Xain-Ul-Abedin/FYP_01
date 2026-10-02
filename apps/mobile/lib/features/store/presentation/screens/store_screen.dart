@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../../core/theme/typography.dart';
 import '../../../../core/widgets/info_tooltip_button.dart';
+import '../../../avatar/presentation/providers/avatar_provider.dart';
+import '../../../avatar/presentation/widgets/avatar_customizer_sheet.dart';
+import '../../../avatar/presentation/widgets/student_avatar_widget.dart';
 import '../../domain/entities/store_item.dart';
 import '../providers/store_provider.dart';
 import '../widgets/purchase_sheet.dart';
@@ -16,6 +20,7 @@ class StoreScreen extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final storeState = ref.watch(storeControllerProvider);
     final storeNotifier = ref.read(storeControllerProvider.notifier);
+    final avatarState = ref.watch(avatarControllerProvider);
 
     final categories = ['All', 'Boosters', 'Themes', 'Badges', 'Perks'];
 
@@ -40,9 +45,8 @@ class StoreScreen extends ConsumerWidget {
                     children: [
                       Text(
                         'Sparks Store',
-                        style: GoogleFonts.lexend(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
+                        style: AppTypography.bubbleHeading(
+                          fontSize: 24,
                           color: isDark
                               ? MatchaColors.darkTextPrimary
                               : MatchaColors.lightTextPrimary,
@@ -51,7 +55,7 @@ class StoreScreen extends ConsumerWidget {
                       const SizedBox(height: 2),
                       Text(
                         'Redeem academic boosts & gear',
-                        style: GoogleFonts.lexend(
+                        style: AppTypography.lexendText(
                           fontSize: 13,
                           color: isDark
                               ? MatchaColors.darkTextSecondary
@@ -68,7 +72,7 @@ class StoreScreen extends ConsumerWidget {
                       '+25 Sparks per 25-minute Pomodoro focus session',
                       '+60 Sparks per 50-minute Deep Work sprint',
                       '+15 Sparks for each completed daily habit',
-                      'Redeem Sparks for streak shields, boosters, and custom themes',
+                      'Redeem Sparks for streak shields, boosters, avatar gear, and custom themes',
                     ],
                     size: 22,
                   ),
@@ -76,8 +80,12 @@ class StoreScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 18),
 
-              // Hero Sparks Balance Card (Concentric Bento Curve)
+              // Hero Sparks Balance Card
               _buildHeroSparksCard(context, isDark, storeState.sparksBalance),
+              const SizedBox(height: 16),
+
+              // Avatar Fitting Room & Studio Bento Card (Duolingo / Gamified Style)
+              _buildAvatarStudioBento(context, isDark, avatarState),
               const SizedBox(height: 20),
 
               // Category Filter Chips
@@ -92,7 +100,7 @@ class StoreScreen extends ConsumerWidget {
                       child: ChoiceChip(
                         label: Text(
                           cat,
-                          style: GoogleFonts.lexend(
+                          style: AppTypography.lexendText(
                             fontSize: 13,
                             fontWeight: isSelected
                                 ? FontWeight.w700
@@ -107,15 +115,16 @@ class StoreScreen extends ConsumerWidget {
                         selected: isSelected,
                         onSelected: (selected) {
                           if (selected) {
+                            HapticFeedback.selectionClick();
                             storeNotifier.setCategory(cat);
                           }
                         },
                         selectedColor: isDark
                             ? MatchaColors.darkMatchaPrimary
-                            : MatchaColors.matchaPrimary,
+                            : MatchaColors.pillDark,
                         backgroundColor: isDark
                             ? MatchaColors.surfaceCharcoal
-                            : MatchaColors.lightCard,
+                            : Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20),
                           side: BorderSide(
@@ -142,7 +151,7 @@ class StoreScreen extends ConsumerWidget {
                   alignment: Alignment.center,
                   child: Text(
                     'No store items found in this category.',
-                    style: GoogleFonts.lexend(
+                    style: AppTypography.lexendText(
                       fontSize: 13,
                       color: isDark
                           ? MatchaColors.darkTextSecondary
@@ -214,7 +223,6 @@ class StoreScreen extends ConsumerWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // Concentric Background Art Circle
           Positioned(
             right: -20,
             bottom: -30,
@@ -249,7 +257,7 @@ class StoreScreen extends ConsumerWidget {
                     ),
                     child: Text(
                       'AVAILABLE BALANCE',
-                      style: GoogleFonts.lexend(
+                      style: AppTypography.lexendText(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.8,
@@ -271,7 +279,7 @@ class StoreScreen extends ConsumerWidget {
                       const SizedBox(width: 4),
                       Text(
                         'Level 3 Scholar',
-                        style: GoogleFonts.lexend(
+                        style: AppTypography.lexendText(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: isDark
@@ -290,15 +298,14 @@ class StoreScreen extends ConsumerWidget {
                 children: [
                   const Icon(
                     Icons.electric_bolt_rounded,
-                    size: 32,
+                    size: 30,
                     color: Color(0xFFD97706),
                   ),
                   const SizedBox(width: 6),
                   Text(
                     '$sparksBalance',
-                    style: GoogleFonts.lexend(
+                    style: AppTypography.bubbleHeading(
                       fontSize: 36,
-                      fontWeight: FontWeight.w900,
                       color: isDark
                           ? MatchaColors.darkTextPrimary
                           : MatchaColors.lightTextPrimary,
@@ -307,8 +314,8 @@ class StoreScreen extends ConsumerWidget {
                   const SizedBox(width: 6),
                   Text(
                     'Sparks',
-                    style: GoogleFonts.lexend(
-                      fontSize: 16,
+                    style: AppTypography.lexendText(
+                      fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: isDark
                           ? MatchaColors.darkTextSecondary
@@ -320,7 +327,7 @@ class StoreScreen extends ConsumerWidget {
               const SizedBox(height: 6),
               Text(
                 'Complete focus sprints and daily habits to accumulate sparks',
-                style: GoogleFonts.lexend(
+                style: AppTypography.lexendText(
                   fontSize: 12,
                   color: isDark
                       ? MatchaColors.darkTextSecondary
@@ -328,6 +335,148 @@ class StoreScreen extends ConsumerWidget {
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAvatarStudioBento(
+      BuildContext context, bool isDark, AvatarState avatarState) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: isDark ? MatchaColors.surfaceCharcoal : Colors.white,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(
+          color: isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder,
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(isDark ? 40 : 10),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              // Interactive Avatar Circular Preview Frame
+              Container(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? MatchaColors.cardSurface
+                      : MatchaColors.lightBgSurface,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: MatchaColors.royalIris,
+                    width: 2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: MatchaColors.royalIris.withAlpha(50),
+                      blurRadius: 10,
+                    ),
+                  ],
+                ),
+                child: Center(
+                  child: StudentAvatarWidget(
+                    config: avatarState.currentConfig,
+                    size: 52,
+                    showAura: true,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+
+              // Title and Description
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          'Avatar Fitting Room',
+                          style: AppTypography.bubbleHeading(
+                            fontSize: 17,
+                            color: isDark
+                                ? MatchaColors.darkTextPrimary
+                                : MatchaColors.lightTextPrimary,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: MatchaColors.royalIris.withAlpha(30),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            'NEW',
+                            style: AppTypography.lexendText(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              color: MatchaColors.royalIris,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Customize your hairstyle, varsity outfits, and aura FX',
+                      style: AppTypography.lexendText(
+                        fontSize: 12,
+                        color: isDark
+                            ? MatchaColors.darkTextSecondary
+                            : MatchaColors.lightTextSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Action Button to Launch Fitting Room Sheet
+          ElevatedButton(
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              AvatarCustomizerSheet.show(context);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: MatchaColors.royalIris,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+              elevation: 0,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.checkroom_rounded, size: 18),
+                const SizedBox(width: 8),
+                Text(
+                  'Enter Avatar Studio',
+                  style: AppTypography.lexendText(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -352,7 +501,7 @@ class StoreScreen extends ConsumerWidget {
             SnackBar(
               content: Text(
                 'Unlocked ${item.title}!',
-                style: GoogleFonts.lexend(fontWeight: FontWeight.w600),
+                style: AppTypography.lexendText(fontWeight: FontWeight.w600),
               ),
               backgroundColor: isDark
                   ? MatchaColors.darkMatchaPrimary

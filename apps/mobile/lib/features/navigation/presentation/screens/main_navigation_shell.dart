@@ -7,6 +7,8 @@ import '../../../squads/presentation/screens/squads_screen.dart';
 import '../../../profile/presentation/screens/profile_screen.dart';
 import '../widgets/pinterest_floating_navbar.dart';
 
+import '../widgets/side_navigation_drawer.dart';
+
 class MainNavigationShell extends ConsumerStatefulWidget {
   final int initialIndex;
 
@@ -47,6 +49,9 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: SideNavigationDrawer(
+        onNavigateTab: (index) => _onTabSelected(index),
+      ),
       body: Stack(
         children: [
           IndexedStack(

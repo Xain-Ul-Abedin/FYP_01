@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../../core/theme/typography.dart';
 import '../../../../core/widgets/info_tooltip_button.dart';
 import '../../domain/entities/home_summary.dart';
 
@@ -55,21 +56,19 @@ class DailyGoalCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
+              Row(
                 children: [
-                  Icon(Icons.track_changes_rounded, color: Colors.white, size: 20),
-                  SizedBox(width: 8),
+                  const Icon(Icons.track_changes_rounded, color: Colors.white, size: 20),
+                  const SizedBox(width: 8),
                   Text(
                     'Daily Goal',
-                    style: TextStyle(
+                    style: AppTypography.bubbleHeading(
                       color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
+                      fontSize: 17,
                     ),
                   ),
-                  SizedBox(width: 4),
-                  InfoTooltipButton(
+                  const SizedBox(width: 4),
+                  const InfoTooltipButton(
                     title: 'Daily Goal & Streak Strip',
                     description:
                         'The 7-day capsule strip tracks your daily habit and focus completion across the week.',
@@ -91,10 +90,9 @@ class DailyGoalCard extends StatelessWidget {
                 ),
                 child: Text(
                   '$progressPercentage%',
-                  style: TextStyle(
+                  style: AppTypography.bubbleHeading(
                     color: limeColor,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
                   ),
                 ),
               ),
@@ -146,7 +144,7 @@ class DailyGoalCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     dayLabels[index],
-                    style: TextStyle(
+                    style: AppTypography.lexendText(
                       color: isToday
                           ? limeColor
                           : Colors.white.withAlpha(140),

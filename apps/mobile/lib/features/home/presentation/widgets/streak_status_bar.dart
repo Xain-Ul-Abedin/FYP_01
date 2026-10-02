@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../../core/theme/typography.dart';
+import '../../../avatar/presentation/providers/avatar_provider.dart';
+import '../../../avatar/presentation/widgets/avatar_customizer_sheet.dart';
+import '../../../avatar/presentation/widgets/student_avatar_widget.dart';
 import '../../../profile/presentation/providers/profile_provider.dart';
 import '../../../profile/presentation/providers/profile_state.dart';
 import '../../domain/entities/home_summary.dart';
@@ -14,6 +18,7 @@ class StreakStatusBar extends ConsumerWidget {
   final int streakShields;
   final bool isDark;
   final VoidCallback? onProfileTap;
+  final VoidCallback? onMenuTap;
 
   const StreakStatusBar({
     super.key,
@@ -24,6 +29,7 @@ class StreakStatusBar extends ConsumerWidget {
     required this.streakShields,
     this.isDark = false,
     this.onProfileTap,
+    this.onMenuTap,
   });
 
   factory StreakStatusBar.fromSummary({
@@ -31,6 +37,7 @@ class StreakStatusBar extends ConsumerWidget {
     required HomeSummary summary,
     bool isDark = false,
     VoidCallback? onProfileTap,
+    VoidCallback? onMenuTap,
   }) {
     return StreakStatusBar(
       key: key,
@@ -41,11 +48,13 @@ class StreakStatusBar extends ConsumerWidget {
       streakShields: summary.streakShields,
       isDark: isDark,
       onProfileTap: onProfileTap,
+      onMenuTap: onMenuTap,
     );
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final avatarState = ref.watch(avatarControllerProvider);
     final profileState = ref.watch(profileControllerProvider);
     final textPrimary =
         isDark ? MatchaColors.darkTextPrimary : MatchaColors.lightTextPrimary;
@@ -54,17 +63,12 @@ class StreakStatusBar extends ConsumerWidget {
     final badgeBg = isDark ? MatchaColors.surfaceCharcoal : Colors.white;
     final borderCol =
         isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder;
-    final brandGreen =
-        isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaDeep;
 
     String displayName = studentName;
-    String presetId = 'preset_botanical';
-
     if (profileState is ProfileLoaded) {
       displayName = profileState.profile.name.isNotEmpty
           ? profileState.profile.name
           : studentName;
-      presetId = profileState.profile.avatarPresetId;
     }
 
     final firstName = displayName.split(' ').first;
@@ -74,15 +78,52 @@ class StreakStatusBar extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Avatar + Student Name
+          // Hamburger Menu Button
+          GestureDetector(
+            onTap: onMenuTap ??
+                () {
+                  Scaffold.maybeOf(context)?.openDrawer();
+                },
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              width: 40,
+              height: 40,
+              margin: const EdgeInsets.only(right: 10),
+              decoration: BoxDecoration(
+                color: badgeBg,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: borderCol),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withAlpha(isDark ? 30 : 6),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Center(
+                child: Icon(
+                  Icons.menu_rounded,
+                  size: 20,
+                  color: textPrimary,
+                ),
+              ),
+            ),
+          ),
+
+          // Student Identity (Avatar + Name)
           Expanded(
             child: GestureDetector(
-              onTap: onProfileTap,
+              onTap: onProfileTap ?? () => AvatarCustomizerSheet.show(context),
               behavior: HitTestBehavior.opaque,
               child: Row(
                 children: [
-                  _buildAvatarBadge(presetId, isDark),
-                  const SizedBox(width: 12),
+                  StudentAvatarWidget(
+                    config: avatarState.currentConfig,
+                    size: 40,
+                    showAura: false,
+                  ),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,22 +133,20 @@ class StreakStatusBar extends ConsumerWidget {
                           'Hello, $firstName',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.lexend(
+                          style: AppTypography.bubbleHeading(
                             color: textPrimary,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.2,
+                            fontSize: 15.5,
                           ),
                         ),
                         const SizedBox(height: 1),
                         Row(
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.verified_rounded,
-                              size: 13,
-                              color: brandGreen,
+                              size: 12,
+                              color: MatchaColors.appleMint,
                             ),
-                            const SizedBox(width: 4),
+                            const SizedBox(width: 3),
                             Flexible(
                               child: Text(
                                 university.contains('PTUT')
@@ -117,7 +156,7 @@ class StreakStatusBar extends ConsumerWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.lexend(
                                   color: textSecondary,
-                                  fontSize: 12,
+                                  fontSize: 11.5,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -136,10 +175,10 @@ class StreakStatusBar extends ConsumerWidget {
 
           // Streak Days Pill
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5.5),
             decoration: BoxDecoration(
               color: badgeBg,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(color: borderCol),
               boxShadow: [
                 BoxShadow(
@@ -155,14 +194,14 @@ class StreakStatusBar extends ConsumerWidget {
                 const Icon(
                   Icons.local_fire_department_rounded,
                   color: Color(0xFFFF7A00),
-                  size: 18,
+                  size: 16,
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: 3),
                 Text(
                   '$streakDays',
                   style: GoogleFonts.lexend(
                     color: textPrimary,
-                    fontSize: 12.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -170,14 +209,14 @@ class StreakStatusBar extends ConsumerWidget {
             ),
           ),
 
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
 
           // Sparks Balance Pill
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5.5),
             decoration: BoxDecoration(
               color: badgeBg,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(color: borderCol),
               boxShadow: [
                 BoxShadow(
@@ -193,14 +232,14 @@ class StreakStatusBar extends ConsumerWidget {
                 const Icon(
                   Icons.bolt_rounded,
                   color: Color(0xFFF59E0B),
-                  size: 18,
+                  size: 16,
                 ),
-                const SizedBox(width: 3),
+                const SizedBox(width: 2),
                 Text(
                   '$sparksBalance',
                   style: GoogleFonts.lexend(
                     color: textPrimary,
-                    fontSize: 12.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -208,61 +247,6 @@ class StreakStatusBar extends ConsumerWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildAvatarBadge(String presetId, bool isDark) {
-    IconData presetIcon = Icons.eco_rounded;
-    Color iconColor =
-        isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaPrimary;
-
-    switch (presetId) {
-      case 'preset_terminal':
-        presetIcon = Icons.terminal_rounded;
-        iconColor = const Color(0xFFF59E0B);
-        break;
-      case 'preset_math':
-        presetIcon = Icons.calculate_rounded;
-        iconColor = const Color(0xFF60A5FA);
-        break;
-      case 'preset_design':
-        presetIcon = Icons.palette_rounded;
-        iconColor = const Color(0xFFA78BFA);
-        break;
-      case 'preset_research':
-        presetIcon = Icons.biotech_rounded;
-        iconColor = const Color(0xFF34D399);
-        break;
-      case 'preset_nomad':
-        presetIcon = Icons.explore_rounded;
-        iconColor = const Color(0xFFFB923C);
-        break;
-      case 'preset_botanical':
-      default:
-        presetIcon = Icons.eco_rounded;
-        iconColor =
-            isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaDeep;
-        break;
-    }
-
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        color: iconColor.withAlpha(35),
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: iconColor.withAlpha(120),
-          width: 1.5,
-        ),
-      ),
-      child: Center(
-        child: Icon(
-          presetIcon,
-          color: iconColor,
-          size: 22,
-        ),
       ),
     );
   }
