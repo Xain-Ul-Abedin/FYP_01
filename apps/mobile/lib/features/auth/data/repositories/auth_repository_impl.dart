@@ -1,8 +1,8 @@
-import '../../domain/entities/student_user.dart';
+import '../../domain/entities/auth_session.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_local_data_source.dart';
 import '../datasources/auth_remote_data_source.dart';
-import '../models/student_user_model.dart';
+import '../models/auth_session_model.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource remoteDataSource;
@@ -14,17 +14,17 @@ class AuthRepositoryImpl implements AuthRepository {
   });
 
   @override
-  Future<StudentUser> login({
+  Future<AuthSession> login({
     required String email,
     required String password,
   }) async {
-    final userModel = await remoteDataSource.login(email: email, password: password);
-    await localDataSource.saveUser(userModel);
-    return userModel;
+    final sessionModel = await remoteDataSource.login(email: email, password: password);
+    await localDataSource.saveSession(sessionModel);
+    return sessionModel;
   }
 
   @override
-  Future<StudentUser> register({
+  Future<AuthSession> register({
     required String name,
     required String email,
     required String rollNo,
@@ -32,7 +32,7 @@ class AuthRepositoryImpl implements AuthRepository {
     required String major,
     required String password,
   }) async {
-    final userModel = await remoteDataSource.register(
+    final sessionModel = await remoteDataSource.register(
       name: name,
       email: email,
       rollNo: rollNo,
@@ -40,8 +40,8 @@ class AuthRepositoryImpl implements AuthRepository {
       major: major,
       password: password,
     );
-    await localDataSource.saveUser(userModel);
-    return userModel;
+    await localDataSource.saveSession(sessionModel);
+    return sessionModel;
   }
 
   @override
@@ -50,22 +50,29 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<StudentUser> verifyOtp({
+  Future<AuthSession> verifyOtp({
     required String email,
     required String code,
   }) async {
-    final userModel = await remoteDataSource.verifyOtp(email: email, code: code);
-    await localDataSource.saveUser(userModel);
-    return userModel;
+    final sessionModel = await remoteDataSource.verifyOtp(email: email, code: code);
+    await localDataSource.saveSession(sessionModel);
+    return sessionModel;
   }
 
   @override
   Future<void> forgotPassword({
     required String email,
+  }) async {
+    await remoteDataSource.forgotPassword(email: email);
+  }
+
+  @override
+  Future<void> resetPassword({
+    required String email,
     required String newPassword,
     required String resetCode,
   }) async {
-    await remoteDataSource.forgotPassword(
+    await remoteDataSource.resetPassword(
       email: email,
       newPassword: newPassword,
       resetCode: resetCode,
@@ -73,19 +80,28 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<StudentUser?> getCurrentUser() async {
-    return await localDataSource.getUser();
+  Future<AuthSession?> getActiveSession() async {
+    return await localDataSource.getSession();
   }
 
   @override
-  Future<StudentUser> continueAsGuest() async {
-    final guestUser = StudentUserModel.fromEntity(StudentUser.guest());
-    await localDataSource.saveUser(guestUser);
-    return guestUser;
+  Future<AuthSession> refreshSession({
+    required String refreshToken,
+  }) async {
+    final refreshedModel = await remoteDataSource.refreshSession(refreshToken: refreshToken);
+    await localDataSource.saveSession(refreshedModel);
+    return refreshedModel;
+  }
+
+  @override
+  Future<AuthSession> continueAsGuest() async {
+    final guestSession = AuthSessionModel.fromEntity(AuthSession.guest());
+    await localDataSource.saveSession(guestSession);
+    return guestSession;
   }
 
   @override
   Future<void> logout() async {
-    await localDataSource.clearUser();
+    await localDataSource.clearSession();
   }
 }

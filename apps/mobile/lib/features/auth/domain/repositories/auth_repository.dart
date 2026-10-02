@@ -1,13 +1,15 @@
-import '../entities/student_user.dart';
+import '../entities/auth_session.dart';
 
-/// Abstract Domain Contract for Authentication
+/// Abstract Domain Repository Contract for Authentication & Session Management
 abstract class AuthRepository {
-  Future<StudentUser> login({
+  /// Authenticate student with email and password
+  Future<AuthSession> login({
     required String email,
     required String password,
   });
 
-  Future<StudentUser> register({
+  /// Register a new student profile
+  Future<AuthSession> register({
     required String name,
     required String email,
     required String rollNo,
@@ -16,24 +18,40 @@ abstract class AuthRepository {
     required String password,
   });
 
+  /// Dispatch OTP verification code to student's email
   Future<void> sendOtp({
     required String email,
   });
 
-  Future<StudentUser> verifyOtp({
+  /// Verify 6-digit OTP code and activate account session
+  Future<AuthSession> verifyOtp({
     required String email,
     required String code,
   });
 
+  /// Initiate password reset
   Future<void> forgotPassword({
+    required String email,
+  });
+
+  /// Reset password using verification code
+  Future<void> resetPassword({
     required String email,
     required String newPassword,
     required String resetCode,
   });
 
-  Future<StudentUser?> getCurrentUser();
+  /// Retrieve active session from secure storage
+  Future<AuthSession?> getActiveSession();
 
-  Future<StudentUser> continueAsGuest();
+  /// Refresh token lifecycle
+  Future<AuthSession> refreshSession({
+    required String refreshToken,
+  });
 
+  /// Continue as a local Guest student
+  Future<AuthSession> continueAsGuest();
+
+  /// Terminate session and purge secure credentials
   Future<void> logout();
 }

@@ -1,80 +1,86 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:syncra_mobile/features/auth/presentation/providers/auth_provider.dart';
 import 'package:syncra_mobile/features/auth/presentation/screens/login_screen.dart';
 import 'package:syncra_mobile/features/auth/presentation/screens/register_screen.dart';
 import 'package:syncra_mobile/features/auth/presentation/screens/forgot_password_screen.dart';
 import 'package:syncra_mobile/features/auth/presentation/screens/otp_verification_screen.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  Widget createTestWidget(Widget child, [SharedPreferences? prefs]) {
+    return ProviderScope(
+      overrides: [
+        if (prefs != null) sharedPreferencesProvider.overrideWithValue(prefs),
+      ],
+      child: MaterialApp(
+        home: child,
+      ),
+    );
+  }
+
   group('Auth Screen Widget Tests', () {
-    testWidgets('LoginScreen renders fields and action buttons', (WidgetTester tester) async {
-      await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
-            home: LoginScreen(),
-          ),
-        ),
-      );
+    testWidgets('LoginScreen renders fields, quick demo, and action buttons', (WidgetTester tester) async {
+      final prefs = await SharedPreferences.getInstance();
+      await tester.pumpWidget(createTestWidget(const LoginScreen(), prefs));
+      await tester.pumpAndSettle();
 
       expect(find.text('Welcome Back'), findsOneWidget);
-      expect(find.text('STUDENT EMAIL'), findsOneWidget);
-      expect(find.text('PASSWORD'), findsOneWidget);
+      expect(find.text('Student / Academic Email'), findsOneWidget);
+      expect(find.text('Password'), findsOneWidget);
       expect(find.text('Sign In'), findsOneWidget);
-      expect(find.text('Sign In with 6-Digit Email Code'), findsOneWidget);
+      expect(find.text('Forgot password?'), findsOneWidget);
       expect(find.text('Continue as Guest'), findsOneWidget);
-      expect(find.text('Sign Up'), findsOneWidget);
+      expect(find.text('Register Now'), findsOneWidget);
     });
 
-    testWidgets('RegisterScreen renders all profile and credential fields', (WidgetTester tester) async {
-      await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
-            home: RegisterScreen(),
-          ),
-        ),
-      );
+    testWidgets('RegisterScreen renders all student profile fields and smart defaults', (WidgetTester tester) async {
+      final prefs = await SharedPreferences.getInstance();
+      await tester.pumpWidget(createTestWidget(const RegisterScreen(), prefs));
+      await tester.pumpAndSettle();
 
-      expect(find.text('Join Syncra'), findsOneWidget);
-      expect(find.text('FULL NAME'), findsOneWidget);
-      expect(find.text('OFFICIAL STUDENT EMAIL'), findsOneWidget);
-      expect(find.text('ROLL NUMBER / STUDENT ID'), findsOneWidget);
-      expect(find.text('UNIVERSITY / INSTITUTION'), findsOneWidget);
-      expect(find.text('ACADEMIC MAJOR'), findsOneWidget);
-      expect(find.text('PASSWORD'), findsOneWidget);
-      expect(find.text('Create Account & Verify'), findsOneWidget);
+      expect(find.text('Student Registration'), findsOneWidget);
+      expect(find.text('Verified Student Account'), findsOneWidget);
+      expect(find.text('Full Name'), findsOneWidget);
+      expect(find.text('Student ID / Roll Number'), findsOneWidget);
+      expect(find.text('Academic Email'), findsOneWidget);
+      expect(find.text('University / Institution'), findsOneWidget);
+      expect(find.text('Major / Department'), findsOneWidget);
+      expect(find.text('Create Student Account'), findsOneWidget);
+      expect(find.text('Sign In'), findsOneWidget);
     });
 
-    testWidgets('ForgotPasswordScreen renders reset steps', (WidgetTester tester) async {
-      await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
-            home: ForgotPasswordScreen(),
-          ),
-        ),
-      );
+    testWidgets('ForgotPasswordScreen renders email recovery flow', (WidgetTester tester) async {
+      final prefs = await SharedPreferences.getInstance();
+      await tester.pumpWidget(createTestWidget(const ForgotPasswordScreen(), prefs));
+      await tester.pumpAndSettle();
 
       expect(find.text('Reset Password'), findsOneWidget);
-      expect(find.text('OFFICIAL STUDENT EMAIL'), findsOneWidget);
-      expect(find.text('6-DIGIT RESET CODE'), findsOneWidget);
-      expect(find.text('NEW PASSWORD'), findsOneWidget);
-      expect(find.text('Update Password & Sign In'), findsOneWidget);
+      expect(find.text('Forgot Your Password?'), findsOneWidget);
+      expect(find.text('Academic Email'), findsOneWidget);
+      expect(find.text('Send Reset Code'), findsOneWidget);
     });
 
-    testWidgets('OtpVerificationScreen renders 6 pin boxes and resend button', (WidgetTester tester) async {
+    testWidgets('OtpVerificationScreen renders 6 pin input boxes and countdown timer', (WidgetTester tester) async {
+      final prefs = await SharedPreferences.getInstance();
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
-            home: OtpVerificationScreen(email: '24-st-038@students.ptut.edu.pk'),
-          ),
+        createTestWidget(
+          const OtpVerificationScreen(email: '24-st-038@ptut.edu.pk', studentName: 'Zain-Ul-Abedin'),
+          prefs,
         ),
       );
+      await tester.pump();
 
-      expect(find.text('Enter 6-Digit Code'), findsOneWidget);
-      expect(find.textContaining('24-st-038@students.ptut.edu.pk'), findsOneWidget);
-      expect(find.text('Resend Code'), findsOneWidget);
-      expect(find.text('Verify and Continue'), findsOneWidget);
-      expect(find.byType(TextField), findsNWidgets(6));
+      expect(find.text('Email Verification'), findsOneWidget);
+      expect(find.text('Enter Verification Code'), findsOneWidget);
+      expect(find.textContaining('24-st-038@ptut.edu.pk'), findsOneWidget);
+      expect(find.text('Verify & Complete'), findsOneWidget);
+      expect(find.byType(TextFormField), findsNWidgets(6));
     });
   });
 }

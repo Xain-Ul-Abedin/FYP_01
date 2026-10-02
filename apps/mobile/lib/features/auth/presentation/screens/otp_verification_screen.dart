@@ -1,18 +1,21 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/theme_provider.dart';
-import '../providers/auth_provider.dart';
 import '../../../dashboard/presentation/screens/dashboard_screen.dart';
+import '../providers/auth_provider.dart';
+import '../providers/auth_state.dart';
 
 class OtpVerificationScreen extends ConsumerStatefulWidget {
   final String email;
-  final bool isNewRegistration;
+  final String? studentName;
 
   const OtpVerificationScreen({
     super.key,
     required this.email,
-    this.isNewRegistration = false,
+    this.studentName,
   });
 
   @override
@@ -22,72 +25,129 @@ class OtpVerificationScreen extends ConsumerStatefulWidget {
 class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
   final List<TextEditingController> _controllers = List.generate(6, (_) => TextEditingController());
   final List<FocusNode> _focusNodes = List.generate(6, (_) => FocusNode());
-  bool _isLoading = false;
+
+  int _secondsRemaining = 60;
+  Timer? _timer;
+  bool _canResend = false;
 
   @override
   void initState() {
     super.initState();
-    // Default demo code matching SRS
-    const demoCode = "849201";
-    for (int i = 0; i < 6; i++) {
-      _controllers[i].text = demoCode[i];
-    }
-  }
-
-  void _verifyOtp() async {
-    final code = _controllers.map((c) => c.text).join();
-    if (code.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter all 6 digits')),
-      );
-      return;
-    }
-
-    setState(() => _isLoading = true);
-    final success = await ref.read(authControllerProvider.notifier).verifyOtp(
-      widget.email,
-      code,
-    );
-    setState(() => _isLoading = false);
-
-    if (success && mounted) {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(
-          builder: (_) => const DashboardScreen(),
-        ),
-        (route) => false,
-      );
-    } else if (mounted) {
-      final state = ref.read(authControllerProvider);
-      if (state is AuthError) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(state.message)),
-        );
-      }
-    }
+    _startCountdown();
   }
 
   @override
   void dispose() {
-    for (var c in _controllers) {
+    _timer?.cancel();
+    for (final c in _controllers) {
       c.dispose();
     }
-    for (var f in _focusNodes) {
+    for (final f in _focusNodes) {
       f.dispose();
     }
     super.dispose();
   }
 
+  void _startCountdown() {
+    setState(() {
+      _secondsRemaining = 60;
+      _canResend = false;
+    });
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_secondsRemaining > 0) {
+        if (mounted) {
+          setState(() => _secondsRemaining--);
+        }
+      } else {
+        if (mounted) {
+          setState(() => _canResend = true);
+        }
+        timer.cancel();
+      }
+    });
+  }
+
+  String get _otpCode => _controllers.map((c) => c.text).join();
+
+  void _onDigitChanged(int index, String value) {
+    if (value.isNotEmpty) {
+      if (index < 5) {
+        _focusNodes[index + 1].requestFocus();
+      } else {
+        _focusNodes[index].unfocus();
+        if (_otpCode.length == 6) {
+          _verifyCode();
+        }
+      }
+    } else {
+      if (index > 0) {
+        _focusNodes[index - 1].requestFocus();
+      }
+    }
+  }
+
+  void _verifyCode() async {
+    final code = _otpCode;
+    if (code.length != 6) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter all 6 digits of the code'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    final success = await ref.read(authControllerProvider.notifier).verifyOtp(
+          widget.email,
+          code,
+        );
+
+    if (success && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Account verified successfully. Welcome to Syncra!'),
+          backgroundColor: Colors.green,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const DashboardScreen()),
+        (route) => false,
+      );
+    }
+  }
+
+  void _resendCode() async {
+    if (!_canResend) return;
+    await ref.read(authControllerProvider.notifier).sendOtp(widget.email);
+    _startCountdown();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('A fresh verification code has been dispatched'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isDark = ref.watch(themeModeProvider) == ThemeMode.dark;
+    final themeMode = ref.watch(themeModeProvider);
+    final isDark = themeMode == ThemeMode.dark;
+    final authState = ref.watch(authControllerProvider);
+    final isLoading = authState is AuthLoading;
+
     final bgColor = isDark ? MatchaColors.obsidian : MatchaColors.lightBg;
-    final cardBg = isDark ? MatchaColors.surfaceCharcoal : Colors.white;
     final textPrimary = isDark ? MatchaColors.darkTextPrimary : MatchaColors.lightTextPrimary;
     final textSecondary = isDark ? MatchaColors.darkTextSecondary : MatchaColors.lightTextSecondary;
-    final borderCol = isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder;
-    final pillBg = isDark ? MatchaColors.matchaLime : MatchaColors.pillDark;
+    final boxBg = isDark ? MatchaColors.surfaceCharcoal : Colors.white;
+    final borderColor = isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder;
+    final pillBg = isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.pillDark;
     final pillFg = isDark ? MatchaColors.obsidian : Colors.white;
+    final brandGreen = isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaPrimary;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -95,62 +155,82 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
         backgroundColor: bgColor,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: textPrimary, size: 20),
+          icon: Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: textPrimary,
+            size: 20,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
+        title: Text(
+          'Email Verification',
+          style: TextStyle(
+            color: textPrimary,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        centerTitle: true,
       ),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: MatchaColors.pillDark,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Center(
+              const SizedBox(height: 12),
+
+              // Header Icon
+              Center(
+                child: Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    color: brandGreen.withAlpha(30),
+                    shape: BoxShape.circle,
+                  ),
                   child: Icon(
                     Icons.mark_email_read_outlined,
-                    color: MatchaColors.matchaLime,
-                    size: 26,
+                    color: brandGreen,
+                    size: 40,
                   ),
                 ),
               ),
+
               const SizedBox(height: 24),
 
               Text(
-                'Enter 6-Digit Code',
+                'Enter Verification Code',
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   color: textPrimary,
-                  fontSize: 28,
+                  fontSize: 24,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.5,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
-                'We sent a secure verification code to ${widget.email}',
+                'We have sent a 6-digit security code to ${widget.email}',
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   color: textSecondary,
-                  fontSize: 14,
+                  fontSize: 13,
                   height: 1.4,
                 ),
               ),
+
               const SizedBox(height: 36),
 
-              // 6-digit PIN Box Grid
+              // 6 PIN Input Boxes
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: List.generate(
-                  6,
-                  (index) => SizedBox(
-                    width: 46,
+                children: List.generate(6, (index) {
+                  return SizedBox(
+                    width: 48,
                     height: 56,
-                    child: TextField(
+                    child: TextFormField(
                       controller: _controllers[index],
                       focusNode: _focusNodes[index],
                       keyboardType: TextInputType.number,
@@ -158,127 +238,122 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                       maxLength: 1,
                       style: TextStyle(
                         fontSize: 22,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: textPrimary,
                       ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                      ],
                       decoration: InputDecoration(
                         counterText: '',
                         filled: true,
-                        fillColor: cardBg,
+                        fillColor: boxBg,
                         contentPadding: EdgeInsets.zero,
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: borderCol),
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: borderColor, width: 1.5),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: borderColor, width: 1.5),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: pillBg, width: 2),
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: brandGreen, width: 2.0),
                         ),
                       ),
-                      onChanged: (val) {
-                        if (val.isNotEmpty && index < 5) {
-                          _focusNodes[index + 1].requestFocus();
-                        } else if (val.isEmpty && index > 0) {
-                          _focusNodes[index - 1].requestFocus();
-                        }
-                      },
+                      onChanged: (val) => _onDigitChanged(index, val),
                     ),
-                  ),
-                ),
+                  );
+                }),
               ),
-              const SizedBox(height: 28),
 
-              // Countdown timer and Resend
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.timer_outlined, size: 16, color: textSecondary),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Code expires in 4:52',
-                        style: TextStyle(
-                          color: textSecondary,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('New 6-digit code dispatched to your email.')),
-                      );
-                    },
-                    child: Text(
-                      'Resend Code',
-                      style: TextStyle(
-                        color: isDark ? MatchaColors.matchaLime : MatchaColors.pillDark,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 32),
 
-              // Confirm Button
+              // Verify Button
               SizedBox(
-                width: double.infinity,
-                height: 56,
+                height: 54,
                 child: ElevatedButton(
-                  onPressed: _isLoading ? null : _verifyOtp,
+                  onPressed: isLoading ? null : _verifyCode,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: pillBg,
                     foregroundColor: pillFg,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
+                      borderRadius: BorderRadius.circular(28),
                     ),
+                    elevation: 0,
                   ),
-                  child: _isLoading
+                  child: isLoading
                       ? SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(color: pillFg, strokeWidth: 2.5),
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            valueColor: AlwaysStoppedAnimation<Color>(pillFg),
+                          ),
                         )
                       : const Text(
-                          'Verify and Continue',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                          'Verify & Complete',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                 ),
               ),
 
-              const Spacer(),
+              const SizedBox(height: 24),
 
-              // Failsafe Info Note
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: isDark ? MatchaColors.surfaceCharcoal : MatchaColors.lightCardAccent.withAlpha(120),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: borderCol),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.verified_user_outlined, color: MatchaColors.matchaDeep, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
+              // Resend Code / Countdown Timer
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    _canResend ? "Didn't receive code? " : 'Resend code in ',
+                    style: TextStyle(
+                      color: textSecondary,
+                      fontSize: 13,
+                    ),
+                  ),
+                  if (!_canResend)
+                    Text(
+                      '${_secondsRemaining}s',
+                      style: TextStyle(
+                        color: brandGreen,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    )
+                  else
+                    GestureDetector(
+                      onTap: _resendCode,
                       child: Text(
-                        'Faculty supervisor demo? The platform administrator can also instantly approve your account from the administration control center.',
+                        'Resend Code',
                         style: TextStyle(
-                          color: textSecondary,
-                          fontSize: 12,
-                          height: 1.3,
+                          color: brandGreen,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
-                  ],
+                ],
+              ),
+
+              const SizedBox(height: 16),
+
+              // Edit Email Action
+              Center(
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(
+                    'Wrong email address? Change here',
+                    style: TextStyle(
+                      color: textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 12),
             ],
           ),
         ),
