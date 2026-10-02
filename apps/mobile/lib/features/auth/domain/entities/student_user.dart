@@ -32,6 +32,8 @@ class StudentUser {
     this.isGuest = false,
   });
 
+  String get fullName => name;
+
   /// Guest Factory
   factory StudentUser.guest() {
     return const StudentUser(

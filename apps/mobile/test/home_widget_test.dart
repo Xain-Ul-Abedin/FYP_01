@@ -12,12 +12,18 @@ import 'package:syncra_mobile/features/home/presentation/widgets/daily_goal_card
 import 'package:syncra_mobile/features/home/presentation/widgets/quick_tools_row.dart';
 import 'package:syncra_mobile/features/home/presentation/widgets/bento_academic_grid.dart';
 import 'package:syncra_mobile/features/home/presentation/widgets/habit_list_card.dart';
+import 'package:syncra_mobile/features/home/presentation/widgets/weekly_study_bar_chart_card.dart';
+import 'package:syncra_mobile/features/home/presentation/widgets/subject_distribution_pie_chart_card.dart';
+import 'package:syncra_mobile/core/widgets/syncra_top_bar.dart';
 import 'package:syncra_mobile/features/navigation/presentation/widgets/pinterest_floating_navbar.dart';
 import 'package:syncra_mobile/features/navigation/presentation/screens/main_navigation_shell.dart';
 
 void main() {
-  setUp(() {
+  late SharedPreferences testPrefs;
+
+  setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    testPrefs = await SharedPreferences.getInstance();
   });
 
   const testSummary = HomeSummary(
@@ -75,10 +81,10 @@ void main() {
     heroSprintSubtitle: '3 milestones due in 4 days • Sync with Squad',
   );
 
-  Widget createTestWidget(Widget child, [SharedPreferences? prefs]) {
+  Widget createTestWidget(Widget child) {
     return ProviderScope(
       overrides: [
-        if (prefs != null) sharedPreferencesProvider.overrideWithValue(prefs),
+        sharedPreferencesProvider.overrideWithValue(testPrefs),
       ],
       child: MaterialApp(
         home: child,
@@ -99,6 +105,50 @@ void main() {
       expect(find.textContaining('Zain'), findsWidgets);
       expect(find.textContaining('7'), findsWidgets);
       expect(find.textContaining('350'), findsOneWidget);
+    });
+
+    testWidgets('WeeklyStudyBarChartCard renders focus analytics and daily total', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          const Scaffold(
+            body: WeeklyStudyBarChartCard(),
+          ),
+        ),
+      );
+
+      expect(find.text('Focus Analytics'), findsOneWidget);
+      expect(find.text('Weekly Study Distribution'), findsOneWidget);
+      expect(find.text('29.7h'), findsOneWidget);
+    });
+
+    testWidgets('SubjectDistributionPieChartCard renders donut split and courses', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          const Scaffold(
+            body: SubjectDistributionPieChartCard(),
+          ),
+        ),
+      );
+
+      expect(find.text('Coursework Split'), findsOneWidget);
+      expect(find.text('5 Courses'), findsOneWidget);
+      expect(find.text('Computer Systems'), findsOneWidget);
+      expect(find.text('Data Structures'), findsOneWidget);
+    });
+
+    testWidgets('SyncraTopBar renders top bar with stats and hamburger menu', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          const Scaffold(
+            body: SyncraTopBar(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.local_fire_department_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.bolt_rounded), findsOneWidget);
     });
 
     testWidgets('HeroSprintCard renders title and start sprint button', (tester) async {
@@ -223,9 +273,8 @@ void main() {
     });
 
     testWidgets('MainNavigationShell renders tabs and switches navigation cleanly', (tester) async {
-      final prefs = await SharedPreferences.getInstance();
       await tester.pumpWidget(
-        createTestWidget(const MainNavigationShell(), prefs),
+        createTestWidget(const MainNavigationShell()),
       );
       await tester.pumpAndSettle();
 
@@ -241,17 +290,17 @@ void main() {
       // Switch to Store tab
       await tester.tap(find.text('Store'));
       await tester.pumpAndSettle();
-      expect(find.text('Sparks Store'), findsOneWidget);
+      expect(find.text('Sparks Store'), findsWidgets);
 
       // Switch to Squads tab
       await tester.tap(find.text('Squads'));
       await tester.pumpAndSettle();
-      expect(find.text('Study Squads'), findsOneWidget);
+      expect(find.text('Study Squads'), findsWidgets);
 
       // Switch to Profile tab
       await tester.tap(find.text('Profile'));
       await tester.pumpAndSettle();
-      expect(find.text('Student Profile'), findsOneWidget);
+      expect(find.text('Student Profile'), findsWidgets);
     });
   });
 }

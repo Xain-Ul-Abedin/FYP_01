@@ -102,7 +102,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Sparks Store'), findsOneWidget);
+      expect(find.text('Sparks Store'), findsWidgets);
       expect(find.text('AVAILABLE BALANCE'), findsOneWidget);
       expect(find.text('All'), findsOneWidget);
       expect(find.text('Boosters'), findsOneWidget);

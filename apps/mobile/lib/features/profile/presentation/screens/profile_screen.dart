@@ -5,6 +5,7 @@ import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/theme_provider.dart';
 import '../../../../core/theme/typography.dart';
 import '../../../../core/widgets/info_tooltip_button.dart';
+import '../../../../core/widgets/syncra_top_bar.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/presentation/screens/login_screen.dart';
 import '../../../avatar/presentation/providers/avatar_provider.dart';
@@ -73,6 +74,13 @@ class ProfileScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // 0. Unified Global Top Bar
+          const SyncraTopBar(
+            customTitle: 'Student Scholar',
+            customSubtitle: 'Verified Identity & Credentials',
+          ),
+          const SizedBox(height: 16),
+
           // Header
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

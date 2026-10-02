@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../../core/widgets/syncra_top_bar.dart';
 import '../providers/home_provider.dart';
-import '../widgets/streak_status_bar.dart';
-import '../widgets/hero_sprint_card.dart';
-import '../widgets/daily_goal_card.dart';
-import '../widgets/quick_tools_row.dart';
 import '../widgets/bento_academic_grid.dart';
+import '../widgets/daily_goal_card.dart';
 import '../widgets/habit_list_card.dart';
+import '../widgets/hero_sprint_card.dart';
 import '../widgets/quick_action_modal.dart';
+import '../widgets/quick_tools_row.dart';
+import '../widgets/subject_distribution_pie_chart_card.dart';
+import '../widgets/weekly_study_bar_chart_card.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -45,14 +48,14 @@ class HomeScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 1. Streak & Profile Header Bar
-                  StreakStatusBar.fromSummary(
-                    summary: summary,
-                    isDark: isDark,
-                  ),
+                  // 1. Unified Global Top Bar
+                  const SyncraTopBar()
+                      .animate()
+                      .fadeIn(duration: 400.ms)
+                      .slideY(begin: -0.1, end: 0, curve: Curves.easeOutQuad),
                   const SizedBox(height: 16),
 
-                  // 2. Hero Sprint & Focus Bento Card (Curved Organic Bands)
+                  // 2. Hero Sprint & Focus Bento Card
                   HeroSprintCard.fromSummary(
                     summary: summary,
                     isDark: isDark,
@@ -70,17 +73,37 @@ class HomeScreen extends ConsumerWidget {
                         ),
                       );
                     },
-                  ),
+                  )
+                      .animate()
+                      .fadeIn(duration: 450.ms, delay: 50.ms)
+                      .slideY(begin: 0.05, end: 0, curve: Curves.easeOutQuad),
                   const SizedBox(height: 16),
 
                   // 3. Daily Goal & 7-Day Capsule Strip Widget
                   DailyGoalCard.fromSummary(
                     summary: summary,
                     isDark: isDark,
-                  ),
+                  )
+                      .animate()
+                      .fadeIn(duration: 450.ms, delay: 100.ms)
+                      .slideY(begin: 0.05, end: 0, curve: Curves.easeOutQuad),
                   const SizedBox(height: 16),
 
-                  // 4. Quick Study Tools Squircle Row
+                  // 4. Interactive Bar Graph (Weekly Study & Focus Hours)
+                  WeeklyStudyBarChartCard(isDark: isDark)
+                      .animate()
+                      .fadeIn(duration: 450.ms, delay: 150.ms)
+                      .slideY(begin: 0.05, end: 0, curve: Curves.easeOutQuad),
+                  const SizedBox(height: 16),
+
+                  // 5. Interactive Pie Chart (Subject / Coursework Distribution)
+                  SubjectDistributionPieChartCard(isDark: isDark)
+                      .animate()
+                      .fadeIn(duration: 450.ms, delay: 200.ms)
+                      .slideY(begin: 0.05, end: 0, curve: Curves.easeOutQuad),
+                  const SizedBox(height: 16),
+
+                  // 6. Quick Study Tools Squircle Row
                   QuickToolsRow(
                     isDark: isDark,
                     onToolTap: (toolId) {
@@ -96,10 +119,13 @@ class HomeScreen extends ConsumerWidget {
                         ),
                       );
                     },
-                  ),
+                  )
+                      .animate()
+                      .fadeIn(duration: 450.ms, delay: 250.ms)
+                      .slideY(begin: 0.05, end: 0, curve: Curves.easeOutQuad),
                   const SizedBox(height: 20),
 
-                  // 5. 2x2 Bento Academic Command Grid
+                  // 7. 2x2 Bento Academic Command Grid
                   BentoAcademicGrid(
                     modules: summary.academicModules,
                     isDark: isDark,
@@ -116,10 +142,13 @@ class HomeScreen extends ConsumerWidget {
                         ),
                       );
                     },
-                  ),
+                  )
+                      .animate()
+                      .fadeIn(duration: 450.ms, delay: 300.ms)
+                      .slideY(begin: 0.05, end: 0, curve: Curves.easeOutQuad),
                   const SizedBox(height: 20),
 
-                  // 6. Interactive Habit & Focus Sprints Card
+                  // 8. Interactive Habit & Focus Sprints Card
                   HabitListCard(
                     habits: summary.habits,
                     onToggle: (habitId) {
@@ -137,9 +166,12 @@ class HomeScreen extends ConsumerWidget {
                         },
                       );
                     },
-                  ),
+                  )
+                      .animate()
+                      .fadeIn(duration: 450.ms, delay: 350.ms)
+                      .slideY(begin: 0.05, end: 0, curve: Curves.easeOutQuad),
 
-                  // Bottom padding so content is not obscured by floating navigation bar
+                  // Bottom padding for floating dock
                   const SizedBox(height: 100),
                 ],
               ),
@@ -174,8 +206,8 @@ class _LoadingView extends StatelessWidget {
             style: GoogleFonts.lexend(
               fontSize: 14,
               color: isDark
-                ? MatchaColors.darkTextSecondary
-                : MatchaColors.lightTextSecondary,
+                  ? MatchaColors.darkTextSecondary
+                  : MatchaColors.lightTextSecondary,
             ),
           ),
         ],

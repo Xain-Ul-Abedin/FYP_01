@@ -14,32 +14,44 @@ void main() {
   });
 
   group('StudentAvatarConfig Domain Tests', () {
-    test('StudentAvatarConfig defaultScholar generates expected defaults', () {
-      final config = StudentAvatarConfig.defaultScholar();
+    test('StudentAvatarConfig defaultMale generates expected defaults', () {
+      final config = StudentAvatarConfig.defaultMale();
+      expect(config.gender, equals('male'));
       expect(config.skinToneId, equals('skin_warm'));
-      expect(config.hairStyleId, equals('hair_curly'));
-      expect(config.hairColorHex, equals('#2B231D'));
-      expect(config.eyesId, equals('eyes_cheerful'));
-      expect(config.outfitId, equals('outfit_varsity_emerald'));
-      expect(config.headwearId, isNull);
-      expect(config.auraId, equals('aura_botanical'));
+      expect(config.hairStyleId, equals('male_slick_flick'));
+      expect(config.hairColorHex, equals('#22262E'));
+      expect(config.eyesId, equals('eyes_capsule_normal'));
+      expect(config.eyebrowsId, equals('brows_classic'));
+      expect(config.mouthId, equals('mouth_smile'));
+      expect(config.facialHairId, equals('none'));
+      expect(config.glassesId, equals('none'));
+      expect(config.outfitId, equals('outfit_polo_cyan'));
+      expect(config.bgCanvasColorHex, equals('#A7E26B'));
+      expect(config.isCustomPhoto, isFalse);
+    });
+
+    test('StudentAvatarConfig defaultFemale generates expected defaults', () {
+      final config = StudentAvatarConfig.defaultFemale();
+      expect(config.gender, equals('female'));
+      expect(config.hairStyleId, equals('female_long_wave'));
+      expect(config.outfitId, equals('outfit_scoop_yellow'));
     });
 
     test('StudentAvatarConfig JSON serialization roundtrip works correctly', () {
-      final initial = StudentAvatarConfig.defaultScholar().copyWith(
+      final initial = StudentAvatarConfig.defaultMale().copyWith(
         skinToneId: 'skin_espresso',
-        hairColorHex: '#7C3AED',
-        headwearId: 'headwear_beanie',
-        auraId: 'aura_botanical',
+        hairColorHex: '#C86428',
+        glassesId: 'glasses_round_retro',
+        facialHairId: 'classic_mustache',
       );
 
       final encoded = initial.encode();
       final decoded = StudentAvatarConfig.decode(encoded);
 
       expect(decoded.skinToneId, equals('skin_espresso'));
-      expect(decoded.hairColorHex, equals('#7C3AED'));
-      expect(decoded.headwearId, equals('headwear_beanie'));
-      expect(decoded.auraId, equals('aura_botanical'));
+      expect(decoded.hairColorHex, equals('#C86428'));
+      expect(decoded.glassesId, equals('glasses_round_retro'));
+      expect(decoded.facialHairId, equals('classic_mustache'));
     });
   });
 
@@ -52,27 +64,45 @@ void main() {
       controller.selectSkin('skin_fair');
       expect(controller.state.currentConfig.skinToneId, equals('skin_fair'));
 
-      controller.selectHair('hair_taper');
-      expect(controller.state.currentConfig.hairStyleId, equals('hair_taper'));
+      controller.selectHair('male_afro_curly');
+      expect(controller.state.currentConfig.hairStyleId, equals('male_afro_curly'));
 
-      controller.selectHairColor('#2563EB');
-      expect(controller.state.currentConfig.hairColorHex, equals('#2563EB'));
+      controller.selectHairColor('#C86428');
+      expect(controller.state.currentConfig.hairColorHex, equals('#C86428'));
 
-      controller.selectOutfit('outfit_hoodie_slate');
-      expect(controller.state.currentConfig.outfitId, equals('outfit_hoodie_slate'));
+      controller.selectGlasses('glasses_round_retro');
+      expect(controller.state.currentConfig.glassesId, equals('glasses_round_retro'));
 
-      controller.selectAura('aura_neon');
-      expect(controller.state.currentConfig.auraId, equals('aura_neon'));
+      controller.selectFacialHair('goatee');
+      expect(controller.state.currentConfig.facialHairId, equals('goatee'));
+
+      controller.selectOutfit('outfit_striped_jersey');
+      expect(controller.state.currentConfig.outfitId, equals('outfit_striped_jersey'));
+    });
+
+    test('AvatarController switches gender and auto-switches hair style', () {
+      final controller = AvatarController(null);
+      controller.selectGender('female');
+
+      expect(controller.state.currentConfig.gender, equals('female'));
+      expect(controller.state.currentConfig.hairStyleId.startsWith('female_'), isTrue);
+      expect(controller.state.currentConfig.facialHairId, equals('none'));
+    });
+
+    test('AvatarController randomizeAvatar mutates state properly', () {
+      final controller = AvatarController(null);
+      controller.randomizeAvatar();
+      expect(controller.state.message, contains('Surprise'));
     });
 
     test('unlockWithSparks handles sufficient balance and insufficient balance', () {
       final controller = AvatarController(null);
 
-      final success = controller.unlockWithSparks('outfit_academic_blazer', 150, 200);
+      final success = controller.unlockWithSparks('outfit_varsity_matcha', 150, 200);
       expect(success, isTrue);
-      expect(controller.state.unlockedItemIds.contains('outfit_academic_blazer'), isTrue);
+      expect(controller.state.unlockedItemIds.contains('outfit_varsity_matcha'), isTrue);
 
-      final fail = controller.unlockWithSparks('headwear_beret', 300, 100);
+      final fail = controller.unlockWithSparks('glasses_thick_square', 300, 100);
       expect(fail, isFalse);
       expect(controller.state.message, isNotNull);
     });
@@ -85,9 +115,9 @@ void main() {
           home: Scaffold(
             body: Center(
               child: StudentAvatarWidget(
-                config: StudentAvatarConfig.defaultScholar(),
+                config: StudentAvatarConfig.defaultMale(),
                 size: 80,
-                showAura: true,
+                showBorder: true,
               ),
             ),
           ),
@@ -117,6 +147,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Avatar Studio'), findsOneWidget);
+      expect(find.text('Gender'), findsOneWidget);
       expect(find.text('Hair & Dye'), findsOneWidget);
       expect(find.text('Save & Equip Avatar'), findsOneWidget);
     });

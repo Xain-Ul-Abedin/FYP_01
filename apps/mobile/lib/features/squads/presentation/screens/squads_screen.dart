@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/typography.dart';
 import '../../../../core/widgets/info_tooltip_button.dart';
+import '../../../../core/widgets/syncra_top_bar.dart';
 import '../../../avatar/domain/entities/student_avatar_config.dart';
 import '../../../avatar/presentation/widgets/student_avatar_widget.dart';
 import '../widgets/share_the_vibe_dialog.dart';
@@ -38,6 +39,13 @@ class _SquadsScreenState extends ConsumerState<SquadsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // 0. Unified Global Top Bar
+              const SyncraTopBar(
+                customTitle: 'Study Squads',
+                customSubtitle: 'Collaborative Sprint Hub',
+              ),
+              const SizedBox(height: 16),
+
               // Header with Bubble Title and Info Tooltip
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

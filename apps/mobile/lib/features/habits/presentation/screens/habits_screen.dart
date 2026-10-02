@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/typography.dart';
 import '../../../../core/widgets/info_tooltip_button.dart';
+import '../../../../core/widgets/syncra_top_bar.dart';
 import '../../../home/presentation/providers/home_provider.dart';
 import '../providers/habits_provider.dart';
 import '../providers/habits_state.dart';
@@ -107,6 +108,13 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // 0. Unified Global Top Bar
+                const SyncraTopBar(
+                  customTitle: 'Habit Sprints',
+                  customSubtitle: 'Daily Momentum & Focus',
+                ),
+                const SizedBox(height: 16),
+
                 // 1. Header with Focus Timer & Add Actions
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,

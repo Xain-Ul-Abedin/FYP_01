@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/typography.dart';
 import '../../../../core/widgets/info_tooltip_button.dart';
+import '../../../../core/widgets/syncra_top_bar.dart';
 import '../../../avatar/presentation/providers/avatar_provider.dart';
 import '../../../avatar/presentation/widgets/avatar_customizer_sheet.dart';
 import '../../../avatar/presentation/widgets/student_avatar_widget.dart';
@@ -36,6 +37,13 @@ class StoreScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // 0. Unified Global Top Bar
+              const SyncraTopBar(
+                customTitle: 'Sparks Store',
+                customSubtitle: 'Rewards & Power-ups',
+              ),
+              const SizedBox(height: 16),
+
               // Header
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
