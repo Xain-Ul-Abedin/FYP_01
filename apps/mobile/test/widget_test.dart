@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:syncra_mobile/main.dart';
 
 void main() {
-  testWidgets('SyncraApp renders dashboard and brand title', (WidgetTester tester) async {
+  testWidgets('SyncraApp renders WelcomeScreen with Start CTA and Brand Title', (WidgetTester tester) async {
     await tester.pumpWidget(
       const ProviderScope(
         child: SyncraApp(),
@@ -11,8 +11,7 @@ void main() {
     );
 
     expect(find.text('Syncra'), findsOneWidget);
-    expect(find.text('DAILY VELOCITY'), findsOneWidget);
-    expect(find.text('4 of 5 Habits Done'), findsOneWidget);
-    expect(find.text('TODAYS FOCUS'), findsOneWidget);
+    expect(find.text("Let's Start"), findsOneWidget);
+    expect(find.text('Continue as Guest'), findsOneWidget);
   });
 }

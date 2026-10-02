@@ -7,7 +7,7 @@ plugins {
 android {
     namespace = "pk.edu.ptut.syncra.syncra_mobile"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    ndkVersion = "26.3.11579264"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
