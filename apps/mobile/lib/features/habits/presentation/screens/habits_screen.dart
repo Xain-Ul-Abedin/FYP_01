@@ -4,6 +4,9 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../home/presentation/providers/home_provider.dart';
 import '../../../home/presentation/widgets/quick_action_modal.dart';
+import '../widgets/focus_timer_sheet.dart';
+import '../widgets/habit_edit_dialog.dart';
+import '../widgets/streak_shield_banner.dart';
 
 class HabitsScreen extends ConsumerStatefulWidget {
   const HabitsScreen({super.key});
@@ -15,7 +18,7 @@ class HabitsScreen extends ConsumerStatefulWidget {
 class _HabitsScreenState extends ConsumerState<HabitsScreen> {
   String _selectedFilter = 'All';
 
-  final List<String> _filters = ['All', 'Study', 'Assignment', 'Coding', 'Wellness'];
+  final List<String> _filters = ['All', 'Study', 'Assignment', 'Coding', 'Revision', 'Wellness'];
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +37,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Header
+              // Header with Focus Timer & Add Habit CTAs
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -63,98 +66,183 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                       ),
                     ],
                   ),
-                  IconButton(
-                    icon: Icon(
-                      Icons.add_circle_rounded,
-                      color: isDark
-                          ? MatchaColors.darkMatchaPrimary
-                          : MatchaColors.matchaPrimary,
-                      size: 28,
-                    ),
-                    onPressed: () {
-                      QuickActionModal.show(
-                        context,
-                        onAddHabit: (title, category, duration) {
-                          ref
-                              .read(homeControllerProvider.notifier)
-                              .addHabit(title, category, duration);
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Launch Focus Timer',
+                        icon: Icon(
+                          Icons.timer_outlined,
+                          color: isDark
+                              ? MatchaColors.darkMatchaPrimary
+                              : MatchaColors.matchaPrimary,
+                          size: 26,
+                        ),
+                        onPressed: () {
+                          FocusTimerSheet.show(
+                            context,
+                            onSessionCompleted: (duration, mode) {
+                              ref
+                                  .read(homeControllerProvider.notifier)
+                                  .logFocusSession(duration, mode);
+                            },
+                          );
                         },
-                      );
-                    },
+                      ),
+                      IconButton(
+                        tooltip: 'Add New Sprint',
+                        icon: Icon(
+                          Icons.add_circle_rounded,
+                          color: isDark
+                              ? MatchaColors.darkMatchaPrimary
+                              : MatchaColors.matchaPrimary,
+                          size: 28,
+                        ),
+                        onPressed: () {
+                          QuickActionModal.show(
+                            context,
+                            onAddHabit: (title, category, duration) {
+                              ref
+                                  .read(homeControllerProvider.notifier)
+                                  .addHabit(title, category, duration);
+                            },
+                          );
+                        },
+                      ),
+                    ],
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
 
               // Streak & Analytics Banner
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: isDark
-                        ? [
-                            MatchaColors.surfaceCharcoal,
-                            MatchaColors.cardSurface,
-                          ]
-                        : [
-                            MatchaColors.lightCard,
-                            MatchaColors.lightCardAccent.withAlpha(100),
-                          ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: isDark
-                        ? MatchaColors.darkBorder
-                        : MatchaColors.lightBorder,
-                    width: 1,
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+              homeState.when(
+                initial: () => const SizedBox.shrink(),
+                loading: () => const SizedBox.shrink(),
+                error: (_) => const SizedBox.shrink(),
+                loaded: (summary) => Column(
                   children: [
-                    _StatColumn(
-                      icon: Icons.local_fire_department_rounded,
-                      iconColor: MatchaColors.alertWarning,
-                      value: '7 Days',
-                      label: 'Current Streak',
-                      isDark: isDark,
-                    ),
                     Container(
-                      height: 40,
-                      width: 1,
-                      color: isDark
-                          ? MatchaColors.darkBorder
-                          : MatchaColors.lightBorder,
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: isDark
+                              ? [
+                                  MatchaColors.surfaceCharcoal,
+                                  MatchaColors.cardSurface,
+                                ]
+                              : [
+                                  MatchaColors.lightCard,
+                                  MatchaColors.lightCardAccent.withAlpha(100),
+                                ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: isDark
+                              ? MatchaColors.darkBorder
+                              : MatchaColors.lightBorder,
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          _StatColumn(
+                            icon: Icons.local_fire_department_rounded,
+                            iconColor: MatchaColors.alertWarning,
+                            value: '${summary.currentStreak} Days',
+                            label: 'Current Streak',
+                            isDark: isDark,
+                          ),
+                          Container(
+                            height: 38,
+                            width: 1,
+                            color: isDark
+                                ? MatchaColors.darkBorder
+                                : MatchaColors.lightBorder,
+                          ),
+                          _StatColumn(
+                            icon: Icons.track_changes_rounded,
+                            iconColor: isDark
+                                ? MatchaColors.darkMatchaPrimary
+                                : MatchaColors.matchaPrimary,
+                            value: '${summary.dailyGoalPercentage}%',
+                            label: 'Daily Velocity',
+                            isDark: isDark,
+                          ),
+                          Container(
+                            height: 38,
+                            width: 1,
+                            color: isDark
+                                ? MatchaColors.darkBorder
+                                : MatchaColors.lightBorder,
+                          ),
+                          _StatColumn(
+                            icon: Icons.bolt_rounded,
+                            iconColor: const Color(0xFFF9A825),
+                            value: '${summary.sparksBalance}',
+                            label: 'Sparks Balance',
+                            isDark: isDark,
+                          ),
+                        ],
+                      ),
                     ),
-                    _StatColumn(
-                      icon: Icons.track_changes_rounded,
-                      iconColor: isDark
-                          ? MatchaColors.darkMatchaPrimary
-                          : MatchaColors.matchaPrimary,
-                      value: '84%',
-                      label: 'Completion Rate',
-                      isDark: isDark,
-                    ),
-                    Container(
-                      height: 40,
-                      width: 1,
-                      color: isDark
-                          ? MatchaColors.darkBorder
-                          : MatchaColors.lightBorder,
-                    ),
-                    _StatColumn(
-                      icon: Icons.bolt_rounded,
-                      iconColor: const Color(0xFFF9A825),
-                      value: '350',
-                      label: 'Sparks Earned',
-                      isDark: isDark,
+                    const SizedBox(height: 12),
+                    // Streak Shield Grace Banner
+                    StreakShieldBanner(
+                      streakShields: summary.streakShields,
+                      sparksBalance: summary.sparksBalance,
+                      onRepairStreak: () {
+                        ref.read(homeControllerProvider.notifier).repairStreak();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Streak Shield applied! Active momentum protected.',
+                              style: GoogleFonts.lexend(),
+                            ),
+                            backgroundColor: isDark
+                                ? MatchaColors.darkMatchaPrimary
+                                : MatchaColors.matchaDeep,
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
+
+              // Prominent Start Focus Sprint Button
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    FocusTimerSheet.show(
+                      context,
+                      onSessionCompleted: (duration, mode) {
+                        ref
+                            .read(homeControllerProvider.notifier)
+                            .logFocusSession(duration, mode);
+                      },
+                    );
+                  },
+                  icon: const Icon(Icons.play_circle_fill_rounded, size: 22),
+                  label: const Text('Start Focus Sprint (Pomodoro)'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: isDark
+                        ? MatchaColors.darkMatchaPrimary
+                        : MatchaColors.pillDark,
+                    foregroundColor:
+                        isDark ? MatchaColors.obsidian : Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
 
               // Filter Chips
               SingleChildScrollView(
@@ -261,128 +349,147 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                         const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final habit = filteredHabits[index];
-                      return Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? MatchaColors.surfaceCharcoal
-                              : Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
+                      return InkWell(
+                        onTap: () {
+                          HabitEditDialog.show(
+                            context,
+                            habit: habit,
+                            onSave: (title, category, duration) {
+                              ref
+                                  .read(homeControllerProvider.notifier)
+                                  .updateHabit(habit.id, title, category, duration);
+                            },
+                            onDelete: () {
+                              ref
+                                  .read(homeControllerProvider.notifier)
+                                  .deleteHabit(habit.id);
+                            },
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(20),
+                        child: Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
                             color: isDark
-                                ? MatchaColors.darkBorder
-                                : MatchaColors.lightBorder,
-                            width: 1,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            InkWell(
-                              onTap: () {
-                                ref
-                                    .read(homeControllerProvider.notifier)
-                                    .toggleHabit(habit.id);
-                              },
-                              borderRadius: BorderRadius.circular(14),
-                              child: Container(
-                                width: 36,
-                                height: 36,
-                                decoration: BoxDecoration(
-                                  color: habit.isCompleted
-                                      ? (isDark
-                                          ? MatchaColors.darkMatchaPrimary
-                                          : MatchaColors.matchaPrimary)
-                                      : Colors.transparent,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: habit.isCompleted
-                                        ? Colors.transparent
-                                        : (isDark
-                                            ? MatchaColors.darkTextMuted
-                                            : MatchaColors.lightTextMuted),
-                                    width: 2,
-                                  ),
-                                ),
-                                child: habit.isCompleted
-                                    ? const Icon(
-                                        Icons.check_rounded,
-                                        size: 20,
-                                        color: Colors.white,
-                                      )
-                                    : null,
-                              ),
+                                ? MatchaColors.surfaceCharcoal
+                                : Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: isDark
+                                  ? MatchaColors.darkBorder
+                                  : MatchaColors.lightBorder,
+                              width: 1,
                             ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    habit.title,
-                                    style: GoogleFonts.lexend(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w600,
-                                      decoration: habit.isCompleted
-                                          ? TextDecoration.lineThrough
-                                          : TextDecoration.none,
+                          ),
+                          child: Row(
+                            children: [
+                              InkWell(
+                                onTap: () {
+                                  ref
+                                      .read(homeControllerProvider.notifier)
+                                      .toggleHabit(habit.id);
+                                },
+                                borderRadius: BorderRadius.circular(14),
+                                child: Container(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    color: habit.isCompleted
+                                        ? (isDark
+                                            ? MatchaColors.darkMatchaPrimary
+                                            : MatchaColors.matchaPrimary)
+                                        : Colors.transparent,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
                                       color: habit.isCompleted
-                                          ? (isDark
-                                              ? MatchaColors.darkTextMuted
-                                              : MatchaColors.lightTextMuted)
+                                          ? Colors.transparent
                                           : (isDark
-                                              ? MatchaColors.darkTextPrimary
-                                              : MatchaColors.lightTextPrimary),
+                                              ? MatchaColors.darkTextMuted
+                                              : MatchaColors.lightTextMuted),
+                                      width: 2,
                                     ),
                                   ),
-                                  const SizedBox(height: 4),
-                                  Row(
-                                    children: [
-                                      Text(
-                                        'Streak: ${habit.streakCount} days',
-                                        style: GoogleFonts.lexend(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w500,
-                                          color: isDark
-                                              ? MatchaColors.darkTextSecondary
-                                              : MatchaColors.lightTextSecondary,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Text(
-                                        '${habit.targetDurationMinutes} min',
-                                        style: GoogleFonts.lexend(
-                                          fontSize: 12,
-                                          color: isDark
-                                              ? MatchaColors.darkTextMuted
-                                              : MatchaColors.lightTextMuted,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? MatchaColors.cardSurfaceLight
-                                    : MatchaColors.lightCardAccent.withAlpha(120),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                habit.category,
-                                style: GoogleFonts.lexend(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: isDark
-                                      ? MatchaColors.darkMatchaAccent
-                                      : MatchaColors.matchaDeep,
+                                  child: habit.isCompleted
+                                      ? const Icon(
+                                          Icons.check_rounded,
+                                          size: 20,
+                                          color: Colors.white,
+                                        )
+                                      : null,
                                 ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      habit.title,
+                                      style: GoogleFonts.lexend(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600,
+                                        decoration: habit.isCompleted
+                                            ? TextDecoration.lineThrough
+                                            : TextDecoration.none,
+                                        color: habit.isCompleted
+                                            ? (isDark
+                                                ? MatchaColors.darkTextMuted
+                                                : MatchaColors.lightTextMuted)
+                                            : (isDark
+                                                ? MatchaColors.darkTextPrimary
+                                                : MatchaColors.lightTextPrimary),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Row(
+                                      children: [
+                                        Text(
+                                          'Streak: ${habit.streakCount} days',
+                                          style: GoogleFonts.lexend(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w500,
+                                            color: isDark
+                                                ? MatchaColors.darkTextSecondary
+                                                : MatchaColors.lightTextSecondary,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Text(
+                                          '${habit.targetDurationMinutes} min',
+                                          style: GoogleFonts.lexend(
+                                            fontSize: 12,
+                                            color: isDark
+                                                ? MatchaColors.darkTextMuted
+                                                : MatchaColors.lightTextMuted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? MatchaColors.cardSurfaceLight
+                                      : MatchaColors.lightCardAccent.withAlpha(120),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  habit.category,
+                                  style: GoogleFonts.lexend(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDark
+                                        ? MatchaColors.darkMatchaAccent
+                                        : MatchaColors.matchaDeep,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       );
                     },

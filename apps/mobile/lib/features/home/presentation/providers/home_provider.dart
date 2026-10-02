@@ -130,6 +130,70 @@ class HomeController extends StateNotifier<HomeState> {
       );
     } catch (_) {}
   }
+
+  Future<void> updateHabit(String habitId, String title, String category, int duration) async {
+    if (state is! HomeLoaded) return;
+    final currentSummary = (state as HomeLoaded).summary;
+
+    final updatedHabits = currentSummary.habits.map((h) {
+      if (h.id == habitId) {
+        return h.copyWith(
+          title: title,
+          category: category,
+          targetDurationMinutes: duration,
+        );
+      }
+      return h;
+    }).toList();
+
+    state = HomeLoaded(
+      currentSummary.copyWith(habits: updatedHabits),
+    );
+  }
+
+  Future<void> deleteHabit(String habitId) async {
+    if (state is! HomeLoaded) return;
+    final currentSummary = (state as HomeLoaded).summary;
+
+    final updatedHabits = currentSummary.habits.where((h) => h.id != habitId).toList();
+    final completed = updatedHabits.where((h) => h.isDone).length;
+    final total = updatedHabits.length;
+    final pct = total > 0 ? ((completed / total) * 100).round() : 0;
+
+    state = HomeLoaded(
+      currentSummary.copyWith(
+        habits: updatedHabits,
+        totalHabitsCount: total,
+        completedHabitsCount: completed,
+        dailyGoalPercentage: pct,
+      ),
+    );
+  }
+
+  Future<void> logFocusSession(int durationMinutes, String sessionType) async {
+    if (state is! HomeLoaded) return;
+    final currentSummary = (state as HomeLoaded).summary;
+    final sparks = durationMinutes >= 50 ? 50 : 25;
+
+    state = HomeLoaded(
+      currentSummary.copyWith(
+        sparksBalance: currentSummary.sparksBalance + sparks,
+      ),
+    );
+  }
+
+  Future<void> repairStreak() async {
+    if (state is! HomeLoaded) return;
+    final currentSummary = (state as HomeLoaded).summary;
+    if (currentSummary.sparksBalance >= 50) {
+      state = HomeLoaded(
+        currentSummary.copyWith(
+          sparksBalance: currentSummary.sparksBalance - 50,
+          currentStreak: currentSummary.currentStreak + 1,
+        ),
+      );
+    }
+  }
 }
 
 final homeControllerProvider = StateNotifierProvider<HomeController, HomeState>((ref) {
