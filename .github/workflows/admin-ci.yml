@@ -1,0 +1,42 @@
+name: Admin Portal & API CI/CD (Next.js & Vercel)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'apps/admin/**'
+      - '.github/workflows/admin-ci.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'apps/admin/**'
+      - '.github/workflows/admin-ci.yml'
+  workflow_dispatch:
+
+jobs:
+  admin-ci-and-vercel-check:
+    name: Lint, Build & Vercel Readiness Check
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: apps/admin
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: apps/admin/package.json
+
+      - name: Install Dependencies
+        run: npm install
+
+      - name: Build Next.js Application
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1

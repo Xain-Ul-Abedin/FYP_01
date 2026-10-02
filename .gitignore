@@ -1,0 +1,36 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.buildlog/
+.history
+.svn/
+migrate_working_dir/
+
+# Node & Next.js
+apps/admin/node_modules/
+apps/admin/.next/
+apps/admin/out/
+apps/admin/build/
+.pnp
+.pnp.js
+
+# Flutter / Dart
+apps/mobile/.dart_tool/
+apps/mobile/.flutter-plugins
+apps/mobile/.flutter-plugins-dependencies
+apps/mobile/.packages
+apps/mobile/.pub-cache/
+apps/mobile/.pub/
+apps/mobile/build/
+apps/mobile/ios/Flutter/.last_build_id
+apps/mobile/ios/Pods/
+apps/mobile/ios/.symlinks/
+
+# Environment Variables & Secrets
+.env
+.env*.local
+*.pem

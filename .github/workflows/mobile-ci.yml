@@ -1,0 +1,75 @@
+name: Mobile Client CI/CD (Flutter Android APK)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'apps/mobile/**'
+      - '.github/workflows/mobile-ci.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'apps/mobile/**'
+      - '.github/workflows/mobile-ci.yml'
+  workflow_dispatch:
+
+jobs:
+  build-and-deliver-apk:
+    name: Build Flutter Android APK & Store Deliverables
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: apps/mobile
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.3'
+          channel: 'stable'
+          cache: true
+
+      - name: Install Dependencies
+        run: flutter pub get
+
+      - name: Run Code Analysis
+        run: flutter analyze
+
+      - name: Run Unit & Widget Tests
+        run: flutter test
+
+      - name: Build Android Release APK
+        run: flutter build apk --release
+
+      - name: Copy Release APK to Deliverables Folder
+        run: |
+          mkdir -p ../../Deliverables
+          cp build/app/outputs/flutter-apk/app-release.apk ../../Deliverables/syncra-release.apk
+          cp build/app/outputs/flutter-apk/app-release.apk ../../Deliverables/app-release.apk
+
+      - name: Upload APK as GitHub Workflow Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: syncra-android-release-apk
+          path: apps/mobile/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
+
+      - name: Commit Updated APK to Deliverables Directory
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add ../../Deliverables/syncra-release.apk ../../Deliverables/app-release.apk
+          git diff --quiet && git diff --staged --quiet || (git commit -m "ci: update compiled android release apk deliverable [skip ci]" && git push origin main)
