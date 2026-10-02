@@ -1,8 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
@@ -19,7 +18,8 @@ import {
   ChevronRight,
   ShieldCheck,
 } from 'lucide-react';
-import { useTheme } from './ThemeProvider';
+import SyncraLogo from './SyncraLogo';
+import { useAppShell } from './ThemeProvider';
 
 interface NavItem {
   name: string;
@@ -31,74 +31,50 @@ interface NavItem {
 const navItems: NavItem[] = [
   { name: 'Executive Overview', href: '/', icon: LayoutDashboard },
   { name: 'Student Scholars', href: '/students', icon: Users, badge: '1' },
-  { name: 'Habits & Coursework', href: '/habits', icon: CheckSquare },
-  { name: 'Campuses & Registry', href: '/institutions', icon: Building2 },
+  { name: 'Habits & Coursework', href: '/habits', icon: CheckSquare, badge: '5' },
+  { name: 'Campuses & Registry', href: '/institutions', icon: Building2, badge: '1' },
   { name: 'Store & Monetization', href: '/store', icon: Sparkles },
   { name: 'Avatar Character Studio', href: '/avatar-studio', icon: Palette },
-  { name: 'Campus Study Squads', href: '/squads', icon: Users2 },
+  { name: 'Campus Study Squads', href: '/squads', icon: Users2, badge: '1' },
   { name: 'Activity & Audit Logs', href: '/audit-logs', icon: ShieldAlert },
   { name: 'Admin Settings', href: '/settings', icon: Settings },
 ];
 
-interface AdminSidebarProps {
-  isCollapsed?: boolean;
-  onToggleCollapse?: () => void;
-}
-
-export default function AdminSidebar({
-  isCollapsed = false,
-  onToggleCollapse,
-}: AdminSidebarProps) {
+export default function AdminSidebar() {
   const pathname = usePathname();
-  const { theme } = useTheme();
+  const { isSidebarCollapsed, toggleSidebar } = useAppShell();
 
   return (
     <aside
-      className={`fixed left-0 top-0 z-40 h-screen transition-all duration-300 border-r border-[#E2E8DF] dark:border-[#2E3B32] bg-white dark:bg-[#1B231D] flex flex-col justify-between ${
-        isCollapsed ? 'w-20' : 'w-64'
+      className={`fixed left-0 top-0 z-40 h-screen transition-all duration-300 ease-in-out border-r border-[#E2E8DF] dark:border-[#2E3B32] bg-white dark:bg-[#1B231D] flex flex-col justify-between select-none ${
+        isSidebarCollapsed ? 'w-20' : 'w-64'
       }`}
     >
       {/* Brand Header */}
       <div>
-        <div className="flex h-20 items-center justify-between border-b border-[#E2E8DF] dark:border-[#2E3B32] px-4">
-          <Link href="/" className="flex items-center gap-3 overflow-hidden">
-            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#5B8A3C] p-1.5 shadow-sm">
-              <Image
-                src="/syncra_logo_light.png"
-                alt="Syncra Logo"
-                width={28}
-                height={28}
-                className="object-contain"
-              />
-            </div>
-            {!isCollapsed && (
-              <div className="transition-opacity duration-200">
-                <span className="text-base font-bold tracking-tight text-[#151C16] dark:text-[#F0F4E8]">
-                  Syncra Admin
-                </span>
-                <p className="text-[10.5px] font-semibold text-[#5B8A3C] dark:text-[#8EB665]">
-                  Academic Command Hub
-                </p>
-              </div>
-            )}
+        <div className="flex h-20 items-center justify-between border-b border-[#E2E8DF] dark:border-[#2E3B32] px-3.5">
+          <Link href="/" className="flex items-center overflow-hidden">
+            <SyncraLogo
+              size={36}
+              showText={!isSidebarCollapsed}
+              subtitle="Academic Command Hub"
+            />
           </Link>
 
-          {/* Collapse/Expand Toggle */}
-          {onToggleCollapse && (
-            <button
-              onClick={onToggleCollapse}
-              className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#E2E8DF] dark:border-[#2E3B32] text-[#5F7362] dark:text-[#9BAE9A] hover:bg-[#F6F8F5] dark:hover:bg-[#222B25] transition-colors"
-              title={isCollapsed ? 'Expand navigation' : 'Collapse navigation'}
-            >
-              {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-            </button>
-          )}
+          {/* Persistent Collapse/Expand Toggle */}
+          <button
+            onClick={toggleSidebar}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E2E8DF] dark:border-[#2E3B32] text-[#5F7362] dark:text-[#9BAE9A] hover:bg-[#F6F8F5] dark:hover:bg-[#222B25] transition-colors"
+            title={isSidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'}
+          >
+            {isSidebarCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+          </button>
         </div>
 
         {/* Navigation List */}
         <div className="p-3">
           <nav className="space-y-1">
-            {!isCollapsed && (
+            {!isSidebarCollapsed && (
               <p className="px-3 pb-2 pt-1 text-[10px] font-bold uppercase tracking-wider text-[#5F7362] dark:text-[#9BAE9A]">
                 Navigation
               </p>
@@ -111,9 +87,9 @@ export default function AdminSidebar({
                 <Link
                   key={item.href}
                   href={item.href}
-                  title={isCollapsed ? item.name : undefined}
-                  className={`flex items-center rounded-xl px-3 py-2.5 text-xs font-semibold transition-all ${
-                    isCollapsed ? 'justify-center' : 'justify-between'
+                  title={isSidebarCollapsed ? item.name : undefined}
+                  className={`group relative flex items-center rounded-xl px-3 py-2.5 text-xs font-semibold transition-all ${
+                    isSidebarCollapsed ? 'justify-center' : 'justify-between'
                   } ${
                     isActive
                       ? 'border-2 border-[#5B8A3C] dark:border-[#8EB665] bg-[#E8F2D8] dark:bg-[#222B25] text-[#151C16] dark:text-[#F0F4E8] font-bold shadow-sm'
@@ -122,15 +98,15 @@ export default function AdminSidebar({
                 >
                   <div className="flex items-center gap-3">
                     <Icon
-                      className={`h-4 w-4 shrink-0 ${
+                      className={`h-4 w-4 shrink-0 transition-colors ${
                         isActive
                           ? 'text-[#5B8A3C] dark:text-[#8EB665]'
-                          : 'text-[#5F7362] dark:text-[#9BAE9A]'
+                          : 'text-[#5F7362] dark:text-[#9BAE9A] group-hover:text-[#5B8A3C]'
                       }`}
                     />
-                    {!isCollapsed && <span>{item.name}</span>}
+                    {!isSidebarCollapsed && <span className="truncate">{item.name}</span>}
                   </div>
-                  {!isCollapsed && item.badge && (
+                  {!isSidebarCollapsed && item.badge && (
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                         isActive
@@ -141,6 +117,13 @@ export default function AdminSidebar({
                       {item.badge}
                     </span>
                   )}
+
+                  {/* Tooltip on Collapsed Hover */}
+                  {isSidebarCollapsed && (
+                    <div className="absolute left-full ml-2 hidden rounded-lg border border-[#E2E8DF] dark:border-[#2E3B32] bg-white dark:bg-[#131715] px-2.5 py-1 text-xs font-bold text-[#151C16] dark:text-[#F0F4E8] shadow-md group-hover:block whitespace-nowrap z-50">
+                      {item.name}
+                    </div>
+                  )}
                 </Link>
               );
             })}
@@ -148,14 +131,14 @@ export default function AdminSidebar({
         </div>
       </div>
 
-      {/* Super Admin Profile & Session Footer */}
+      {/* SuperAdmin Profile & Session Footer */}
       <div className="p-3">
         <div
-          className={`rounded-2xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-3 ${
-            isCollapsed ? 'text-center' : ''
+          className={`rounded-2xl border border-[#E2E8DF] dark:border-[#2E3B32] bg-[#F6F8F5] dark:bg-[#222B25] p-3 transition-all ${
+            isSidebarCollapsed ? 'text-center' : ''
           }`}
         >
-          <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
+          <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'justify-between'}`}>
             <div className="flex items-center gap-2.5 overflow-hidden">
               <div className="relative shrink-0">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#5B8A3C] text-xs font-bold text-white shadow-sm">
@@ -163,7 +146,7 @@ export default function AdminSidebar({
                 </div>
                 <div className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white dark:border-[#222B25] bg-[#34C759]" />
               </div>
-              {!isCollapsed && (
+              {!isSidebarCollapsed && (
                 <div className="overflow-hidden text-left">
                   <p className="truncate text-xs font-bold text-[#151C16] dark:text-[#F0F4E8]">
                     Xain Wolf
@@ -175,7 +158,7 @@ export default function AdminSidebar({
               )}
             </div>
 
-            {!isCollapsed && (
+            {!isSidebarCollapsed && (
               <button
                 onClick={async () => {
                   await fetch('/api/auth/admin-logout', { method: 'POST' });
@@ -189,11 +172,11 @@ export default function AdminSidebar({
             )}
           </div>
 
-          {!isCollapsed && (
+          {!isSidebarCollapsed && (
             <div className="mt-2.5 flex items-center justify-between border-t border-[#E2E8DF] dark:border-[#2E3B32] pt-2 text-[10px]">
               <span className="flex items-center gap-1 font-semibold text-[#5B8A3C] dark:text-[#8EB665]">
                 <ShieldCheck className="h-3 w-3" />
-                <span>Super Admin</span>
+                <span>Super Administrator</span>
               </span>
               <span className="text-[#5F7362] dark:text-[#9BAE9A]">v1.3.0</span>
             </div>

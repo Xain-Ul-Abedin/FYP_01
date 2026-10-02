@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import AdminSidebar from './AdminSidebar';
 import AdminHeader from './AdminHeader';
+import { useAppShell } from './ThemeProvider';
 
 interface AdminShellProps {
   title?: string;
@@ -19,20 +20,17 @@ export default function AdminShell({
   onRefresh,
   isRefreshing,
 }: AdminShellProps) {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const { isSidebarCollapsed } = useAppShell();
 
   return (
-    <div className="flex min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] transition-colors">
+    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] transition-colors duration-200">
       {/* Fixed Collapsible Sidebar */}
-      <AdminSidebar
-        isCollapsed={isCollapsed}
-        onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
-      />
+      <AdminSidebar />
 
-      {/* Main Content Area */}
+      {/* Main Content Area with synchronized margin shift */}
       <div
-        className={`flex-1 transition-all duration-300 ${
-          isCollapsed ? 'pl-20' : 'pl-64'
+        className={`flex-1 transition-all duration-300 ease-in-out ${
+          isSidebarCollapsed ? 'pl-20' : 'pl-64'
         }`}
       >
         <AdminHeader

@@ -1,7 +1,7 @@
 export interface AvatarAssetDTO {
   id: string;
   title: string;
-  category: 'skin' | 'hair' | 'eyes' | 'brows' | 'mouth' | 'facial_hair' | 'glasses' | 'outfit' | 'bg';
+  category: 'skin' | 'hair' | 'eyes' | 'brows' | 'mouth' | 'facial_hair' | 'glasses' | 'outfit' | 'accessories' | 'bg';
   assetKey: string;
   sparksCost: number;
   isDefaultUnlocked: boolean;
@@ -13,28 +13,34 @@ export interface AvatarAssetDTO {
 }
 
 let avatarAssetsStore: AvatarAssetDTO[] = [
-  // Hair
-  { id: 'male_slick_flick', title: 'Slick Flick', category: 'hair', assetKey: 'male_slick_flick', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'male', rarity: 'common', equipCount: 420, createdAt: '2026-09-01' },
-  { id: 'male_afro_curly', title: 'Curly Afro', category: 'hair', assetKey: 'male_afro_curly', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'male', rarity: 'common', equipCount: 380, createdAt: '2026-09-01' },
-  { id: 'male_side_part', title: 'Neat Side Part', category: 'hair', assetKey: 'male_side_part', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'male', rarity: 'common', equipCount: 290, createdAt: '2026-09-01' },
-  { id: 'female_long_wave', title: 'Long Waves', category: 'hair', assetKey: 'female_long_wave', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'female', rarity: 'common', equipCount: 510, createdAt: '2026-09-01' },
-  { id: 'female_long_locks', title: 'Cascading Locks', category: 'hair', assetKey: 'female_long_locks', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'female', rarity: 'common', equipCount: 340, createdAt: '2026-09-01' },
+  // Hair Styles - Male
+  { id: 'male_slick_flick', title: 'Slick Back Flick', category: 'hair', assetKey: 'male_slick_flick', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'male', rarity: 'common', equipCount: 1, createdAt: '2026-09-01' },
+  { id: 'male_side_part', title: 'Executive Side Part', category: 'hair', assetKey: 'male_side_part', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'male', rarity: 'common', equipCount: 0, createdAt: '2026-09-01' },
+  { id: 'male_afro_curly', title: 'Natural Textured Afro', category: 'hair', assetKey: 'male_afro_curly', sparksCost: 100, isDefaultUnlocked: false, isPaywallExclusive: false, forGender: 'male', rarity: 'rare', equipCount: 0, createdAt: '2026-09-01' },
+  { id: 'male_buzz_fade', title: 'Sharp Buzz Fade', category: 'hair', assetKey: 'male_buzz_fade', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'male', rarity: 'common', equipCount: 0, createdAt: '2026-09-05' },
 
-  // Facial Hair (Male)
-  { id: 'classic_mustache', title: 'Chevron Stache', category: 'facial_hair', assetKey: 'classic_mustache', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'male', rarity: 'common', equipCount: 160, createdAt: '2026-09-01' },
-  { id: 'goatee', title: 'Artist Goatee', category: 'facial_hair', assetKey: 'goatee', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'male', rarity: 'common', equipCount: 190, createdAt: '2026-09-01' },
-  { id: 'short_beard', title: 'Boxed Beard', category: 'facial_hair', assetKey: 'short_beard', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'male', rarity: 'common', equipCount: 220, createdAt: '2026-09-01' },
+  // Hair Styles - Female
+  { id: 'female_long_wave', title: 'Botanical Waves', category: 'hair', assetKey: 'female_long_wave', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'female', rarity: 'common', equipCount: 0, createdAt: '2026-09-01' },
+  { id: 'female_high_ponytail', title: 'Braided High Ponytail', category: 'hair', assetKey: 'female_high_ponytail', sparksCost: 120, isDefaultUnlocked: false, isPaywallExclusive: false, forGender: 'female', rarity: 'rare', equipCount: 0, createdAt: '2026-09-02' },
+  { id: 'female_ribbon_bob', title: 'Polka Ribbon Bob', category: 'hair', assetKey: 'female_ribbon_bob', sparksCost: 150, isDefaultUnlocked: false, isPaywallExclusive: false, forGender: 'female', rarity: 'epic', equipCount: 0, createdAt: '2026-09-03' },
+  { id: 'female_pixie_cut', title: 'Modern Chic Pixie', category: 'hair', assetKey: 'female_pixie_cut', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'female', rarity: 'common', equipCount: 0, createdAt: '2026-09-04' },
 
-  // Glasses
-  { id: 'glasses_round_retro', title: 'Retro Round Frames', category: 'glasses', assetKey: 'glasses_round_retro', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'all', rarity: 'common', equipCount: 460, createdAt: '2026-09-01' },
-  { id: 'glasses_thick_square', title: 'Square Acetate Frames', category: 'glasses', assetKey: 'glasses_thick_square', sparksCost: 120, isDefaultUnlocked: false, isPaywallExclusive: false, forGender: 'all', rarity: 'rare', equipCount: 280, createdAt: '2026-09-10' },
+  // Facial Hair (Male Only)
+  { id: 'short_beard', title: 'Trimmed Executive Beard', category: 'facial_hair', assetKey: 'short_beard', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'male', rarity: 'common', equipCount: 1, createdAt: '2026-09-01' },
+  { id: 'classic_mustache', title: 'Distinguished Chevron Stache', category: 'facial_hair', assetKey: 'classic_mustache', sparksCost: 80, isDefaultUnlocked: false, isPaywallExclusive: false, forGender: 'male', rarity: 'rare', equipCount: 0, createdAt: '2026-09-01' },
+  { id: 'full_scholar_beard', title: 'Full Academic Beard', category: 'facial_hair', assetKey: 'full_scholar_beard', sparksCost: 150, isDefaultUnlocked: false, isPaywallExclusive: false, forGender: 'male', rarity: 'epic', equipCount: 0, createdAt: '2026-09-10' },
+
+  // Spectacles & Eyewear
+  { id: 'glasses_round_retro', title: 'Round Retro Wireframes', category: 'glasses', assetKey: 'glasses_round_retro', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'all', rarity: 'common', equipCount: 1, createdAt: '2026-09-01' },
+  { id: 'glasses_thick_square', title: 'Square Architect Frames', category: 'glasses', assetKey: 'glasses_thick_square', sparksCost: 120, isDefaultUnlocked: false, isPaywallExclusive: false, forGender: 'all', rarity: 'rare', equipCount: 0, createdAt: '2026-09-10' },
+  { id: 'glasses_aviator_dark', title: 'Midnight Aviator Shades', category: 'glasses', assetKey: 'glasses_aviator_dark', sparksCost: 200, isDefaultUnlocked: false, isPaywallExclusive: true, forGender: 'all', rarity: 'legendary', equipCount: 0, createdAt: '2026-09-15' },
 
   // Outfits
-  { id: 'outfit_polo_cyan', title: 'Cyan Polo', category: 'outfit', assetKey: 'outfit_polo_cyan', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'all', rarity: 'common', equipCount: 410, createdAt: '2026-09-01' },
-  { id: 'outfit_striped_jersey', title: 'Striped Crimson Jersey', category: 'outfit', assetKey: 'outfit_striped_jersey', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'all', rarity: 'common', equipCount: 390, createdAt: '2026-09-01' },
-  { id: 'outfit_polka_turquoise', title: 'Turquoise Polka Dot Top', category: 'outfit', assetKey: 'outfit_polka_turquoise', sparksCost: 100, isDefaultUnlocked: false, isPaywallExclusive: false, forGender: 'all', rarity: 'rare', equipCount: 210, createdAt: '2026-09-12' },
-  { id: 'outfit_varsity_matcha', title: 'Matcha Varsity Jacket', category: 'outfit', assetKey: 'outfit_varsity_matcha', sparksCost: 150, isDefaultUnlocked: false, isPaywallExclusive: false, forGender: 'all', rarity: 'epic', equipCount: 420, createdAt: '2026-09-18' },
-  { id: 'outfit_hoodie_purple', title: 'Lavender Focus Hoodie', category: 'outfit', assetKey: 'outfit_hoodie_purple', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'all', rarity: 'common', equipCount: 330, createdAt: '2026-09-01' },
+  { id: 'outfit_varsity_matcha', title: 'Matcha Varsity Jacket', category: 'outfit', assetKey: 'outfit_varsity_matcha', sparksCost: 150, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'all', rarity: 'epic', equipCount: 1, createdAt: '2026-09-01' },
+  { id: 'outfit_oxford_blazer', title: 'Oxford Scholar Blazer', category: 'outfit', assetKey: 'outfit_oxford_blazer', sparksCost: 250, isDefaultUnlocked: false, isPaywallExclusive: true, forGender: 'all', rarity: 'legendary', equipCount: 0, createdAt: '2026-09-05' },
+  { id: 'outfit_hoodie_purple', title: 'Lavender Focus Hoodie', category: 'outfit', assetKey: 'outfit_hoodie_purple', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'all', rarity: 'common', equipCount: 0, createdAt: '2026-09-01' },
+  { id: 'outfit_polo_cyan', title: 'Electric Cyan Summer Polo', category: 'outfit', assetKey: 'outfit_polo_cyan', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'all', rarity: 'common', equipCount: 0, createdAt: '2026-09-01' },
+  { id: 'outfit_tech_lab_coat', title: 'Cybernetics Lab Coat', category: 'outfit', assetKey: 'outfit_tech_lab_coat', sparksCost: 300, isDefaultUnlocked: false, isPaywallExclusive: true, forGender: 'all', rarity: 'legendary', equipCount: 0, createdAt: '2026-09-20' },
 ];
 
 export class AvatarService {
@@ -68,12 +74,16 @@ export class AvatarService {
     return list;
   }
 
+  static async getAssetById(id: string): Promise<AvatarAssetDTO | null> {
+    return avatarAssetsStore.find((a) => a.id === id) || null;
+  }
+
   static async createAsset(data: Partial<AvatarAssetDTO>): Promise<AvatarAssetDTO> {
     const newAsset: AvatarAssetDTO = {
       id: data.id || `asset_${Date.now()}`,
       title: data.title || 'New Avatar Asset',
       category: data.category || 'outfit',
-      assetKey: data.assetKey || 'custom_key',
+      assetKey: data.assetKey || `key_${Date.now()}`,
       sparksCost: data.sparksCost ?? 0,
       isDefaultUnlocked: data.isDefaultUnlocked ?? true,
       isPaywallExclusive: data.isPaywallExclusive ?? false,

@@ -15,7 +15,7 @@ let habitsStore: HabitMetricDTO[] = [
     title: 'Algorithms: Dynamic Programming Set',
     category: 'Study',
     targetDurationMinutes: 45,
-    activeStudentsCount: 680,
+    activeStudentsCount: 1,
     globalCompletionRate: 84.5,
     isBlueprint: true,
     createdAt: '2026-09-01',
@@ -25,7 +25,7 @@ let habitsStore: HabitMetricDTO[] = [
     title: 'Software Architecture Review',
     category: 'Revision',
     targetDurationMinutes: 30,
-    activeStudentsCount: 520,
+    activeStudentsCount: 1,
     globalCompletionRate: 78.0,
     isBlueprint: true,
     createdAt: '2026-09-02',
@@ -35,7 +35,7 @@ let habitsStore: HabitMetricDTO[] = [
     title: 'Full Stack Sprint (MERN/Next.js)',
     category: 'Coding',
     targetDurationMinutes: 60,
-    activeStudentsCount: 740,
+    activeStudentsCount: 1,
     globalCompletionRate: 91.2,
     isBlueprint: true,
     createdAt: '2026-09-05',
@@ -45,7 +45,7 @@ let habitsStore: HabitMetricDTO[] = [
     title: 'Operating Systems Kernel Notes',
     category: 'Assignment',
     targetDurationMinutes: 40,
-    activeStudentsCount: 390,
+    activeStudentsCount: 1,
     globalCompletionRate: 69.4,
     isBlueprint: true,
     createdAt: '2026-09-10',
@@ -55,7 +55,7 @@ let habitsStore: HabitMetricDTO[] = [
     title: 'Mindful Focus Breathing & Rest',
     category: 'Wellness',
     targetDurationMinutes: 15,
-    activeStudentsCount: 890,
+    activeStudentsCount: 1,
     globalCompletionRate: 95.0,
     isBlueprint: true,
     createdAt: '2026-09-12',
@@ -81,13 +81,17 @@ export class HabitService {
     return list;
   }
 
+  static async getHabitById(id: string): Promise<HabitMetricDTO | null> {
+    return habitsStore.find((h) => h.id === id) || null;
+  }
+
   static async createHabitBlueprint(data: Partial<HabitMetricDTO>): Promise<HabitMetricDTO> {
     const newHabit: HabitMetricDTO = {
       id: `hb_${Date.now()}`,
       title: data.title || 'New Academic Habit Blueprint',
       category: data.category || 'Study',
       targetDurationMinutes: data.targetDurationMinutes ?? 30,
-      activeStudentsCount: 0,
+      activeStudentsCount: 1,
       globalCompletionRate: 100.0,
       isBlueprint: true,
       createdAt: new Date().toISOString().split('T')[0],
@@ -95,6 +99,21 @@ export class HabitService {
 
     habitsStore.unshift(newHabit);
     return newHabit;
+  }
+
+  static async updateHabitBlueprint(
+    id: string,
+    updates: Partial<HabitMetricDTO>
+  ): Promise<HabitMetricDTO | null> {
+    const idx = habitsStore.findIndex((h) => h.id === id);
+    if (idx === -1) return null;
+
+    habitsStore[idx] = {
+      ...habitsStore[idx],
+      ...updates,
+    };
+
+    return habitsStore[idx];
   }
 
   static async deleteHabitBlueprint(id: string): Promise<boolean> {

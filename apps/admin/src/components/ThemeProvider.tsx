@@ -4,36 +4,51 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 
 type Theme = 'light' | 'dark';
 
-interface ThemeContextType {
+interface AppShellContextType {
   theme: Theme;
   toggleTheme: () => void;
   setTheme: (theme: Theme) => void;
+  isSidebarCollapsed: boolean;
+  toggleSidebar: () => void;
+  setSidebarCollapsed: (collapsed: boolean) => void;
 }
 
-const ThemeContext = createContext<ThemeContextType>({
+const AppShellContext = createContext<AppShellContextType>({
   theme: 'light',
   toggleTheme: () => {},
   setTheme: () => {},
+  isSidebarCollapsed: false,
+  toggleSidebar: () => {},
+  setSidebarCollapsed: () => {},
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>('light');
+  const [isSidebarCollapsed, setIsSidebarCollapsedState] = useState<boolean>(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
-    const saved = localStorage.getItem('syncra_admin_theme') as Theme | null;
-    if (saved === 'dark' || saved === 'light') {
-      setThemeState(saved);
-      if (saved === 'dark') {
+    // 1. Theme Persistence
+    const savedTheme = localStorage.getItem('syncra_admin_theme') as Theme | null;
+    if (savedTheme === 'dark' || savedTheme === 'light') {
+      setThemeState(savedTheme);
+      if (savedTheme === 'dark') {
         document.documentElement.classList.add('dark');
       } else {
         document.documentElement.classList.remove('dark');
       }
     } else {
-      // Default to Light Mode as requested
       setThemeState('light');
       document.documentElement.classList.remove('dark');
+    }
+
+    // 2. Sidebar Collapse Persistence
+    const savedSidebar = localStorage.getItem('syncra_admin_sidebar_collapsed');
+    if (savedSidebar === 'true') {
+      setIsSidebarCollapsedState(true);
+    } else {
+      setIsSidebarCollapsedState(false);
     }
   }, []);
 
@@ -52,15 +67,39 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setTheme(nextTheme);
   };
 
+  const setSidebarCollapsed = (collapsed: boolean) => {
+    setIsSidebarCollapsedState(collapsed);
+    localStorage.setItem('syncra_admin_sidebar_collapsed', collapsed ? 'true' : 'false');
+  };
+
+  const toggleSidebar = () => {
+    const next = !isSidebarCollapsed;
+    setSidebarCollapsed(next);
+  };
+
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
+    <AppShellContext.Provider
+      value={{
+        theme,
+        toggleTheme,
+        setTheme,
+        isSidebarCollapsed,
+        toggleSidebar,
+        setSidebarCollapsed,
+      }}
+    >
       <div className={theme === 'dark' ? 'dark' : ''} data-theme={theme}>
         {children}
       </div>
-    </ThemeContext.Provider>
+    </AppShellContext.Provider>
   );
 }
 
 export function useTheme() {
-  return useContext(ThemeContext);
+  const ctx = useContext(AppShellContext);
+  return { theme: ctx.theme, toggleTheme: ctx.toggleTheme, setTheme: ctx.setTheme };
+}
+
+export function useAppShell() {
+  return useContext(AppShellContext);
 }
