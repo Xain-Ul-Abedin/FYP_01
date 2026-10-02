@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/colors.dart';
+import '../providers/auth_provider.dart';
 import 'register_screen.dart';
 import 'otp_verification_screen.dart';
+import 'forgot_password_screen.dart';
 import '../../../dashboard/presentation/screens/dashboard_screen.dart';
 
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController(text: '24-st-038@students.ptut.edu.pk');
   final _passwordController = TextEditingController(text: 'SecurePass123!');
@@ -21,10 +24,28 @@ class _LoginScreenState extends State<LoginScreen> {
   void _handleLogin() async {
     if (_formKey.currentState?.validate() ?? false) {
       setState(() => _isLoading = true);
-      await Future.delayed(const Duration(milliseconds: 600));
-      if (!mounted) return;
+      final success = await ref.read(authControllerProvider.notifier).login(
+        _emailController.text.trim(),
+        _passwordController.text,
+      );
       setState(() => _isLoading = false);
 
+      if (success && mounted) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => const DashboardScreen(),
+          ),
+        );
+      }
+    }
+  }
+
+  void _handleGuestMode() async {
+    setState(() => _isLoading = true);
+    await ref.read(authControllerProvider.notifier).continueAsGuest();
+    setState(() => _isLoading = false);
+
+    if (mounted) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (_) => const DashboardScreen(),
@@ -43,7 +64,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: MatchaColors.lightBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
@@ -73,23 +94,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 24),
 
                 // Title & Subtitle
-                const Text(
+                Text(
                   'Welcome Back',
-                  style: TextStyle(
-                    color: MatchaColors.lightTextPrimary,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                  ),
+                  style: Theme.of(context).textTheme.displaySmall,
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Sign in to synchronize your academic sprints, habits, and attendance.',
-                  style: TextStyle(
-                    color: MatchaColors.lightTextSecondary,
-                    fontSize: 14,
-                    height: 1.4,
-                  ),
+                Text(
+                  'Sign in to synchronize your academic sprints, daily habits, and attendance.',
+                  style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 32),
 
@@ -109,7 +121,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   keyboardType: TextInputType.emailAddress,
                   decoration: const InputDecoration(
                     hintText: 'e.g. 24-st-038@students.ptut.edu.pk',
-                    prefixIcon: Icon(Icons.mail_outline_rounded, color: MatchaColors.lightTextSecondary),
+                    prefixIcon: Icon(Icons.mail_outline_rounded),
                   ),
                   validator: (val) {
                     if (val == null || val.trim().isEmpty) {
@@ -124,14 +136,34 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 20),
 
                 // Password Input Field
-                const Text(
-                  'PASSWORD',
-                  style: TextStyle(
-                    color: MatchaColors.lightTextSecondary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.0,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'PASSWORD',
+                      style: TextStyle(
+                        color: MatchaColors.lightTextSecondary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const ForgotPasswordScreen()),
+                        );
+                      },
+                      child: const Text(
+                        'Forgot Password?',
+                        style: TextStyle(
+                          color: MatchaColors.pillDark,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 TextFormField(
@@ -139,11 +171,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   obscureText: _obscurePassword,
                   decoration: InputDecoration(
                     hintText: 'Enter your password',
-                    prefixIcon: const Icon(Icons.key_rounded, color: MatchaColors.lightTextSecondary),
+                    prefixIcon: const Icon(Icons.key_rounded),
                     suffixIcon: IconButton(
                       icon: Icon(
                         _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                        color: MatchaColors.lightTextSecondary,
                       ),
                       onPressed: () {
                         setState(() => _obscurePassword = !_obscurePassword);
@@ -165,13 +196,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   height: 56,
                   child: ElevatedButton(
                     onPressed: _isLoading ? null : _handleLogin,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: MatchaColors.pillDark,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                    ),
                     child: _isLoading
                         ? const SizedBox(
                             width: 24,
@@ -221,15 +245,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   width: double.infinity,
                   height: 48,
                   child: TextButton(
-                    onPressed: () {
-                      Navigator.of(context).pushReplacement(
-                        MaterialPageRoute(
-                          builder: (_) => const DashboardScreen(),
-                        ),
-                      );
-                    },
+                    onPressed: _isLoading ? null : _handleGuestMode,
                     child: const Text(
-                      'Continue as Guest (Offline Mode)',
+                      'Continue as Guest',
                       style: TextStyle(
                         color: MatchaColors.lightTextSecondary,
                         fontWeight: FontWeight.w700,

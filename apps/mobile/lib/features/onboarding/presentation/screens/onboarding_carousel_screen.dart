@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../../core/theme/theme_provider.dart';
 import '../../../../core/widgets/geometric_matcha_art.dart';
 import '../../../auth/presentation/screens/login_screen.dart';
 
-class OnboardingCarouselScreen extends StatefulWidget {
+class OnboardingCarouselScreen extends ConsumerStatefulWidget {
   const OnboardingCarouselScreen({super.key});
 
   @override
-  State<OnboardingCarouselScreen> createState() => _OnboardingCarouselScreenState();
+  ConsumerState<OnboardingCarouselScreen> createState() => _OnboardingCarouselScreenState();
 }
 
-class _OnboardingCarouselScreenState extends State<OnboardingCarouselScreen> {
+class _OnboardingCarouselScreenState extends ConsumerState<OnboardingCarouselScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
@@ -73,12 +75,24 @@ class _OnboardingCarouselScreenState extends State<OnboardingCarouselScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final themeMode = ref.watch(themeModeProvider);
+    final isDark = themeMode == ThemeMode.dark;
+
+    final bgColor = isDark ? MatchaColors.obsidian : MatchaColors.lightBg;
+    final textPrimary = isDark ? MatchaColors.darkTextPrimary : MatchaColors.lightTextPrimary;
+    final textSecondary = isDark ? MatchaColors.darkTextSecondary : MatchaColors.lightTextSecondary;
+    final pillColor = isDark ? MatchaColors.matchaLime : MatchaColors.pillDark;
+    final pillTextColor = isDark ? MatchaColors.obsidian : Colors.white;
+    final badgeBg = isDark ? MatchaColors.surfaceCharcoal : MatchaColors.lightCardAccent;
+    final badgeText = isDark ? MatchaColors.matchaLime : MatchaColors.matchaDeep;
+    final dotInactive = isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder;
+
     return Scaffold(
-      backgroundColor: MatchaColors.lightBg,
+      backgroundColor: bgColor,
       body: SafeArea(
         child: Column(
           children: [
-            // Top Navigation Bar (Back & Skip)
+            // Top Navigation Bar (Back, Dark/Light Theme Toggle, and Skip)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
               child: Row(
@@ -86,22 +100,40 @@ class _OnboardingCarouselScreenState extends State<OnboardingCarouselScreen> {
                 children: [
                   IconButton(
                     onPressed: _onBack,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.arrow_back_ios_new_rounded,
-                      color: MatchaColors.lightTextPrimary,
+                      color: textPrimary,
                       size: 20,
                     ),
                   ),
-                  TextButton(
-                    onPressed: _navigateToAuth,
-                    child: const Text(
-                      'Skip',
-                      style: TextStyle(
-                        color: MatchaColors.lightTextSecondary,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Dark / Light Theme Toggle Action Button
+                      IconButton(
+                        tooltip: isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme',
+                        onPressed: () {
+                          ref.read(themeModeProvider.notifier).toggleTheme();
+                        },
+                        icon: Icon(
+                          isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                          color: textPrimary,
+                          size: 22,
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 4),
+                      TextButton(
+                        onPressed: _navigateToAuth,
+                        child: Text(
+                          'Skip',
+                          style: TextStyle(
+                            color: textSecondary,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -117,40 +149,42 @@ class _OnboardingCarouselScreenState extends State<OnboardingCarouselScreen> {
                 },
                 itemBuilder: (context, index) {
                   final slide = _slides[index];
-                  return Padding(
+                  return SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
                     padding: const EdgeInsets.symmetric(horizontal: 24.0),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
+                        const SizedBox(height: 12),
                         // Tag Badge
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                           decoration: BoxDecoration(
-                            color: MatchaColors.lightCardAccent,
+                            color: badgeBg,
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
                             slide.badgeText,
-                            style: const TextStyle(
-                              color: MatchaColors.matchaDeep,
+                            style: TextStyle(
+                              color: badgeText,
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 1.0,
                             ),
                           ),
                         ),
-                        const SizedBox(height: 28),
+                        const SizedBox(height: 24),
 
                         // Center Art
-                        GeometricMatchaArt(size: 220, variant: slide.artVariant),
-                        const SizedBox(height: 36),
+                        GeometricMatchaArt(size: 200, variant: slide.artVariant),
+                        const SizedBox(height: 28),
 
                         // Slide Title
                         Text(
                           slide.title,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: MatchaColors.lightTextPrimary,
+                          style: TextStyle(
+                            color: textPrimary,
                             fontSize: 26,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.6,
@@ -162,13 +196,14 @@ class _OnboardingCarouselScreenState extends State<OnboardingCarouselScreen> {
                         Text(
                           slide.subtitle,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: MatchaColors.lightTextSecondary,
+                          style: TextStyle(
+                            color: textSecondary,
                             fontSize: 14,
                             height: 1.5,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
+                        const SizedBox(height: 12),
                       ],
                     ),
                   );
@@ -192,9 +227,7 @@ class _OnboardingCarouselScreenState extends State<OnboardingCarouselScreen> {
                         height: 8,
                         width: _currentPage == index ? 28 : 8,
                         decoration: BoxDecoration(
-                          color: _currentPage == index
-                              ? MatchaColors.pillDark
-                              : MatchaColors.lightBorder,
+                          color: _currentPage == index ? pillColor : dotInactive,
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),
@@ -209,8 +242,8 @@ class _OnboardingCarouselScreenState extends State<OnboardingCarouselScreen> {
                     child: ElevatedButton(
                       onPressed: _onNext,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: MatchaColors.pillDark,
-                        foregroundColor: Colors.white,
+                        backgroundColor: pillColor,
+                        foregroundColor: pillTextColor,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(30),
                         ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_provider.dart';
 import 'features/onboarding/presentation/screens/welcome_screen.dart';
 
 void main() {
@@ -12,17 +13,19 @@ void main() {
   );
 }
 
-class SyncraApp extends StatelessWidget {
+class SyncraApp extends ConsumerWidget {
   const SyncraApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeModeProvider);
+
     return MaterialApp(
       title: 'Syncra',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.light, // Default Light Theme
+      themeMode: themeMode,
       home: const WelcomeScreen(),
     );
   }

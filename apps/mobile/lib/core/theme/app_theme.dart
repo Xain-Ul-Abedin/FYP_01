@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'colors.dart';
+import 'typography.dart';
 
 class AppTheme {
   AppTheme._();
 
-  /// Default Light Theme (Matcha Sage / Flat Clean Aesthetic)
+  /// Default Light Theme (Matcha Sage / Flat Clean Aesthetic with Lexend)
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
       scaffoldBackgroundColor: MatchaColors.lightBg,
+      textTheme: AppTypography.lightTextTheme,
       colorScheme: const ColorScheme.light(
         primary: MatchaColors.pillDark,
         secondary: MatchaColors.matchaDeep,
@@ -29,17 +31,12 @@ class AppTheme {
           side: const BorderSide(color: MatchaColors.lightBorder, width: 1),
         ),
       ),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: MatchaColors.lightBg,
         elevation: 0,
         centerTitle: false,
-        iconTheme: IconThemeData(color: MatchaColors.lightTextPrimary),
-        titleTextStyle: TextStyle(
-          color: MatchaColors.lightTextPrimary,
-          fontSize: 22,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.5,
-        ),
+        iconTheme: const IconThemeData(color: MatchaColors.lightTextPrimary),
+        titleTextStyle: AppTypography.lightTextTheme.titleLarge,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -50,11 +47,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(30),
           ),
-          textStyle: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.2,
-          ),
+          textStyle: AppTypography.lightTextTheme.labelLarge,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -77,18 +70,19 @@ class AppTheme {
           borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: MatchaColors.alertDanger, width: 1.5),
         ),
-        labelStyle: const TextStyle(color: MatchaColors.lightTextSecondary, fontSize: 14),
-        hintStyle: const TextStyle(color: MatchaColors.lightTextMuted, fontSize: 14),
+        labelStyle: AppTypography.lightTextTheme.bodySmall,
+        hintStyle: AppTypography.lightTextTheme.bodySmall,
       ),
     );
   }
 
-  /// Dark Theme (Matcha Noir)
+  /// Dark Theme (Matcha Noir with Lexend)
   static ThemeData get darkTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
       scaffoldBackgroundColor: MatchaColors.obsidian,
+      textTheme: AppTypography.darkTextTheme,
       colorScheme: const ColorScheme.dark(
         primary: MatchaColors.matchaLime,
         secondary: MatchaColors.softMint,
@@ -107,17 +101,12 @@ class AppTheme {
           side: const BorderSide(color: MatchaColors.darkBorder, width: 1),
         ),
       ),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: MatchaColors.obsidian,
         elevation: 0,
         centerTitle: false,
-        iconTheme: IconThemeData(color: MatchaColors.darkTextPrimary),
-        titleTextStyle: TextStyle(
-          color: MatchaColors.darkTextPrimary,
-          fontSize: 22,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.5,
-        ),
+        iconTheme: const IconThemeData(color: MatchaColors.darkTextPrimary),
+        titleTextStyle: AppTypography.darkTextTheme.titleLarge,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -128,12 +117,31 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(30),
           ),
-          textStyle: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.2,
-          ),
+          textStyle: AppTypography.darkTextTheme.labelLarge,
         ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: MatchaColors.surfaceCharcoal,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: MatchaColors.darkBorder),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: MatchaColors.darkBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: MatchaColors.matchaLime, width: 2),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: MatchaColors.alertDanger, width: 1.5),
+        ),
+        labelStyle: AppTypography.darkTextTheme.bodySmall,
+        hintStyle: AppTypography.darkTextTheme.bodySmall,
       ),
     );
   }

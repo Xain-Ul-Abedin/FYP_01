@@ -118,13 +118,13 @@ class _MatchaArtPainter extends CustomPainter {
       final barLime = Paint()..color = const Color(0xFF88BD4F);
 
       // Horizontal Gantt style bars
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(35, 60, 90, 16), const Radius.circular(8)), barLime);
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(135, 60, 40, 16), const Radius.circular(8)), barDark);
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(35, 60, 90, 16), const Radius.circular(8)), barLime);
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(135, 60, 40, 16), const Radius.circular(8)), barDark);
 
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(35, 90, 50, 16), const Radius.circular(8)), barDark);
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(95, 90, 80, 16), const Radius.circular(8)), barLime);
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(35, 90, 50, 16), const Radius.circular(8)), barDark);
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(95, 90, 80, 16), const Radius.circular(8)), barLime);
 
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(35, 120, 110, 16), const Radius.circular(8)), barLime);
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(35, 120, 110, 16), const Radius.circular(8)), barLime);
 
     } else {
       // Slide 3 Art: Team Quorum & Sparks Trophy

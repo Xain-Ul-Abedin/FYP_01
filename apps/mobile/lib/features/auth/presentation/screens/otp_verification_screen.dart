@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../../core/theme/theme_provider.dart';
+import '../providers/auth_provider.dart';
 import '../../../dashboard/presentation/screens/dashboard_screen.dart';
 
-class OtpVerificationScreen extends StatefulWidget {
+class OtpVerificationScreen extends ConsumerStatefulWidget {
   final String email;
   final bool isNewRegistration;
 
@@ -13,10 +16,10 @@ class OtpVerificationScreen extends StatefulWidget {
   });
 
   @override
-  State<OtpVerificationScreen> createState() => _OtpVerificationScreenState();
+  ConsumerState<OtpVerificationScreen> createState() => _OtpVerificationScreenState();
 }
 
-class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
+class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
   final List<TextEditingController> _controllers = List.generate(6, (_) => TextEditingController());
   final List<FocusNode> _focusNodes = List.generate(6, (_) => FocusNode());
   bool _isLoading = false;
@@ -41,16 +44,27 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     }
 
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 600));
-    if (!mounted) return;
+    final success = await ref.read(authControllerProvider.notifier).verifyOtp(
+      widget.email,
+      code,
+    );
     setState(() => _isLoading = false);
 
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(
-        builder: (_) => const DashboardScreen(),
-      ),
-      (route) => false,
-    );
+    if (success && mounted) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (_) => const DashboardScreen(),
+        ),
+        (route) => false,
+      );
+    } else if (mounted) {
+      final state = ref.read(authControllerProvider);
+      if (state is AuthError) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(state.message)),
+        );
+      }
+    }
   }
 
   @override
@@ -66,13 +80,22 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = ref.watch(themeModeProvider) == ThemeMode.dark;
+    final bgColor = isDark ? MatchaColors.obsidian : MatchaColors.lightBg;
+    final cardBg = isDark ? MatchaColors.surfaceCharcoal : Colors.white;
+    final textPrimary = isDark ? MatchaColors.darkTextPrimary : MatchaColors.lightTextPrimary;
+    final textSecondary = isDark ? MatchaColors.darkTextSecondary : MatchaColors.lightTextSecondary;
+    final borderCol = isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder;
+    final pillBg = isDark ? MatchaColors.matchaLime : MatchaColors.pillDark;
+    final pillFg = isDark ? MatchaColors.obsidian : Colors.white;
+
     return Scaffold(
-      backgroundColor: MatchaColors.lightBg,
+      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: MatchaColors.lightBg,
+        backgroundColor: bgColor,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: MatchaColors.lightTextPrimary, size: 20),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: textPrimary, size: 20),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
@@ -99,10 +122,10 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               ),
               const SizedBox(height: 24),
 
-              const Text(
+              Text(
                 'Enter 6-Digit Code',
                 style: TextStyle(
-                  color: MatchaColors.lightTextPrimary,
+                  color: textPrimary,
                   fontSize: 28,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.5,
@@ -111,8 +134,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               const SizedBox(height: 8),
               Text(
                 'We sent a secure verification code to ${widget.email}',
-                style: const TextStyle(
-                  color: MatchaColors.lightTextSecondary,
+                style: TextStyle(
+                  color: textSecondary,
                   fontSize: 14,
                   height: 1.4,
                 ),
@@ -133,23 +156,23 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                       keyboardType: TextInputType.number,
                       textAlign: TextAlign.center,
                       maxLength: 1,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
-                        color: MatchaColors.lightTextPrimary,
+                        color: textPrimary,
                       ),
                       decoration: InputDecoration(
                         counterText: '',
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: cardBg,
                         contentPadding: EdgeInsets.zero,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: MatchaColors.lightBorder),
+                          borderSide: BorderSide(color: borderCol),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: MatchaColors.pillDark, width: 2),
+                          borderSide: BorderSide(color: pillBg, width: 2),
                         ),
                       ),
                       onChanged: (val) {
@@ -169,14 +192,14 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Row(
+                  Row(
                     children: [
-                      Icon(Icons.timer_outlined, size: 16, color: MatchaColors.lightTextSecondary),
-                      SizedBox(width: 4),
+                      Icon(Icons.timer_outlined, size: 16, color: textSecondary),
+                      const SizedBox(width: 4),
                       Text(
                         'Code expires in 4:52',
                         style: TextStyle(
-                          color: MatchaColors.lightTextSecondary,
+                          color: textSecondary,
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),
@@ -189,10 +212,10 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                         const SnackBar(content: Text('New 6-digit code dispatched to your email.')),
                       );
                     },
-                    child: const Text(
+                    child: Text(
                       'Resend Code',
                       style: TextStyle(
-                        color: MatchaColors.pillDark,
+                        color: isDark ? MatchaColors.matchaLime : MatchaColors.pillDark,
                         fontWeight: FontWeight.w800,
                         fontSize: 13,
                       ),
@@ -209,20 +232,20 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _verifyOtp,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: MatchaColors.pillDark,
-                    foregroundColor: Colors.white,
+                    backgroundColor: pillBg,
+                    foregroundColor: pillFg,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30),
                     ),
                   ),
                   child: _isLoading
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 24,
                           height: 24,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                          child: CircularProgressIndicator(color: pillFg, strokeWidth: 2.5),
                         )
                       : const Text(
-                          'Verify & Start Sync',
+                          'Verify and Continue',
                           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                         ),
                 ),
@@ -234,19 +257,19 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: MatchaColors.lightCardAccent.withAlpha(120),
+                  color: isDark ? MatchaColors.surfaceCharcoal : MatchaColors.lightCardAccent.withAlpha(120),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: MatchaColors.lightBorder),
+                  border: Border.all(color: borderCol),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.verified_user_outlined, color: MatchaColors.matchaDeep, size: 20),
-                    SizedBox(width: 10),
+                    const Icon(Icons.verified_user_outlined, color: MatchaColors.matchaDeep, size: 20),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Faculty supervisor demo? The platform administrator can also instantly approve your account from the SuperAdmin control center.',
+                        'Faculty supervisor demo? The platform administrator can also instantly approve your account from the administration control center.',
                         style: TextStyle(
-                          color: MatchaColors.lightTextSecondary,
+                          color: textSecondary,
                           fontSize: 12,
                           height: 1.3,
                         ),
