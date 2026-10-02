@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../../core/widgets/info_tooltip_button.dart';
 import '../../domain/entities/academic_module.dart';
 
 class BentoAcademicGrid extends StatelessWidget {
@@ -24,14 +25,31 @@ class BentoAcademicGrid extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Academic Command',
-              style: TextStyle(
-                color: textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.4,
-              ),
+            Row(
+              children: [
+                Text(
+                  'Academic Command',
+                  style: TextStyle(
+                    color: textPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                const InfoTooltipButton(
+                  title: 'Academic Command Radar',
+                  description:
+                      'Live 2x2 bento overview linking your active coursework, timetable radar, velocity index, and study squads.',
+                  bulletPoints: [
+                    'Coursework Sprints tracks active module assignments and deadlines',
+                    'Timetable Radar displays upcoming lectures and lab allocations',
+                    'Daily Velocity shows your consistency index',
+                    'Study Squads links your peer accountability pods',
+                  ],
+                  size: 17,
+                ),
+              ],
             ),
             Text(
               'Live Radar',

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../../core/widgets/info_tooltip_button.dart';
 import '../../../home/presentation/providers/home_provider.dart';
 import '../../../home/presentation/widgets/quick_action_modal.dart';
 import '../widgets/focus_timer_sheet.dart';
@@ -68,6 +69,18 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                   ),
                   Row(
                     children: [
+                      const InfoTooltipButton(
+                        title: 'Habit & Focus Sprint System',
+                        description:
+                            'Syncra combines daily micro-habits with timed Pomodoro focus intervals to maintain academic velocity.',
+                        bulletPoints: [
+                          'Completed habits contribute to daily goal progress and +15 Sparks',
+                          'Focus sessions award +25 to +60 Sparks and level XP',
+                          'Tap any habit card to edit or customize durations',
+                        ],
+                        size: 20,
+                      ),
+                      const SizedBox(width: 4),
                       IconButton(
                         tooltip: 'Launch Focus Timer',
                         icon: Icon(

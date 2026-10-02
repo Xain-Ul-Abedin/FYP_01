@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../home/presentation/providers/home_provider.dart';
 import '../../../home/presentation/screens/home_screen.dart';
-import '../../../home/presentation/widgets/quick_action_modal.dart';
 import '../../../habits/presentation/screens/habits_screen.dart';
+import '../../../store/presentation/screens/store_screen.dart';
 import '../../../squads/presentation/screens/squads_screen.dart';
 import '../../../profile/presentation/screens/profile_screen.dart';
 import '../widgets/pinterest_floating_navbar.dart';
@@ -26,6 +25,7 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
   final List<Widget> _screens = const [
     HomeScreen(),
     HabitsScreen(),
+    StoreScreen(),
     SquadsScreen(),
     ProfileScreen(),
   ];
@@ -44,17 +44,6 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
     }
   }
 
-  void _onCenterAction() {
-    QuickActionModal.show(
-      context,
-      onAddHabit: (title, category, duration) {
-        ref
-            .read(homeControllerProvider.notifier)
-            .addHabit(title, category, duration);
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -71,7 +60,6 @@ class _MainNavigationShellState extends ConsumerState<MainNavigationShell> {
             child: PinterestFloatingNavbar(
               currentIndex: _currentIndex,
               onTap: _onTabSelected,
-              onCenterAction: _onCenterAction,
             ),
           ),
         ],

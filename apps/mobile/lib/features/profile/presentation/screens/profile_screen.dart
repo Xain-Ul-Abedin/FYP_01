@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/theme_provider.dart';
+import '../../../../core/widgets/info_tooltip_button.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/presentation/providers/auth_state.dart';
 import '../../../auth/presentation/screens/login_screen.dart';
+import '../../../store/presentation/providers/store_provider.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -14,6 +16,7 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authControllerProvider);
     final themeMode = ref.watch(themeModeProvider);
+    final storeState = ref.watch(storeControllerProvider);
     final isDark = themeMode == ThemeMode.dark ||
         (themeMode == ThemeMode.system &&
             Theme.of(context).brightness == Brightness.dark);
@@ -46,116 +49,255 @@ class ProfileScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Header
-              Text(
-                'Student Profile',
-                style: GoogleFonts.lexend(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  color: isDark
-                      ? MatchaColors.darkTextPrimary
-                      : MatchaColors.lightTextPrimary,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Student Profile',
+                        style: GoogleFonts.lexend(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: isDark
+                              ? MatchaColors.darkTextPrimary
+                              : MatchaColors.lightTextPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Academic credentials and preferences',
+                        style: GoogleFonts.lexend(
+                          fontSize: 13,
+                          color: isDark
+                              ? MatchaColors.darkTextSecondary
+                              : MatchaColors.lightTextSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const InfoTooltipButton(
+                    title: 'Student Identity & Verification',
+                    description:
+                        'Your profile links directly to institutional records for academic verification.',
+                    bulletPoints: [
+                      'Institutional email matches domain whitelist',
+                      'Session tokens stored in encrypted hardware keystore',
+                      'Academic progress syncs to private cloud database',
+                    ],
+                    size: 20,
+                  ),
+                ],
               ),
-              const SizedBox(height: 2),
-              Text(
-                'Academic credentials and workspace preferences',
-                style: GoogleFonts.lexend(
-                  fontSize: 13,
-                  color: isDark
-                      ? MatchaColors.darkTextSecondary
-                      : MatchaColors.lightTextSecondary,
-                ),
-              ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
 
-              // Student Identity Bento Card
+              // Student Identity Bento Card (Concentric Matcha Curve)
               Container(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(22),
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? MatchaColors.surfaceCharcoal
-                      : MatchaColors.lightCard,
-                  borderRadius: BorderRadius.circular(24),
+                  gradient: LinearGradient(
+                    colors: isDark
+                        ? [
+                            const Color(0xFF222B25),
+                            const Color(0xFF1B231D),
+                          ]
+                        : [
+                            const Color(0xFFF0F7E6),
+                            const Color(0xFFE2EED0),
+                          ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(28),
                   border: Border.all(
                     color: isDark
                         ? MatchaColors.darkBorder
-                        : MatchaColors.lightBorder,
-                    width: 1,
+                        : const Color(0xFFD3E7B7),
+                    width: 1.2,
                   ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withAlpha(isDark ? 50 : 15),
+                      blurRadius: 18,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
                 ),
-                child: Column(
+                child: Stack(
+                  clipBehavior: Clip.none,
                   children: [
-                    CircleAvatar(
-                      radius: 36,
-                      backgroundColor: isDark
-                          ? MatchaColors.darkMatchaPrimary
-                          : MatchaColors.matchaPrimary,
-                      child: Text(
-                        name.substring(0, 1).toUpperCase(),
-                        style: GoogleFonts.lexend(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w700,
-                          color: isDark ? MatchaColors.obsidian : Colors.white,
+                    Positioned(
+                      right: -25,
+                      bottom: -35,
+                      child: Container(
+                        width: 140,
+                        height: 140,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: isDark
+                                ? MatchaColors.darkMatchaPrimary.withAlpha(20)
+                                : MatchaColors.matchaPrimary.withAlpha(20),
+                            width: 18,
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      name,
-                      style: GoogleFonts.lexend(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: isDark
-                            ? MatchaColors.darkTextPrimary
-                            : MatchaColors.lightTextPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      email,
-                      style: GoogleFonts.lexend(
-                        fontSize: 13,
-                        color: isDark
-                            ? MatchaColors.darkTextSecondary
-                            : MatchaColors.lightTextSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? MatchaColors.cardSurfaceLight
-                            : MatchaColors.lightCardAccent.withAlpha(120),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        'Verified Student Profile',
-                        style: GoogleFonts.lexend(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: isDark
-                              ? MatchaColors.darkMatchaAccent
-                              : MatchaColors.matchaDeep,
+                    Column(
+                      children: [
+                        CircleAvatar(
+                          radius: 36,
+                          backgroundColor: isDark
+                              ? MatchaColors.darkMatchaPrimary
+                              : MatchaColors.matchaPrimary,
+                          child: Text(
+                            name.substring(0, 1).toUpperCase(),
+                            style: GoogleFonts.lexend(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w700,
+                              color: isDark ? MatchaColors.obsidian : Colors.white,
+                            ),
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 12),
+                        Text(
+                          name,
+                          style: GoogleFonts.lexend(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            color: isDark
+                                ? MatchaColors.darkTextPrimary
+                                : MatchaColors.lightTextPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          email,
+                          style: GoogleFonts.lexend(
+                            fontSize: 12.5,
+                            color: isDark
+                                ? MatchaColors.darkTextSecondary
+                                : MatchaColors.lightTextSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? MatchaColors.darkMatchaPrimary.withAlpha(35)
+                                    : MatchaColors.softMint,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: isDark
+                                      ? MatchaColors.darkMatchaPrimary.withAlpha(50)
+                                      : MatchaColors.matchaPrimary.withAlpha(40),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.verified_rounded,
+                                    size: 14,
+                                    color: isDark
+                                        ? MatchaColors.darkMatchaPrimary
+                                        : MatchaColors.matchaDeep,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Verified Student Profile',
+                                    style: GoogleFonts.lexend(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: isDark
+                                          ? MatchaColors.darkMatchaPrimary
+                                          : MatchaColors.matchaDeep,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const InfoTooltipButton(
+                              title: 'Verified Student Badge',
+                              description:
+                                  'Confirms authentic enrolment in Punjab Tianjin University of Technology.',
+                              bulletPoints: [
+                                'Grants access to university-wide study squad challenges',
+                                'Enables academic sprint analytics verification',
+                              ],
+                              size: 16,
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 18),
 
+              // Academic Statistics Bento Row
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildMetricTile(
+                      label: 'Focus Hours',
+                      value: '18.5h',
+                      icon: Icons.hourglass_top_rounded,
+                      isDark: isDark,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _buildMetricTile(
+                      label: 'Sparks',
+                      value: '${storeState.sparksBalance}',
+                      icon: Icons.electric_bolt_rounded,
+                      isDark: isDark,
+                      accentColor: const Color(0xFFD97706),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _buildMetricTile(
+                      label: 'Completed',
+                      value: '42',
+                      icon: Icons.check_circle_outline_rounded,
+                      isDark: isDark,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+
               // Academic Details Section
-              Text(
-                'Academic Verification',
-                style: GoogleFonts.lexend(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: isDark
-                      ? MatchaColors.darkTextPrimary
-                      : MatchaColors.lightTextPrimary,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Academic Verification',
+                    style: GoogleFonts.lexend(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: isDark
+                          ? MatchaColors.darkTextPrimary
+                          : MatchaColors.lightTextPrimary,
+                    ),
+                  ),
+                  const InfoTooltipButton(
+                    title: 'Academic Verification',
+                    description:
+                        'These credentials are authenticated against institution registrar databases.',
+                    size: 18,
+                  ),
+                ],
               ),
               const SizedBox(height: 10),
 
@@ -183,7 +325,7 @@ class ProfileScreen extends ConsumerWidget {
 
               // Preferences Section
               Text(
-                'Preferences',
+                'Appearance & Theme',
                 style: GoogleFonts.lexend(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
@@ -198,8 +340,8 @@ class ProfileScreen extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
-                  color: isDark ? MatchaColors.surfaceCharcoal : Colors.white,
-                  borderRadius: BorderRadius.circular(18),
+                  color: isDark ? MatchaColors.surfaceCharcoal : MatchaColors.lightCard,
+                  borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: isDark
                         ? MatchaColors.darkBorder
@@ -235,7 +377,7 @@ class ProfileScreen extends ConsumerWidget {
                               ),
                             ),
                             Text(
-                              isDark ? 'Professional Matcha Noir' : 'Calm Matcha Sage',
+                              isDark ? 'Matcha Noir' : 'Matcha Sage',
                               style: GoogleFonts.lexend(
                                 fontSize: 12,
                                 color: isDark
@@ -280,6 +422,7 @@ class ProfileScreen extends ConsumerWidget {
                       : const Color(0xFFFDE8E8),
                   foregroundColor: MatchaColors.alertDanger,
                   padding: const EdgeInsets.symmetric(vertical: 16),
+                  elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(18),
                   ),
@@ -294,6 +437,54 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
+  Widget _buildMetricTile({
+    required String label,
+    required String value,
+    required IconData icon,
+    required bool isDark,
+    Color? accentColor,
+  }) {
+    final effectiveAccent = accentColor ??
+        (isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaDeep);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+      decoration: BoxDecoration(
+        color: isDark ? MatchaColors.surfaceCharcoal : MatchaColors.lightCard,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder,
+        ),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, size: 20, color: effectiveAccent),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            style: GoogleFonts.lexend(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: isDark
+                  ? MatchaColors.darkTextPrimary
+                  : MatchaColors.lightTextPrimary,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: GoogleFonts.lexend(
+              fontSize: 11,
+              color: isDark
+                  ? MatchaColors.darkTextSecondary
+                  : MatchaColors.lightTextSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildInfoTile({
     required IconData icon,
     required String title,
@@ -303,7 +494,7 @@ class ProfileScreen extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isDark ? MatchaColors.surfaceCharcoal : Colors.white,
+        color: isDark ? MatchaColors.surfaceCharcoal : MatchaColors.lightCard,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder,
@@ -336,7 +527,7 @@ class ProfileScreen extends ConsumerWidget {
                 Text(
                   value,
                   style: GoogleFonts.lexend(
-                    fontSize: 14,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w600,
                     color: isDark
                         ? MatchaColors.darkTextPrimary

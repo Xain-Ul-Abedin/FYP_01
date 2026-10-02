@@ -197,9 +197,8 @@ void main() {
       expect(toggledId, 'h-2');
     });
 
-    testWidgets('PinterestFloatingNavbar renders 5 items including center action', (tester) async {
+    testWidgets('PinterestFloatingNavbar renders 5 items including Store tab', (tester) async {
       int selected = 0;
-      bool centerTapped = false;
 
       await tester.pumpWidget(
         createTestWidget(
@@ -207,7 +206,6 @@ void main() {
             body: PinterestFloatingNavbar(
               currentIndex: selected,
               onTap: (i) => selected = i,
-              onCenterAction: () => centerTapped = true,
             ),
           ),
         ),
@@ -215,12 +213,13 @@ void main() {
 
       expect(find.text('Home'), findsOneWidget);
       expect(find.text('Habits'), findsOneWidget);
+      expect(find.text('Store'), findsOneWidget);
       expect(find.text('Squads'), findsOneWidget);
       expect(find.text('Profile'), findsOneWidget);
-      expect(find.byIcon(Icons.add_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.storefront_rounded), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.add_rounded));
-      expect(centerTapped, isTrue);
+      await tester.tap(find.text('Store'));
+      expect(selected, 2);
     });
 
     testWidgets('MainNavigationShell renders tabs and switches navigation cleanly', (tester) async {
@@ -238,6 +237,11 @@ void main() {
       await tester.tap(find.text('Habits'));
       await tester.pumpAndSettle();
       expect(find.text('Habit & Focus Sprints'), findsOneWidget);
+
+      // Switch to Store tab
+      await tester.tap(find.text('Store'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sparks Store'), findsOneWidget);
 
       // Switch to Squads tab
       await tester.tap(find.text('Squads'));

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../../core/widgets/info_tooltip_button.dart';
 import '../../domain/entities/home_summary.dart';
 
 class HeroSprintCard extends StatelessWidget {
@@ -70,33 +71,48 @@ class HeroSprintCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top Tag
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withAlpha(isDark ? 50 : 180),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.bolt_rounded,
-                        size: 14,
-                        color: isDark ? Colors.white : MatchaColors.pillDark,
+                // Top Tag & Info Button
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withAlpha(isDark ? 50 : 180),
+                        borderRadius: BorderRadius.circular(20),
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'FOCUS SPRINT',
-                        style: TextStyle(
-                          color: isDark ? Colors.white : MatchaColors.pillDark,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.5,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.bolt_rounded,
+                            size: 14,
+                            color: isDark ? Colors.white : MatchaColors.pillDark,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'FOCUS SPRINT',
+                            style: TextStyle(
+                              color: isDark ? Colors.white : MatchaColors.pillDark,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    const InfoTooltipButton(
+                      title: 'Focus Sprint Mode',
+                      description:
+                          'Focus Sprints group your active coursework tasks into uninterrupted study blocks with ambient soundscapes.',
+                      bulletPoints: [
+                        'Start Sprint initiates a 25-minute Pomodoro timer',
+                        'Completing the sprint awards Sparks and updates your daily velocity index',
+                      ],
+                      size: 18,
+                    ),
+                  ],
                 ),
 
                 const SizedBox(height: 12),

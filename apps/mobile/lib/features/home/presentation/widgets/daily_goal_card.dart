@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../../core/widgets/info_tooltip_button.dart';
 import '../../domain/entities/home_summary.dart';
 
 class DailyGoalCard extends StatelessWidget {
@@ -66,6 +67,19 @@ class DailyGoalCard extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.3,
                     ),
+                  ),
+                  SizedBox(width: 4),
+                  InfoTooltipButton(
+                    title: 'Daily Goal & Streak Strip',
+                    description:
+                        'The 7-day capsule strip tracks your daily habit and focus completion across the week.',
+                    bulletPoints: [
+                      'Each capsule highlights when your daily minimum goals are met',
+                      'Consecutive completed days build your active momentum streak',
+                      'Streak shields auto-activate if a day is missed',
+                    ],
+                    color: Colors.white70,
+                    size: 16,
                   ),
                 ],
               ),

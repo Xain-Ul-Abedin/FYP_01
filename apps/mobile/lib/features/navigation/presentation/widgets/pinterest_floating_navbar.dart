@@ -6,13 +6,11 @@ import '../../../../core/theme/colors.dart';
 class PinterestFloatingNavbar extends StatelessWidget {
   final int currentIndex;
   final Function(int index) onTap;
-  final VoidCallback onCenterAction;
 
   const PinterestFloatingNavbar({
     super.key,
     required this.currentIndex,
     required this.onTap,
-    required this.onCenterAction,
   });
 
   @override
@@ -20,13 +18,13 @@ class PinterestFloatingNavbar extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(36),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
           child: Container(
-            height: 68,
+            height: 66,
             decoration: BoxDecoration(
               color: isDark
                   ? MatchaColors.surfaceCharcoal.withAlpha(240)
@@ -66,60 +64,30 @@ class PinterestFloatingNavbar extends StatelessWidget {
                   isDark: isDark,
                   onTap: () => onTap(1),
                 ),
-                // Center Action Button (+)
-                GestureDetector(
-                  onTap: onCenterAction,
-                  child: Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        colors: isDark
-                            ? [
-                                MatchaColors.darkMatchaPrimary,
-                                MatchaColors.darkMatchaSecondary,
-                              ]
-                            : [
-                                MatchaColors.matchaPrimary,
-                                MatchaColors.matchaDeep,
-                              ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: (isDark
-                                  ? MatchaColors.darkMatchaPrimary
-                                  : MatchaColors.matchaPrimary)
-                              .withAlpha(80),
-                          blurRadius: 14,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.add_rounded,
-                      color: Colors.white,
-                      size: 28,
-                    ),
-                  ),
-                ),
                 _NavItem(
                   index: 2,
                   currentIndex: currentIndex,
-                  icon: Icons.groups_rounded,
-                  label: 'Squads',
+                  icon: Icons.storefront_rounded,
+                  label: 'Store',
                   isDark: isDark,
+                  isCenter: true,
                   onTap: () => onTap(2),
                 ),
                 _NavItem(
                   index: 3,
                   currentIndex: currentIndex,
+                  icon: Icons.groups_rounded,
+                  label: 'Squads',
+                  isDark: isDark,
+                  onTap: () => onTap(3),
+                ),
+                _NavItem(
+                  index: 4,
+                  currentIndex: currentIndex,
                   icon: Icons.person_rounded,
                   label: 'Profile',
                   isDark: isDark,
-                  onTap: () => onTap(3),
+                  onTap: () => onTap(4),
                 ),
               ],
             ),
@@ -136,6 +104,7 @@ class _NavItem extends StatelessWidget {
   final IconData icon;
   final String label;
   final bool isDark;
+  final bool isCenter;
   final VoidCallback onTap;
 
   const _NavItem({
@@ -144,6 +113,7 @@ class _NavItem extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.isDark,
+    this.isCenter = false,
     required this.onTap,
   });
 
@@ -163,7 +133,7 @@ class _NavItem extends StatelessWidget {
       splashColor: activeColor.withAlpha(20),
       highlightColor: Colors.transparent,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -181,7 +151,7 @@ class _NavItem extends StatelessWidget {
               child: Icon(
                 icon,
                 color: isSelected ? activeColor : inactiveColor,
-                size: 22,
+                size: isCenter ? 23 : 21,
               ),
             ),
             const SizedBox(height: 2),
