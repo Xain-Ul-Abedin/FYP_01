@@ -9,7 +9,9 @@ import '../../features/avatar/presentation/widgets/avatar_customizer_sheet.dart'
 import '../../features/avatar/presentation/widgets/student_avatar_widget.dart';
 import '../../features/home/presentation/providers/home_provider.dart';
 import '../../features/home/presentation/providers/home_state.dart';
+import '../../features/home/presentation/screens/notification_center_screen.dart';
 import '../../features/store/presentation/providers/store_provider.dart';
+import '../navigation/root_scaffold_key.dart';
 import '../theme/colors.dart';
 import '../theme/typography.dart';
 
@@ -87,7 +89,7 @@ class SyncraTopBar extends ConsumerWidget {
             onPressed: onMenuTap ??
                 () {
                   HapticFeedback.lightImpact();
-                  Scaffold.of(context).openDrawer();
+                  openRootDrawer();
                 },
             icon: Icon(
               Icons.menu_rounded,
@@ -247,6 +249,52 @@ class SyncraTopBar extends ConsumerWidget {
                     ),
                   ),
                 ],
+              ),
+            ),
+            const SizedBox(width: 6),
+
+            // Notification Center Bell Icon
+            GestureDetector(
+              onTap: () {
+                HapticFeedback.lightImpact();
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const NotificationCenterScreen(),
+                  ),
+                );
+              },
+              child: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? MatchaColors.cardSurface
+                      : MatchaColors.lightBgSurface,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isDark
+                        ? MatchaColors.darkBorder
+                        : MatchaColors.lightBorder,
+                    width: 1,
+                  ),
+                ),
+                child: Stack(
+                  alignment: Alignment.topRight,
+                  children: [
+                    Icon(
+                      Icons.notifications_outlined,
+                      size: 16,
+                      color: textPrimary,
+                    ),
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFEA580C),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

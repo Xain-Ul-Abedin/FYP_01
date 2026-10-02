@@ -5,9 +5,15 @@ import '../../domain/usecases/complete_onboarding_usecase.dart';
 import '../../domain/usecases/get_onboarding_steps_usecase.dart';
 import '../../data/repositories/onboarding_repository_impl.dart';
 
+import '../../../auth/presentation/providers/auth_provider.dart';
+
 // 1. DI Providers
 final onboardingRepositoryProvider = Provider<OnboardingRepository>((ref) {
-  return OnboardingRepositoryImpl();
+  try {
+    return OnboardingRepositoryImpl(prefs: ref.watch(sharedPreferencesProvider));
+  } catch (_) {
+    return OnboardingRepositoryImpl();
+  }
 });
 
 final getOnboardingStepsUseCaseProvider = Provider<GetOnboardingStepsUseCase>((ref) {

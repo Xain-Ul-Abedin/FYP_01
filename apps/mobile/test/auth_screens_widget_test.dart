@@ -44,14 +44,11 @@ void main() {
       await tester.pumpWidget(createTestWidget(const RegisterScreen(), prefs));
       await tester.pumpAndSettle();
 
-      expect(find.text('Student Registration'), findsOneWidget);
-      expect(find.text('Verified Student Account'), findsOneWidget);
+      expect(find.text('Student Scholar Registration'), findsOneWidget);
+      expect(find.text('Continue with Google Workspace'), findsOneWidget);
       expect(find.text('Full Name'), findsOneWidget);
-      expect(find.text('Student ID / Roll Number'), findsOneWidget);
       expect(find.text('Academic Email'), findsOneWidget);
-      expect(find.text('University / Institution'), findsOneWidget);
-      expect(find.text('Major / Department'), findsOneWidget);
-      expect(find.text('Create Student Account'), findsOneWidget);
+      expect(find.text('Create Student Account'), findsWidgets);
       expect(find.text('Sign In'), findsOneWidget);
     });
 

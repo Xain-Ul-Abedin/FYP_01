@@ -19,9 +19,10 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController(text: '24-st-038@ptut.edu.pk');
-  final _passwordController = TextEditingController(text: 'Syncra@2024');
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _rememberMe = true;
 
   @override
   void dispose() {
@@ -50,7 +51,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void _fillQuickDemo() {
     setState(() {
       _emailController.text = '24-st-038@ptut.edu.pk';
-      _passwordController.text = 'Syncra@2024';
+      _passwordController.text = 'Syncra@2026';
     });
   }
 
@@ -125,7 +126,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ],
                 ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
 
                 // Brand Logo & Header
                 Center(
@@ -147,6 +148,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       child: Image.asset(
                         logoAsset,
                         fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          color: brandGreen,
+                          child: const Icon(Icons.school_rounded, color: Colors.white, size: 36),
+                        ),
                       ),
                     ),
                   ),
@@ -180,7 +185,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 // Email Input
                 AuthTextField(
                   label: 'Student / Academic Email',
-                  hintText: 'e.g. 24-st-038@ptut.edu.pk',
+                  hintText: 'e.g. rollno@students.ptut.edu.pk',
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   isDark: isDark,
@@ -239,36 +244,61 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                 const SizedBox(height: 12),
 
-                // Forgot Password Link
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => ForgotPasswordScreen(
-                            initialEmail: _emailController.text.trim(),
+                // Remember Me & Forgot Password Row
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Checkbox(
+                          value: _rememberMe,
+                          activeColor: brandGreen,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                          onChanged: (val) {
+                            setState(() {
+                              _rememberMe = val ?? true;
+                            });
+                          },
+                        ),
+                        Text(
+                          'Remember Me',
+                          style: TextStyle(
+                            color: textSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
-                      );
-                    },
-                    style: TextButton.styleFrom(
-                      padding: EdgeInsets.zero,
-                      minimumSize: const Size(50, 30),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ],
                     ),
-                    child: Text(
-                      'Forgot password?',
-                      style: TextStyle(
-                        color: brandGreen,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
+                    TextButton(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ForgotPasswordScreen(
+                              initialEmail: _emailController.text.trim(),
+                            ),
+                          ),
+                        );
+                      },
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(50, 30),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(
+                        'Forgot password?',
+                        style: TextStyle(
+                          color: brandGreen,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
 
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
 
                 // Sign In Primary Action
                 SizedBox(
@@ -304,7 +334,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                 const SizedBox(height: 16),
 
-                // Quick Demo Auto-Fill
+                // Quick Demo Auto-Fill (Optional helper)
                 OutlinedButton(
                   onPressed: _fillQuickDemo,
                   style: OutlinedButton.styleFrom(
@@ -318,7 +348,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                   child: const Text(
-                    'Fill Demo Student Account (PTUT)',
+                    'Quick Fill Demo Student Credentials',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
@@ -326,7 +356,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
 
                 // Secondary "Continue as Guest"
                 TextButton(

@@ -1,13 +1,24 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'syncra-development-secret-key-2024-ptut';
-const JWT_EXPIRES_IN = '7d';
+export const JWT_SECRET = process.env.JWT_SECRET || 'syncra-development-secret-key-2026-ptut-admin';
+export const ADMIN_COOKIE_NAME = 'syncra_admin_token';
+export const JWT_EXPIRES_IN = '7d';
+
+// Single hardcoded Super Admin credentials for enterprise portal governance
+export const SUPER_ADMIN_CREDENTIALS = {
+  email: 'superadmin@syncra.edu',
+  password: 'SyncraAdmin#2026!',
+  name: 'Siesta Orchestrator',
+  role: 'superadmin',
+  department: 'System Architecture & Operations',
+};
 
 export interface TokenPayload {
   userId: string;
   email: string;
   role: string;
+  name?: string;
   studentProfileId?: string;
 }
 
@@ -20,8 +31,8 @@ export async function comparePassword(password: string, hash: string): Promise<b
   return bcrypt.compare(password, hash);
 }
 
-export function generateToken(payload: TokenPayload): string {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+export function generateToken(payload: TokenPayload, expiresIn: string = JWT_EXPIRES_IN): string {
+  return jwt.sign(payload, JWT_SECRET, { expiresIn: expiresIn as any });
 }
 
 export function verifyToken(token: string): TokenPayload | null {
@@ -33,7 +44,6 @@ export function verifyToken(token: string): TokenPayload | null {
 }
 
 export function generateOtpCode(): string {
-  // Generate a random 6-digit numeric OTP code
   const code = Math.floor(100000 + Math.random() * 900000).toString();
   return code;
 }

@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/widgets/syncra_top_bar.dart';
+import '../../../habits/presentation/screens/focus_timer_screen.dart';
+import '../../../habits/presentation/screens/streak_calendar_screen.dart';
+import 'docs_to_todo_screen.dart';
+import 'schedule_parser_screen.dart';
 import '../providers/home_provider.dart';
 import '../widgets/bento_academic_grid.dart';
 import '../widgets/daily_goal_card.dart';
@@ -60,16 +64,11 @@ class HomeScreen extends ConsumerWidget {
                     summary: summary,
                     isDark: isDark,
                     onStartSprint: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Focus Sprint started for ${summary.upcomingTaskTitle}!',
-                            style: GoogleFonts.lexend(),
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => FocusTimerScreen(
+                            habitTitle: summary.upcomingTaskTitle,
                           ),
-                          backgroundColor: isDark
-                              ? MatchaColors.darkMatchaPrimary
-                              : MatchaColors.matchaDeep,
-                          behavior: SnackBarBehavior.floating,
                         ),
                       );
                     },
@@ -79,10 +78,19 @@ class HomeScreen extends ConsumerWidget {
                       .slideY(begin: 0.05, end: 0, curve: Curves.easeOutQuad),
                   const SizedBox(height: 16),
 
-                  // 3. Daily Goal & 7-Day Capsule Strip Widget
-                  DailyGoalCard.fromSummary(
-                    summary: summary,
-                    isDark: isDark,
+                  // 3. Daily Goal & 7-Day Capsule Strip Widget (Tap to view streak radar)
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const StreakCalendarScreen(),
+                        ),
+                      );
+                    },
+                    child: DailyGoalCard.fromSummary(
+                      summary: summary,
+                      isDark: isDark,
+                    ),
                   )
                       .animate()
                       .fadeIn(duration: 450.ms, delay: 100.ms)
@@ -107,17 +115,31 @@ class HomeScreen extends ConsumerWidget {
                   QuickToolsRow(
                     isDark: isDark,
                     onToolTap: (toolId) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Opening $toolId...',
-                            style: GoogleFonts.lexend(),
+                      if (toolId == 'Focus Timer') {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const FocusTimerScreen(),
                           ),
-                          backgroundColor: MatchaColors.pillDark,
-                          behavior: SnackBarBehavior.floating,
-                          duration: const Duration(seconds: 1),
-                        ),
-                      );
+                        );
+                      } else if (toolId == 'Doc Vault' || toolId == 'Ask via Link') {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const DocsToTodoScreen(),
+                          ),
+                        );
+                      } else if (toolId == 'AI Summary') {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const ScheduleParserScreen(),
+                          ),
+                        );
+                      } else {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const FocusTimerScreen(),
+                          ),
+                        );
+                      }
                     },
                   )
                       .animate()

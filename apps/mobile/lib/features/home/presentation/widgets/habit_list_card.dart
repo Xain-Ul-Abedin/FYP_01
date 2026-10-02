@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/colors.dart';
 import '../../domain/entities/habit_item.dart';
@@ -72,7 +73,9 @@ class HabitListCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '$completedCount of $totalCount completed today',
+                        totalCount > 0
+                            ? '$completedCount of $totalCount completed today'
+                            : 'Zero active sprints scheduled',
                         style: GoogleFonts.lexend(
                           fontSize: 12,
                           color: isDark
@@ -92,7 +95,10 @@ class HabitListCard extends StatelessWidget {
                       : MatchaColors.matchaPrimary,
                   size: 24,
                 ),
-                onPressed: onAddNew,
+                onPressed: () {
+                  HapticFeedback.lightImpact();
+                  onAddNew();
+                },
                 tooltip: 'Add new sprint',
               ),
             ],
@@ -100,25 +106,62 @@ class HabitListCard extends StatelessWidget {
           const SizedBox(height: 16),
           if (habits.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
+              padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
               child: Center(
                 child: Column(
                   children: [
-                    Icon(
-                      Icons.checklist_rounded,
-                      size: 40,
-                      color: isDark
-                          ? MatchaColors.darkTextMuted
-                          : MatchaColors.lightTextMuted,
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF222B25) : MatchaColors.softMint,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.checklist_rounded,
+                        size: 26,
+                        color: isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaDeep,
+                      ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 12),
                     Text(
-                      'No focus sprints scheduled',
+                      'Start Your Daily Momentum',
                       style: GoogleFonts.lexend(
-                        fontSize: 14,
-                        color: isDark
-                            ? MatchaColors.darkTextMuted
-                            : MatchaColors.lightTextMuted,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: isDark ? MatchaColors.darkTextPrimary : MatchaColors.lightTextPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Add your first academic or wellness habit sprint to build consistency.',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.lexend(
+                        fontSize: 12,
+                        color: isDark ? MatchaColors.darkTextSecondary : MatchaColors.lightTextSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        HapticFeedback.lightImpact();
+                        onAddNew();
+                      },
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Add First Habit Sprint'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: isDark
+                            ? MatchaColors.darkMatchaPrimary
+                            : MatchaColors.matchaPrimary,
+                        foregroundColor: const Color(0xFF131715),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                       ),
                     ),
                   ],
@@ -141,7 +184,10 @@ class HabitListCard extends StatelessWidget {
                 return _HabitRowItem(
                   habit: habit,
                   isDark: isDark,
-                  onToggle: () => onToggle(habit.id),
+                  onToggle: () {
+                    HapticFeedback.selectionClick();
+                    onToggle(habit.id);
+                  },
                 );
               },
             ),

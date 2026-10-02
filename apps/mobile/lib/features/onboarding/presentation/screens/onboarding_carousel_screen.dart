@@ -132,77 +132,85 @@ class _OnboardingCarouselScreenState extends ConsumerState<OnboardingCarouselScr
                 },
                 itemBuilder: (context, index) {
                   final step = steps[index];
-                  return SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const SizedBox(height: 8),
+                  return Center(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          const SizedBox(height: 8),
 
-                        // Tag Badge
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: badgeBg,
-                            borderRadius: BorderRadius.circular(20),
+                          // Tag Badge
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: badgeBg,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              step.tag,
+                              style: TextStyle(
+                                color: badgeText,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.0,
+                              ),
+                            ),
                           ),
-                          child: Text(
-                            step.tag,
+                          const SizedBox(height: 20),
+
+                          // Flat Botanical Illustration Pod
+                          Container(
+                            width: 280,
+                            height: 230,
+                            decoration: BoxDecoration(
+                              color: podBg,
+                              borderRadius: BorderRadius.circular(32),
+                            ),
+                            padding: const EdgeInsets.all(10),
+                            child: Center(
+                              child: Image.asset(
+                                step.imagePath,
+                                fit: BoxFit.contain,
+                                errorBuilder: (context, error, stackTrace) => Icon(
+                                  Icons.school_outlined,
+                                  size: 64,
+                                  color: textPrimary.withAlpha(160),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+
+                          // Slide Title
+                          Text(
+                            step.title,
+                            textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: badgeText,
-                              fontSize: 11,
+                              color: textPrimary,
+                              fontSize: 25,
                               fontWeight: FontWeight.w800,
-                              letterSpacing: 1.0,
+                              letterSpacing: -0.6,
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 20),
+                          const SizedBox(height: 10),
 
-                        // Flat Botanical Illustration Pod
-                        Container(
-                          width: 280,
-                          height: 230,
-                          decoration: BoxDecoration(
-                            color: podBg,
-                            borderRadius: BorderRadius.circular(32),
-                          ),
-                          padding: const EdgeInsets.all(10),
-                          child: Center(
-                            child: Image.asset(
-                              step.imagePath,
-                              fit: BoxFit.contain,
+                          // Slide Subtitle
+                          Text(
+                            step.subtitle,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: textSecondary,
+                              fontSize: 14,
+                              height: 1.45,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 24),
-
-                        // Slide Title
-                        Text(
-                          step.title,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: textPrimary,
-                            fontSize: 25,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.6,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-
-                        // Slide Subtitle
-                        Text(
-                          step.subtitle,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: textSecondary,
-                            fontSize: 14,
-                            height: 1.45,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
+                          const SizedBox(height: 12),
+                        ],
+                      ),
                     ),
                   );
                 },

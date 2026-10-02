@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/theme/colors.dart';
 
 class QuickToolsRow extends StatelessWidget {
@@ -14,7 +15,6 @@ class QuickToolsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textPrimary = isDark ? MatchaColors.darkTextPrimary : MatchaColors.lightTextPrimary;
-    final textSecondary = isDark ? MatchaColors.darkTextSecondary : MatchaColors.lightTextSecondary;
 
     final tools = [
       _ToolData(
@@ -31,7 +31,6 @@ class QuickToolsRow extends StatelessWidget {
         title: 'Ask via Link',
         icon: Icons.link_rounded,
         color: const Color(0xFF5B8A3C),
-        isFeatured: true,
       ),
       _ToolData(
         title: 'AI Summary',
@@ -55,37 +54,44 @@ class QuickToolsRow extends StatelessWidget {
                 letterSpacing: -0.4,
               ),
             ),
-            Text(
-              'View All',
-              style: TextStyle(
-                color: isDark ? MatchaColors.darkMatchaAccent : MatchaColors.matchaDeep,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
+            GestureDetector(
+              onTap: () => onToolTap?.call('All Tools'),
+              child: Text(
+                'View All',
+                style: TextStyle(
+                  color: isDark ? MatchaColors.darkMatchaAccent : MatchaColors.matchaDeep,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
         ),
         const SizedBox(height: 14),
 
-        // Horizontal Grid of 4 Squircles
+        // Horizontal Grid of 4 Consistent Squircles
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: tools.map((tool) {
-            return _buildToolItem(tool, textPrimary, textSecondary);
+            return _buildToolItem(tool, textPrimary);
           }).toList(),
         ),
       ],
     );
   }
 
-  Widget _buildToolItem(_ToolData tool, Color textPrimary, Color textSecondary) {
+  Widget _buildToolItem(_ToolData tool, Color textPrimary) {
     final squircleBg = isDark ? MatchaColors.surfaceCharcoal : Colors.white;
-    final borderCol = tool.isFeatured
-        ? (isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaDeep)
-        : (isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder);
+    final borderCol = isDark
+        ? const Color(0xFF2E3B32)
+        : MatchaColors.lightBorder.withAlpha(220);
 
     return GestureDetector(
-      onTap: () => onToolTap?.call(tool.title),
+      onTap: () {
+        HapticFeedback.lightImpact();
+        onToolTap?.call(tool.title);
+      },
+      behavior: HitTestBehavior.opaque,
       child: SizedBox(
         width: 76,
         child: Column(
@@ -98,11 +104,11 @@ class QuickToolsRow extends StatelessWidget {
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(
                   color: borderCol,
-                  width: tool.isFeatured ? 2.0 : 1.0,
+                  width: 1.4,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withAlpha(isDark ? 30 : 10),
+                    color: Colors.black.withAlpha(isDark ? 35 : 10),
                     blurRadius: 8,
                     offset: const Offset(0, 3),
                   ),
@@ -115,11 +121,15 @@ class QuickToolsRow extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: tool.color.withAlpha(isDark ? 45 : 35),
                     borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: tool.color.withAlpha(isDark ? 80 : 60),
+                      width: 1.0,
+                    ),
                   ),
                   child: Icon(
                     tool.icon,
                     color: tool.color,
-                    size: 24,
+                    size: 22,
                   ),
                 ),
               ),
@@ -147,12 +157,10 @@ class _ToolData {
   final String title;
   final IconData icon;
   final Color color;
-  final bool isFeatured;
 
   _ToolData({
     required this.title,
     required this.icon,
     required this.color,
-    this.isFeatured = false,
   });
 }

@@ -13,6 +13,7 @@ import {
   Users2,
   ShieldAlert,
   GraduationCap,
+  LogOut,
 } from 'lucide-react';
 
 interface NavItem {
@@ -93,21 +94,34 @@ export default function AdminSidebar() {
 
         {/* User Identity & System Status Footer */}
         <div className="rounded-2xl border border-[#2E3B32] bg-[#222B25] p-3.5">
-          <div className="flex items-center gap-3">
-            <div className="relative">
-              <div className="h-9 w-9 rounded-xl bg-[#5B8A3C] flex items-center justify-center font-bold text-white text-xs">
-                SA
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="relative">
+                <div className="h-9 w-9 rounded-xl bg-[#5B8A3C] flex items-center justify-center font-bold text-white text-xs">
+                  SA
+                </div>
+                <div className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#222B25] bg-[#34C759]" />
               </div>
-              <div className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#222B25] bg-[#34C759]" />
+              <div className="overflow-hidden">
+                <p className="truncate text-xs font-bold text-[#F0F4E8]">Siesta Orchestrator</p>
+                <p className="truncate text-[10.5px] text-[#9BAE9A]">superadmin@syncra.edu</p>
+              </div>
             </div>
-            <div className="overflow-hidden">
-              <p className="truncate text-xs font-bold text-[#F0F4E8]">Siesta Orchestrator</p>
-              <p className="truncate text-[10.5px] text-[#9BAE9A]">superadmin@syncra.edu</p>
-            </div>
+
+            <button
+              onClick={async () => {
+                await fetch('/api/auth/admin-logout', { method: 'POST' });
+                window.location.href = '/login';
+              }}
+              className="rounded-lg border border-[#2E3B32] p-1.5 text-[#9BAE9A] transition-colors hover:border-[#FF453A] hover:text-[#FF453A]"
+              title="Terminate Admin Session"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+            </button>
           </div>
           <div className="mt-2.5 flex items-center justify-between border-t border-[#2E3B32] pt-2 text-[10px]">
             <span className="font-semibold text-[#8EB665]">[SYSTEM ONLINE]</span>
-            <span className="text-[#9BAE9A]">v1.0.0-PROD</span>
+            <span className="text-[#9BAE9A]">v1.2.0-PROD</span>
           </div>
         </div>
       </div>

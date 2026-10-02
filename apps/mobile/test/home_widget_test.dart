@@ -269,7 +269,7 @@ void main() {
       expect(find.byIcon(Icons.storefront_rounded), findsOneWidget);
 
       await tester.tap(find.text('Store'));
-      expect(selected, 2);
+      expect(selected, 3);
     });
 
     testWidgets('MainNavigationShell renders tabs and switches navigation cleanly', (tester) async {

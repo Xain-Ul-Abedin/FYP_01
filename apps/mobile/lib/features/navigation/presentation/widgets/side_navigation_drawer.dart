@@ -6,7 +6,10 @@ import '../../../../core/theme/typography.dart';
 import '../../../avatar/presentation/providers/avatar_provider.dart';
 import '../../../avatar/presentation/widgets/avatar_customizer_sheet.dart';
 import '../../../avatar/presentation/widgets/student_avatar_widget.dart';
-import '../../../habits/presentation/widgets/focus_timer_sheet.dart';
+import '../../../habits/presentation/screens/focus_timer_screen.dart';
+import '../../../habits/presentation/screens/streak_calendar_screen.dart';
+import '../../../home/presentation/screens/docs_to_todo_screen.dart';
+import '../../../home/presentation/screens/schedule_parser_screen.dart';
 import '../../../profile/presentation/providers/profile_provider.dart';
 import '../../../profile/presentation/providers/profile_state.dart';
 import '../../../squads/presentation/widgets/share_the_vibe_dialog.dart';
@@ -168,49 +171,59 @@ class SideNavigationDrawer extends ConsumerWidget {
                   _buildDrawerItem(
                     icon: Icons.track_changes_rounded,
                     title: 'Coursework Sprint Radar',
-                    subtitle: 'Finals Prep & Milestones Due',
+                    subtitle: 'Timetable & Class Schedules',
                     color: MatchaColors.energeticCoral,
                     onTap: () {
                       Navigator.of(context).pop();
-                      _showFeatureSheet(context, 'Coursework Sprint Radar',
-                          'Real-time sprint tracker synchronizing course deliverables and thesis milestones with your squad.');
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const ScheduleParserScreen(),
+                        ),
+                      );
                     },
                     isDark: isDark,
                   ),
                   _buildDrawerItem(
                     icon: Icons.auto_stories_rounded,
                     title: 'Document & Resource Vault',
-                    subtitle: 'Syllabus, Past Papers & Notes',
+                    subtitle: 'Docs to Actionable Tasks',
                     color: MatchaColors.electricCyan,
                     onTap: () {
                       Navigator.of(context).pop();
-                      _showFeatureSheet(context, 'Document & Resource Vault',
-                          'Encrypted local and cloud cache for academic PDFs, lecture slides, and student resources.');
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const DocsToTodoScreen(),
+                        ),
+                      );
                     },
                     isDark: isDark,
                   ),
                   _buildDrawerItem(
-                    icon: Icons.psychology_rounded,
-                    title: 'AI Study Assistant',
-                    subtitle: 'Summarize Papers & Research',
-                    color: MatchaColors.royalIris,
+                    icon: Icons.local_fire_department_rounded,
+                    title: 'Streak & Heatmap Radar',
+                    subtitle: 'Velocity, Shields & Calendar',
+                    color: MatchaColors.radiantAmber,
                     onTap: () {
                       Navigator.of(context).pop();
-                      _showFeatureSheet(context, 'AI Study Assistant',
-                          'Autonomous academic summarizer and concept breakdown engine trained on engineering coursework.');
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const StreakCalendarScreen(),
+                        ),
+                      );
                     },
                     isDark: isDark,
                   ),
                   _buildDrawerItem(
                     icon: Icons.timer_outlined,
                     title: 'Deep Work Focus Timer',
-                    subtitle: 'Pomodoro & Deep Study Modes',
+                    subtitle: 'Pomodoro & Ambient Lofi Modes',
                     color: MatchaColors.appleMint,
                     onTap: () {
                       Navigator.of(context).pop();
-                      FocusTimerSheet.show(
-                        context,
-                        onSessionCompleted: (duration, mode) {},
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const FocusTimerScreen(),
+                        ),
                       );
                     },
                     isDark: isDark,
@@ -236,7 +249,7 @@ class SideNavigationDrawer extends ConsumerWidget {
                     color: MatchaColors.radiantAmber,
                     onTap: () {
                       Navigator.of(context).pop();
-                      onNavigateTab?.call(2); // Tab 2: Store
+                      onNavigateTab?.call(3); // Tab 3: Store
                     },
                     isDark: isDark,
                   ),
@@ -344,60 +357,6 @@ class SideNavigationDrawer extends ConsumerWidget {
             const Icon(Icons.chevron_right_rounded, size: 18),
         onTap: onTap,
       ),
-    );
-  }
-
-  void _showFeatureSheet(
-      BuildContext context, String title, String description) {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (context) {
-        final isDark = Theme.of(context).brightness == Brightness.dark;
-        return Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                title,
-                style: AppTypography.bubbleHeading(
-                  fontSize: 22,
-                  color: isDark
-                      ? MatchaColors.darkTextPrimary
-                      : MatchaColors.lightTextPrimary,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                description,
-                style: AppTypography.lexendText(
-                  fontSize: 13.5,
-                  color: isDark
-                      ? MatchaColors.darkTextSecondary
-                      : MatchaColors.lightTextSecondary,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 24),
-              ElevatedButton(
-                onPressed: () => Navigator.of(context).pop(),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: MatchaColors.royalIris,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                ),
-                child: const Text('Got it'),
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 }

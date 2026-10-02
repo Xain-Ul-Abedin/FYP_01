@@ -159,6 +159,21 @@ class StoreController extends StateNotifier<StoreState> {
     return true;
   }
 
+  void creditSparks(int amount) {
+    if (amount <= 0) return;
+    state = state.copyWith(
+      sparksBalance: state.sparksBalance + amount,
+      successMessage: '+$amount Sparks credited to your vault!',
+    );
+  }
+
+  void unlockVip() {
+    state = state.copyWith(
+      isVipUnlocked: true,
+      successMessage: 'Syncra Pro VIP status activated permanently!',
+    );
+  }
+
   void equipTheme(String itemId) {
     final updatedItems = state.items.map((i) {
       if (i.category == 'Themes') {

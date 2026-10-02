@@ -9,6 +9,7 @@ class MatchaColors {
   static const Color matchaDeep = Color(0xFF5B8A3C);
   static const Color matchaLime = Color(0xFFA8CF80);
   static const Color softMint = Color(0xFFE8F2D8);
+  static const Color matchaSubtle = Color(0xFFE8F2D8);
   static const Color sageGreen = Color(0xFF8EB665);
   static const Color forestEmerald = Color(0xFF2D5A34);
 
