@@ -16,6 +16,52 @@ class StoreItemCard extends StatelessWidget {
     this.onEquip,
   });
 
+  String? _getImageAsset(String iconType) {
+    switch (iconType) {
+      case 'shield':
+        return 'assets/elements/shield_booster.png';
+      case 'bolt':
+        return 'assets/elements/elixir_potion.png';
+      case 'military_tech':
+        return 'assets/elements/honor_crest.png';
+      case 'code':
+        return 'assets/elements/code_crest.png';
+      case 'local_cafe':
+        return 'assets/elements/cafe_voucher.png';
+      case 'palette':
+        return 'assets/elements/theme_sage.png';
+      case 'brush':
+        return 'assets/elements/theme_sakura.png';
+      default:
+        return null;
+    }
+  }
+
+  Widget _buildItemVisual(String iconType, bool isDark) {
+    final assetPath = _getImageAsset(iconType);
+    if (assetPath != null) {
+      return Image.asset(
+        assetPath,
+        width: 48,
+        height: 48,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => Icon(
+          _getIconData(iconType),
+          color: isDark
+              ? MatchaColors.darkMatchaPrimary
+              : MatchaColors.matchaDeep,
+          size: 24,
+        ),
+      );
+    }
+
+    return Icon(
+      _getIconData(iconType),
+      color: isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaDeep,
+      size: 24,
+    );
+  }
+
   IconData _getIconData(String iconType) {
     switch (iconType) {
       case 'shield':
@@ -65,28 +111,25 @@ class StoreItemCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Icon Squircle
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? MatchaColors.darkMatchaPrimary.withAlpha(30)
-                      : MatchaColors.softMint,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
+              // Graphic Image / Icon Squircle
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
                     color: isDark
-                        ? MatchaColors.darkMatchaPrimary.withAlpha(50)
-                        : MatchaColors.matchaPrimary.withAlpha(40),
-                    width: 1,
+                        ? MatchaColors.darkMatchaPrimary.withAlpha(30)
+                        : MatchaColors.softMint,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: isDark
+                          ? MatchaColors.darkMatchaPrimary.withAlpha(50)
+                          : MatchaColors.matchaPrimary.withAlpha(40),
+                      width: 1,
+                    ),
                   ),
-                ),
-                child: Icon(
-                  _getIconData(item.iconType),
-                  color: isDark
-                      ? MatchaColors.darkMatchaPrimary
-                      : MatchaColors.matchaDeep,
-                  size: 24,
+                  child: _buildItemVisual(item.iconType, isDark),
                 ),
               ),
               const SizedBox(width: 12),
