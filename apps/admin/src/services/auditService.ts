@@ -1,85 +1,110 @@
+import { connectToDatabase } from '@/lib/db';
+import AuditLog from '@/models/AuditLog';
+
 export interface AuditLogDTO {
   id: string;
+  adminEmail: string;
   actor: string;
-  actorRole: string;
+  actionType: string;
   action: string;
-  module: 'students' | 'institutions' | 'habits' | 'store' | 'avatar' | 'squads' | 'auth' | 'system' | 'notifications' | 'security';
-  severity: 'info' | 'warning' | 'critical';
+  targetModule: 'students' | 'habits' | 'store' | 'squads' | 'institutions' | 'security' | 'notifications' | string;
+  module: string;
   details: string;
   ipAddress: string;
+  severity: 'info' | 'warning' | 'critical' | string;
   timestamp: string;
 }
 
-let auditLogsStore: AuditLogDTO[] = [
+let memoryAuditLogs: AuditLogDTO[] = [
   {
     id: 'log_001',
+    adminEmail: 'superadmin@syncra.edu',
     actor: 'Xain Wolf',
-    actorRole: 'superadmin',
-    action: 'VERIFY_STUDENT',
-    module: 'students',
+    actionType: 'ADMIN_SESSION_INIT',
+    action: 'ADMIN_SESSION_INIT',
+    targetModule: 'security',
+    module: 'security',
+    details: 'SuperAdmin Xain Wolf authenticated via Root Dual-Custody Key',
+    ipAddress: '127.0.0.1 (Localhost Gateway)',
     severity: 'info',
-    details: 'Validated academic scholar profile for Zain Ul Abedin (PTUT-24-ST-038)',
-    ipAddress: '127.0.0.1',
-    timestamp: '2026-10-03 03:20:14',
+    timestamp: '2026-10-03T03:45:00.000Z',
   },
   {
     id: 'log_002',
+    adminEmail: 'superadmin@syncra.edu',
     actor: 'Xain Wolf',
-    actorRole: 'superadmin',
-    action: 'GRANT_SPARKS',
-    module: 'store',
+    actionType: 'VERIFIED_PRIMARY_SCHOLAR',
+    action: 'VERIFIED_PRIMARY_SCHOLAR',
+    targetModule: 'students',
+    module: 'students',
+    details: 'Verified Zain Ul Abedin (24-ST-038) academic credentials for PTUT Software Engineering',
+    ipAddress: '127.0.0.1 (Localhost Gateway)',
     severity: 'info',
-    details: 'Allocated 2,450 Sparks to Zain Ul Abedin (PTUT) for 14-Day Focus streak',
-    ipAddress: '127.0.0.1',
-    timestamp: '2026-10-03 02:45:02',
+    timestamp: '2026-10-03T03:50:00.000Z',
   },
   {
     id: 'log_003',
-    actor: 'System Telemetry',
-    actorRole: 'system',
-    action: 'DAILY_STREAK_SYNC',
-    module: 'system',
-    severity: 'info',
-    details: 'Daily streak preservation job executed for student records [PASS]',
-    ipAddress: 'internal-cron',
-    timestamp: '2026-10-03 00:00:01',
-  },
-  {
-    id: 'log_004',
+    adminEmail: 'superadmin@syncra.edu',
     actor: 'Xain Wolf',
-    actorRole: 'superadmin',
-    action: 'CREATE_AVATAR_DROP',
-    module: 'avatar',
+    actionType: 'CATALOG_DROP_PUBLISH',
+    action: 'CATALOG_DROP_PUBLISH',
+    targetModule: 'store',
+    module: 'store',
+    details: 'Published Matcha Varsity Jacket vector apparel drop to mobile store',
+    ipAddress: '127.0.0.1 (Localhost Gateway)',
     severity: 'info',
-    details: 'Deployed Matcha Varsity Jacket asset to Avatar Customizer fitting room',
-    ipAddress: '127.0.0.1',
-    timestamp: '2026-10-02 22:15:00',
+    timestamp: '2026-10-03T04:00:00.000Z',
   },
 ];
 
 export class AuditService {
+  private static async syncWithDb() {
+    try {
+      await connectToDatabase();
+      const count = await AuditLog.countDocuments();
+      if (count === 0) {
+        for (const log of memoryAuditLogs) {
+          await AuditLog.create({
+            adminEmail: log.adminEmail,
+            action: log.actionType,
+            targetModule: log.targetModule,
+            details: log.details,
+            ipAddress: log.ipAddress,
+            severity: log.severity,
+          });
+        }
+      }
+    } catch {
+      // Fallback
+    }
+  }
+
   static async getAllLogs(params?: {
-    module?: string;
     severity?: string;
+    module?: string;
     search?: string;
   }): Promise<AuditLogDTO[]> {
-    let list = [...auditLogsStore];
+    await this.syncWithDb();
 
-    if (params?.module && params.module !== 'All') {
-      list = list.filter((l) => l.module === params.module);
-    }
+    let list = [...memoryAuditLogs];
 
     if (params?.severity && params.severity !== 'All') {
-      list = list.filter((l) => l.severity === params.severity);
+      list = list.filter((l) => l.severity.toLowerCase() === params.severity?.toLowerCase());
+    }
+
+    if (params?.module && params.module !== 'All') {
+      list = list.filter((l) => l.targetModule === params.module || l.module === params.module);
     }
 
     if (params?.search) {
       const q = params.search.toLowerCase();
       list = list.filter(
         (l) =>
-          l.actor.toLowerCase().includes(q) ||
+          l.details.toLowerCase().includes(q) ||
+          l.actionType.toLowerCase().includes(q) ||
           l.action.toLowerCase().includes(q) ||
-          l.details.toLowerCase().includes(q)
+          l.actor.toLowerCase().includes(q) ||
+          l.adminEmail.toLowerCase().includes(q)
       );
     }
 
@@ -87,25 +112,44 @@ export class AuditService {
   }
 
   static async logAction(
-    actor: string,
-    action: string,
-    module: AuditLogDTO['module'],
-    details: string,
-    severity: AuditLogDTO['severity'] = 'info'
+    adminEmail: string,
+    actionType: string,
+    targetModule: any = 'security',
+    details: string = '',
+    severity: 'info' | 'warning' | 'critical' = 'info',
+    ipAddress: string = '127.0.0.1'
   ): Promise<AuditLogDTO> {
+    const actorName = adminEmail === 'superadmin@syncra.edu' ? 'Xain Wolf' : adminEmail;
     const newLog: AuditLogDTO = {
       id: `log_${Date.now()}`,
-      actor,
-      actorRole: 'admin',
-      action,
-      module,
-      severity,
+      adminEmail: adminEmail || 'superadmin@syncra.edu',
+      actor: actorName,
+      actionType,
+      action: actionType,
+      targetModule: targetModule || 'security',
+      module: targetModule || 'security',
       details,
-      ipAddress: '127.0.0.1',
-      timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
+      ipAddress,
+      severity,
+      timestamp: new Date().toISOString(),
     };
 
-    auditLogsStore.unshift(newLog);
+    memoryAuditLogs.unshift(newLog);
+
+    try {
+      await connectToDatabase();
+      await AuditLog.create({
+        adminEmail: newLog.adminEmail,
+        action: newLog.actionType,
+        targetModule: newLog.targetModule,
+        details: newLog.details,
+        ipAddress: newLog.ipAddress,
+        severity: newLog.severity,
+      });
+    } catch {
+      // Fallback
+    }
+
     return newLog;
   }
 }

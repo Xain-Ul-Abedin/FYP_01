@@ -24,10 +24,10 @@ export async function POST(req: NextRequest) {
     const created = await SquadService.createSquad(body);
 
     await AuditService.logAction(
-      'Admin User',
+      'Xain Wolf',
       'CREATE_SQUAD',
       'squads',
-      `Registered study squad: ${created.name} (${created.university})`
+      `Registered study squad: ${created.name} (${created.institutionCode})`
     );
 
     return NextResponse.json({ success: true, data: created }, { status: 201 });

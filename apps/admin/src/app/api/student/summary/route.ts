@@ -2,43 +2,56 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/db';
 import { Habit } from '@/models/Habit';
 import { StudentProfile } from '@/models/StudentProfile';
+import { StudentService } from '@/services/studentService';
 import { verifyToken } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
-    await connectToDatabase();
+    const primaryStudent = await StudentService.getPrimaryStudent();
+
+    let studentName = primaryStudent.name;
+    let rollNo = primaryStudent.rollNo;
+    let university = primaryStudent.university;
+    let sparksBalance = primaryStudent.sparksBalance;
+    let currentStreak = primaryStudent.currentStreak;
+    let streakShields = primaryStudent.streakShields;
 
     const authHeader = req.headers.get('authorization');
-    let studentName = 'Zain Ul Abedin';
-    let rollNo = 'PTUT-F21-BSE-042';
-    let university = 'Punjab Tianjin University of Technology';
-    let sparksBalance = 350;
-    let currentStreak = 7;
-    let streakShields = 2;
-
     if (authHeader && authHeader.startsWith('Bearer ')) {
       const token = authHeader.split(' ')[1];
       const payload = verifyToken(token);
       if (payload && payload.studentProfileId) {
-        const profile = await StudentProfile.findById(payload.studentProfileId);
-        if (profile) {
-          studentName = profile.name;
-          rollNo = profile.rollNo;
-          university = profile.university;
-          sparksBalance = profile.sparksBalance || 350;
-          currentStreak = profile.currentStreak || 7;
+        try {
+          await connectToDatabase();
+          const profile = await StudentProfile.findById(payload.studentProfileId);
+          if (profile) {
+            studentName = profile.name;
+            rollNo = profile.rollNo;
+            university = profile.university;
+            sparksBalance = profile.sparksBalance ?? sparksBalance;
+            currentStreak = profile.currentStreak ?? currentStreak;
+          }
+        } catch {
+          // Fallback to primary student
         }
       }
     }
 
-    let habits = await Habit.find().sort({ createdAt: -1 }).limit(10).lean();
+    let habits: any[] = [];
+    try {
+      await connectToDatabase();
+      habits = await Habit.find().sort({ createdAt: -1 }).limit(10).lean();
+    } catch {
+      // Fallback
+    }
 
     if (!habits || habits.length === 0) {
-      // Seed default sprint habits if none exist
-      const defaultHabits = [
+      // Default sprint habits
+      habits = [
         {
+          _id: 'hb_1',
           title: 'Algorithms: Dynamic Programming Set',
           category: 'Study',
           targetDurationMinutes: 45,
@@ -46,6 +59,7 @@ export async function GET(req: NextRequest) {
           streakCount: 5,
         },
         {
+          _id: 'hb_2',
           title: 'Software Architecture Blueprint Review',
           category: 'Revision',
           targetDurationMinutes: 30,
@@ -53,6 +67,7 @@ export async function GET(req: NextRequest) {
           streakCount: 3,
         },
         {
+          _id: 'hb_3',
           title: 'Database Normalization Sprint',
           category: 'Assignment',
           targetDurationMinutes: 25,
@@ -60,6 +75,7 @@ export async function GET(req: NextRequest) {
           streakCount: 7,
         },
         {
+          _id: 'hb_4',
           title: 'Deep Focus Coding Sprint',
           category: 'Coding',
           targetDurationMinutes: 60,
@@ -67,18 +83,16 @@ export async function GET(req: NextRequest) {
           streakCount: 4,
         },
       ];
-      await Habit.insertMany(defaultHabits);
-      habits = await Habit.find().sort({ createdAt: -1 }).limit(10).lean();
     }
 
     const formattedHabits = habits.map((h: any) => ({
-      id: h._id.toString(),
+      id: h._id ? h._id.toString() : h.id,
       title: h.title,
       category: h.category,
       targetDurationMinutes: h.targetDurationMinutes || 25,
       isCompleted: Boolean(h.isCompleted),
       streakCount: h.streakCount || 0,
-      lastCompletedDate: h.lastCompletedDate ? h.lastCompletedDate.toISOString() : null,
+      lastCompletedDate: h.lastCompletedDate ? new Date(h.lastCompletedDate).toISOString() : null,
     }));
 
     const completedCount = formattedHabits.filter((h) => h.isCompleted).length;
@@ -109,7 +123,7 @@ export async function GET(req: NextRequest) {
       {
         id: 'mod-velocity',
         title: 'Daily Velocity',
-        subtitle: '7 Day Streak Active',
+        subtitle: `${currentStreak} Day Streak Active`,
         countText: '84% Momentum',
         category: 'Habits',
         badgeText: 'Top 5% Cohort',

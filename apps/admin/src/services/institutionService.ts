@@ -1,3 +1,6 @@
+import { connectToDatabase } from '@/lib/db';
+import Institution from '@/models/Institution';
+
 export interface InstitutionDTO {
   id: string;
   code: string;
@@ -12,14 +15,19 @@ export interface InstitutionDTO {
   createdAt: string;
 }
 
-let institutionsStore: InstitutionDTO[] = [
+let memoryInstitutions: InstitutionDTO[] = [
   {
     id: 'inst_001',
     code: 'PTUT',
     name: 'Punjab Tianjin University of Technology',
     campusCity: 'Lahore',
     domain: 'students.ptut.edu.pk',
-    departments: ['Software Engineering Technology', 'Computer Science', 'Automotive Engineering Technology', 'Mechanical Engineering Technology'],
+    departments: [
+      'Software Engineering Technology',
+      'Computer Science',
+      'Automotive Engineering Technology',
+      'Mechanical Engineering Technology',
+    ],
     enrolledStudentsCount: 1,
     maxCapacity: 3000,
     status: 'active',
@@ -29,12 +37,36 @@ let institutionsStore: InstitutionDTO[] = [
 ];
 
 export class InstitutionService {
+  private static async syncWithDb() {
+    try {
+      await connectToDatabase();
+      const count = await Institution.countDocuments();
+      if (count === 0) {
+        for (const inst of memoryInstitutions) {
+          await Institution.create({
+            code: inst.code,
+            name: inst.name,
+            domain: inst.domain,
+            city: inst.campusCity,
+            allowedDepartments: inst.departments,
+            studentCapacity: inst.maxCapacity,
+            isActive: inst.status === 'active',
+          });
+        }
+      }
+    } catch {
+      // Fallback
+    }
+  }
+
   static async getAllInstitutions(): Promise<InstitutionDTO[]> {
-    return [...institutionsStore];
+    await this.syncWithDb();
+    return [...memoryInstitutions];
   }
 
   static async getInstitutionByCode(code: string): Promise<InstitutionDTO | null> {
-    return institutionsStore.find((i) => i.code.toUpperCase() === code.toUpperCase()) || null;
+    await this.syncWithDb();
+    return memoryInstitutions.find((i) => i.code.toUpperCase() === code.toUpperCase()) || null;
   }
 
   static async createInstitution(data: Partial<InstitutionDTO>): Promise<InstitutionDTO> {
@@ -52,7 +84,23 @@ export class InstitutionService {
       createdAt: new Date().toISOString().split('T')[0],
     };
 
-    institutionsStore.push(newInst);
+    memoryInstitutions.push(newInst);
+
+    try {
+      await connectToDatabase();
+      await Institution.create({
+        code: newInst.code,
+        name: newInst.name,
+        domain: newInst.domain,
+        city: newInst.campusCity,
+        allowedDepartments: newInst.departments,
+        studentCapacity: newInst.maxCapacity,
+        isActive: newInst.status === 'active',
+      });
+    } catch {
+      // Fallback
+    }
+
     return newInst;
   }
 
@@ -60,20 +108,46 @@ export class InstitutionService {
     id: string,
     updates: Partial<InstitutionDTO>
   ): Promise<InstitutionDTO | null> {
-    const idx = institutionsStore.findIndex((i) => i.id === id);
+    const idx = memoryInstitutions.findIndex((i) => i.id === id);
     if (idx === -1) return null;
 
-    institutionsStore[idx] = {
-      ...institutionsStore[idx],
+    memoryInstitutions[idx] = {
+      ...memoryInstitutions[idx],
       ...updates,
     };
 
-    return institutionsStore[idx];
+    try {
+      await connectToDatabase();
+      await Institution.findOneAndUpdate(
+        { code: memoryInstitutions[idx].code },
+        {
+          name: memoryInstitutions[idx].name,
+          city: memoryInstitutions[idx].campusCity,
+          allowedDepartments: memoryInstitutions[idx].departments,
+          studentCapacity: memoryInstitutions[idx].maxCapacity,
+        }
+      );
+    } catch {
+      // Fallback
+    }
+
+    return memoryInstitutions[idx];
   }
 
   static async deleteInstitution(id: string): Promise<boolean> {
-    const initialLen = institutionsStore.length;
-    institutionsStore = institutionsStore.filter((i) => i.id !== id);
-    return institutionsStore.length < initialLen;
+    const initialLen = memoryInstitutions.length;
+    const target = memoryInstitutions.find((i) => i.id === id);
+    memoryInstitutions = memoryInstitutions.filter((i) => i.id !== id);
+
+    if (target) {
+      try {
+        await connectToDatabase();
+        await Institution.findOneAndDelete({ code: target.code });
+      } catch {
+        // Fallback
+      }
+    }
+
+    return memoryInstitutions.length < initialLen;
   }
 }

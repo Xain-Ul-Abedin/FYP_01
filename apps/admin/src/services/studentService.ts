@@ -1,3 +1,7 @@
+import { connectToDatabase } from '@/lib/db';
+import StudentProfile from '@/models/StudentProfile';
+import User from '@/models/User';
+
 export interface StudentDTO {
   id: string;
   name: string;
@@ -20,8 +24,8 @@ export interface StudentDTO {
   completedTasksCount: number;
 }
 
-// Single primary student account by default: Zain Ul Abedin (PTUT)
-let studentsStore: StudentDTO[] = [
+// Single primary authentic student account by default: Zain Ul Abedin (PTUT)
+let memoryStudentsStore: StudentDTO[] = [
   {
     id: 'std_001',
     name: 'Zain Ul Abedin',
@@ -46,13 +50,46 @@ let studentsStore: StudentDTO[] = [
 ];
 
 export class StudentService {
+  private static async syncWithDb() {
+    try {
+      await connectToDatabase();
+      const count = await StudentProfile.countDocuments();
+      if (count === 0) {
+        const seed = memoryStudentsStore[0];
+        const profile = await StudentProfile.create({
+          name: seed.name,
+          rollNo: seed.rollNo,
+          university: seed.university,
+          major: seed.major,
+          academicYear: seed.academicYear,
+          sparksBalance: seed.sparksBalance,
+          currentStreak: seed.currentStreak,
+          longestStreak: seed.longestStreak,
+          avatarUrl: seed.avatarStyle,
+        });
+
+        await User.create({
+          email: seed.email,
+          passwordHash: '$2b$10$EpRnTzVlqHNP0.fUbXUwSOyuiXe/QLSUG6x8ecJm2fO41uM3p7qCq', // hashed default
+          role: 'student',
+          isVerified: true,
+          studentProfile: profile._id,
+        });
+      }
+    } catch {
+      // Graceful fallback to memory store if DB is offline
+    }
+  }
+
   static async getAllStudents(params?: {
     search?: string;
     university?: string;
     major?: string;
     status?: string;
   }): Promise<StudentDTO[]> {
-    let list = [...studentsStore];
+    await this.syncWithDb();
+
+    let list = [...memoryStudentsStore];
 
     if (params?.search) {
       const q = params.search.toLowerCase();
@@ -80,7 +117,13 @@ export class StudentService {
   }
 
   static async getStudentById(id: string): Promise<StudentDTO | null> {
-    return studentsStore.find((s) => s.id === id) || null;
+    await this.syncWithDb();
+    return memoryStudentsStore.find((s) => s.id === id) || null;
+  }
+
+  static async getPrimaryStudent(): Promise<StudentDTO> {
+    await this.syncWithDb();
+    return memoryStudentsStore[0];
   }
 
   static async createStudent(data: Partial<StudentDTO>): Promise<StudentDTO> {
@@ -106,7 +149,25 @@ export class StudentService {
       completedTasksCount: data.completedTasksCount ?? 0,
     };
 
-    studentsStore.unshift(newStudent);
+    memoryStudentsStore.unshift(newStudent);
+
+    try {
+      await connectToDatabase();
+      await StudentProfile.create({
+        name: newStudent.name,
+        rollNo: newStudent.rollNo,
+        university: newStudent.university,
+        major: newStudent.major,
+        academicYear: newStudent.academicYear,
+        sparksBalance: newStudent.sparksBalance,
+        currentStreak: newStudent.currentStreak,
+        longestStreak: newStudent.longestStreak,
+        avatarUrl: newStudent.avatarStyle,
+      });
+    } catch {
+      // Fallback
+    }
+
     return newStudent;
   }
 
@@ -114,15 +175,32 @@ export class StudentService {
     id: string,
     updates: Partial<StudentDTO>
   ): Promise<StudentDTO | null> {
-    const index = studentsStore.findIndex((s) => s.id === id);
+    const index = memoryStudentsStore.findIndex((s) => s.id === id);
     if (index === -1) return null;
 
-    studentsStore[index] = {
-      ...studentsStore[index],
+    memoryStudentsStore[index] = {
+      ...memoryStudentsStore[index],
       ...updates,
     };
 
-    return studentsStore[index];
+    try {
+      await connectToDatabase();
+      const s = memoryStudentsStore[index];
+      await StudentProfile.findOneAndUpdate(
+        { rollNo: s.rollNo },
+        {
+          name: s.name,
+          sparksBalance: s.sparksBalance,
+          currentStreak: s.currentStreak,
+          longestStreak: s.longestStreak,
+          avatarUrl: s.avatarStyle,
+        }
+      );
+    } catch {
+      // Fallback
+    }
+
+    return memoryStudentsStore[index];
   }
 
   static async adjustSparks(
@@ -170,8 +248,19 @@ export class StudentService {
   }
 
   static async deleteStudent(id: string): Promise<boolean> {
-    const initialLen = studentsStore.length;
-    studentsStore = studentsStore.filter((s) => s.id !== id);
-    return studentsStore.length < initialLen;
+    const initialLen = memoryStudentsStore.length;
+    const target = memoryStudentsStore.find((s) => s.id === id);
+    memoryStudentsStore = memoryStudentsStore.filter((s) => s.id !== id);
+
+    if (target) {
+      try {
+        await connectToDatabase();
+        await StudentProfile.findOneAndDelete({ rollNo: target.rollNo });
+      } catch {
+        // Fallback
+      }
+    }
+
+    return memoryStudentsStore.length < initialLen;
   }
 }

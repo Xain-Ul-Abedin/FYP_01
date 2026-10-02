@@ -1,3 +1,7 @@
+import { connectToDatabase } from '@/lib/db';
+import AvatarItem from '@/models/AvatarItem';
+import { StudentService } from './studentService';
+
 export interface AvatarAssetDTO {
   id: string;
   title: string;
@@ -12,7 +16,7 @@ export interface AvatarAssetDTO {
   createdAt: string;
 }
 
-let avatarAssetsStore: AvatarAssetDTO[] = [
+let memoryAvatarAssets: AvatarAssetDTO[] = [
   // Hair Styles - Male
   { id: 'male_slick_flick', title: 'Slick Back Flick', category: 'hair', assetKey: 'male_slick_flick', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'male', rarity: 'common', equipCount: 1, createdAt: '2026-09-01' },
   { id: 'male_side_part', title: 'Executive Side Part', category: 'hair', assetKey: 'male_side_part', sparksCost: 0, isDefaultUnlocked: true, isPaywallExclusive: false, forGender: 'male', rarity: 'common', equipCount: 0, createdAt: '2026-09-01' },
@@ -44,13 +48,38 @@ let avatarAssetsStore: AvatarAssetDTO[] = [
 ];
 
 export class AvatarService {
+  private static async syncWithDb() {
+    try {
+      await connectToDatabase();
+      const count = await AvatarItem.countDocuments();
+      if (count === 0) {
+        for (const item of memoryAvatarAssets) {
+          await AvatarItem.create({
+            itemId: item.id,
+            category: item.category,
+            name: item.title,
+            gender: item.forGender,
+            sparksPrice: item.sparksCost,
+            rarityTier: item.rarity,
+            isDefaultUnlocked: item.isDefaultUnlocked,
+            isExclusivePaywall: item.isPaywallExclusive,
+          });
+        }
+      }
+    } catch {
+      // Fallback
+    }
+  }
+
   static async getAllAssets(params?: {
     category?: string;
     rarity?: string;
     gender?: string;
     search?: string;
   }): Promise<AvatarAssetDTO[]> {
-    let list = [...avatarAssetsStore];
+    await this.syncWithDb();
+
+    let list = [...memoryAvatarAssets];
 
     if (params?.category && params.category !== 'All') {
       list = list.filter((a) => a.category === params.category);
@@ -75,7 +104,19 @@ export class AvatarService {
   }
 
   static async getAssetById(id: string): Promise<AvatarAssetDTO | null> {
-    return avatarAssetsStore.find((a) => a.id === id) || null;
+    await this.syncWithDb();
+    return memoryAvatarAssets.find((a) => a.id === id) || null;
+  }
+
+  static async syncAvatarToStudent(studentId: string, avatarConfig: any): Promise<boolean> {
+    const student = await StudentService.getStudentById(studentId);
+    if (!student) return false;
+
+    const styleKey = avatarConfig.hairStyle || student.avatarStyle;
+    await StudentService.updateStudent(studentId, {
+      avatarStyle: styleKey,
+    });
+    return true;
   }
 
   static async createAsset(data: Partial<AvatarAssetDTO>): Promise<AvatarAssetDTO> {
@@ -93,7 +134,24 @@ export class AvatarService {
       createdAt: new Date().toISOString().split('T')[0],
     };
 
-    avatarAssetsStore.unshift(newAsset);
+    memoryAvatarAssets.unshift(newAsset);
+
+    try {
+      await connectToDatabase();
+      await AvatarItem.create({
+        itemId: newAsset.id,
+        category: newAsset.category,
+        name: newAsset.title,
+        gender: newAsset.forGender,
+        sparksPrice: newAsset.sparksCost,
+        rarityTier: newAsset.rarity,
+        isDefaultUnlocked: newAsset.isDefaultUnlocked,
+        isExclusivePaywall: newAsset.isPaywallExclusive,
+      });
+    } catch {
+      // Fallback
+    }
+
     return newAsset;
   }
 
@@ -101,20 +159,46 @@ export class AvatarService {
     id: string,
     updates: Partial<AvatarAssetDTO>
   ): Promise<AvatarAssetDTO | null> {
-    const idx = avatarAssetsStore.findIndex((a) => a.id === id);
+    const idx = memoryAvatarAssets.findIndex((a) => a.id === id);
     if (idx === -1) return null;
 
-    avatarAssetsStore[idx] = {
-      ...avatarAssetsStore[idx],
+    memoryAvatarAssets[idx] = {
+      ...memoryAvatarAssets[idx],
       ...updates,
     };
 
-    return avatarAssetsStore[idx];
+    try {
+      await connectToDatabase();
+      await AvatarItem.findOneAndUpdate(
+        { itemId: memoryAvatarAssets[idx].id },
+        {
+          name: memoryAvatarAssets[idx].title,
+          sparksPrice: memoryAvatarAssets[idx].sparksCost,
+          rarityTier: memoryAvatarAssets[idx].rarity,
+          isExclusivePaywall: memoryAvatarAssets[idx].isPaywallExclusive,
+        }
+      );
+    } catch {
+      // Fallback
+    }
+
+    return memoryAvatarAssets[idx];
   }
 
   static async deleteAsset(id: string): Promise<boolean> {
-    const initialLen = avatarAssetsStore.length;
-    avatarAssetsStore = avatarAssetsStore.filter((a) => a.id !== id);
-    return avatarAssetsStore.length < initialLen;
+    const initialLen = memoryAvatarAssets.length;
+    const target = memoryAvatarAssets.find((a) => a.id === id);
+    memoryAvatarAssets = memoryAvatarAssets.filter((a) => a.id !== id);
+
+    if (target) {
+      try {
+        await connectToDatabase();
+        await AvatarItem.findOneAndDelete({ itemId: target.id });
+      } catch {
+        // Fallback
+      }
+    }
+
+    return memoryAvatarAssets.length < initialLen;
   }
 }

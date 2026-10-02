@@ -1,3 +1,6 @@
+import { connectToDatabase } from '@/lib/db';
+import Habit from '@/models/Habit';
+
 export interface HabitMetricDTO {
   id: string;
   title: string;
@@ -9,7 +12,7 @@ export interface HabitMetricDTO {
   createdAt: string;
 }
 
-let habitsStore: HabitMetricDTO[] = [
+let memoryHabitsStore: HabitMetricDTO[] = [
   {
     id: 'hb_001',
     title: 'Algorithms: Dynamic Programming Set',
@@ -63,11 +66,33 @@ let habitsStore: HabitMetricDTO[] = [
 ];
 
 export class HabitService {
+  private static async syncWithDb() {
+    try {
+      await connectToDatabase();
+      const count = await Habit.countDocuments();
+      if (count === 0) {
+        for (const h of memoryHabitsStore) {
+          await Habit.create({
+            title: h.title,
+            category: h.category,
+            targetDurationMinutes: h.targetDurationMinutes,
+            isCompleted: false,
+            streakCount: 3,
+          });
+        }
+      }
+    } catch {
+      // Fallback
+    }
+  }
+
   static async getAllHabitBlueprints(params?: {
     category?: string;
     search?: string;
   }): Promise<HabitMetricDTO[]> {
-    let list = [...habitsStore];
+    await this.syncWithDb();
+
+    let list = [...memoryHabitsStore];
 
     if (params?.category && params.category !== 'All') {
       list = list.filter((h) => h.category === params.category);
@@ -82,7 +107,8 @@ export class HabitService {
   }
 
   static async getHabitById(id: string): Promise<HabitMetricDTO | null> {
-    return habitsStore.find((h) => h.id === id) || null;
+    await this.syncWithDb();
+    return memoryHabitsStore.find((h) => h.id === id) || null;
   }
 
   static async createHabitBlueprint(data: Partial<HabitMetricDTO>): Promise<HabitMetricDTO> {
@@ -97,7 +123,20 @@ export class HabitService {
       createdAt: new Date().toISOString().split('T')[0],
     };
 
-    habitsStore.unshift(newHabit);
+    memoryHabitsStore.unshift(newHabit);
+
+    try {
+      await connectToDatabase();
+      await Habit.create({
+        title: newHabit.title,
+        category: newHabit.category,
+        targetDurationMinutes: newHabit.targetDurationMinutes,
+        isCompleted: false,
+      });
+    } catch {
+      // Fallback
+    }
+
     return newHabit;
   }
 
@@ -105,20 +144,44 @@ export class HabitService {
     id: string,
     updates: Partial<HabitMetricDTO>
   ): Promise<HabitMetricDTO | null> {
-    const idx = habitsStore.findIndex((h) => h.id === id);
+    const idx = memoryHabitsStore.findIndex((h) => h.id === id);
     if (idx === -1) return null;
 
-    habitsStore[idx] = {
-      ...habitsStore[idx],
+    memoryHabitsStore[idx] = {
+      ...memoryHabitsStore[idx],
       ...updates,
     };
 
-    return habitsStore[idx];
+    try {
+      await connectToDatabase();
+      await Habit.findOneAndUpdate(
+        { title: memoryHabitsStore[idx].title },
+        {
+          category: memoryHabitsStore[idx].category,
+          targetDurationMinutes: memoryHabitsStore[idx].targetDurationMinutes,
+        }
+      );
+    } catch {
+      // Fallback
+    }
+
+    return memoryHabitsStore[idx];
   }
 
   static async deleteHabitBlueprint(id: string): Promise<boolean> {
-    const initialLen = habitsStore.length;
-    habitsStore = habitsStore.filter((h) => h.id !== id);
-    return habitsStore.length < initialLen;
+    const initialLen = memoryHabitsStore.length;
+    const target = memoryHabitsStore.find((h) => h.id === id);
+    memoryHabitsStore = memoryHabitsStore.filter((h) => h.id !== id);
+
+    if (target) {
+      try {
+        await connectToDatabase();
+        await Habit.findOneAndDelete({ title: target.title });
+      } catch {
+        // Fallback
+      }
+    }
+
+    return memoryHabitsStore.length < initialLen;
   }
 }

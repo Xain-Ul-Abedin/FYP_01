@@ -1,3 +1,6 @@
+import { connectToDatabase } from '@/lib/db';
+import StoreItem from '@/models/StoreItem';
+
 export interface StoreItemDTO {
   id: string;
   title: string;
@@ -13,7 +16,7 @@ export interface StoreItemDTO {
   createdAt: string;
 }
 
-let storeItemsStore: StoreItemDTO[] = [
+let memoryStoreItems: StoreItemDTO[] = [
   {
     id: 'booster_shield',
     title: 'Streak Freeze Shield',
@@ -101,11 +104,35 @@ let storeItemsStore: StoreItemDTO[] = [
 ];
 
 export class StoreService {
+  private static async syncWithDb() {
+    try {
+      await connectToDatabase();
+      const count = await StoreItem.countDocuments();
+      if (count === 0) {
+        for (const item of memoryStoreItems) {
+          await StoreItem.create({
+            title: item.title,
+            description: item.description,
+            sparksPrice: item.sparksCost,
+            category: item.category,
+            iconKey: item.iconType,
+            badge: item.subtitle,
+            isActive: item.isAvailable,
+          });
+        }
+      }
+    } catch {
+      // Fallback
+    }
+  }
+
   static async getAllItems(params?: {
     category?: string;
     search?: string;
   }): Promise<StoreItemDTO[]> {
-    let list = [...storeItemsStore];
+    await this.syncWithDb();
+
+    let list = [...memoryStoreItems];
 
     if (params?.category && params.category !== 'All') {
       list = list.filter((item) => item.category === params.category);
@@ -124,7 +151,8 @@ export class StoreService {
   }
 
   static async getItemById(id: string): Promise<StoreItemDTO | null> {
-    return storeItemsStore.find((i) => i.id === id) || null;
+    await this.syncWithDb();
+    return memoryStoreItems.find((i) => i.id === id) || null;
   }
 
   static async createItem(data: Partial<StoreItemDTO>): Promise<StoreItemDTO> {
@@ -143,7 +171,23 @@ export class StoreService {
       createdAt: new Date().toISOString().split('T')[0],
     };
 
-    storeItemsStore.unshift(newItem);
+    memoryStoreItems.unshift(newItem);
+
+    try {
+      await connectToDatabase();
+      await StoreItem.create({
+        title: newItem.title,
+        description: newItem.description,
+        sparksPrice: newItem.sparksCost,
+        category: newItem.category,
+        iconKey: newItem.iconType,
+        badge: newItem.subtitle,
+        isActive: newItem.isAvailable,
+      });
+    } catch {
+      // Fallback
+    }
+
     return newItem;
   }
 
@@ -151,15 +195,29 @@ export class StoreService {
     id: string,
     updates: Partial<StoreItemDTO>
   ): Promise<StoreItemDTO | null> {
-    const idx = storeItemsStore.findIndex((i) => i.id === id);
+    const idx = memoryStoreItems.findIndex((i) => i.id === id);
     if (idx === -1) return null;
 
-    storeItemsStore[idx] = {
-      ...storeItemsStore[idx],
+    memoryStoreItems[idx] = {
+      ...memoryStoreItems[idx],
       ...updates,
     };
 
-    return storeItemsStore[idx];
+    try {
+      await connectToDatabase();
+      await StoreItem.findOneAndUpdate(
+        { title: memoryStoreItems[idx].title },
+        {
+          description: memoryStoreItems[idx].description,
+          sparksPrice: memoryStoreItems[idx].sparksCost,
+          isActive: memoryStoreItems[idx].isAvailable,
+        }
+      );
+    } catch {
+      // Fallback
+    }
+
+    return memoryStoreItems[idx];
   }
 
   static async toggleAvailability(id: string): Promise<StoreItemDTO | null> {
@@ -170,8 +228,19 @@ export class StoreService {
   }
 
   static async deleteItem(id: string): Promise<boolean> {
-    const initialLen = storeItemsStore.length;
-    storeItemsStore = storeItemsStore.filter((i) => i.id !== id);
-    return storeItemsStore.length < initialLen;
+    const initialLen = memoryStoreItems.length;
+    const target = memoryStoreItems.find((i) => i.id === id);
+    memoryStoreItems = memoryStoreItems.filter((i) => i.id !== id);
+
+    if (target) {
+      try {
+        await connectToDatabase();
+        await StoreItem.findOneAndDelete({ title: target.title });
+      } catch {
+        // Fallback
+      }
+    }
+
+    return memoryStoreItems.length < initialLen;
   }
 }
