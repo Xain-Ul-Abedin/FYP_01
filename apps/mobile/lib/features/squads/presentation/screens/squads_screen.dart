@@ -3,8 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/typography.dart';
+import '../../../../core/widgets/guest_auth_prompt_sheet.dart';
 import '../../../../core/widgets/info_tooltip_button.dart';
 import '../../../../core/widgets/syncra_top_bar.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../auth/presentation/providers/auth_state.dart';
+import '../../../auth/presentation/screens/register_screen.dart';
 import '../../../avatar/domain/entities/student_avatar_config.dart';
 import '../../../avatar/presentation/widgets/student_avatar_widget.dart';
 import '../widgets/share_the_vibe_dialog.dart';
@@ -41,8 +45,8 @@ class _SquadsScreenState extends ConsumerState<SquadsScreen> {
             children: [
               // 0. Unified Global Top Bar
               const SyncraTopBar(
-                customTitle: 'Study Squads',
-                customSubtitle: 'Collaborative Sprint Hub',
+                customTitle: 'Squads',
+                customSubtitle: 'Study Teams',
               ),
               const SizedBox(height: 16),
 
@@ -91,13 +95,89 @@ class _SquadsScreenState extends ConsumerState<SquadsScreen> {
                           color: MatchaColors.royalIris,
                           size: 24,
                         ),
-                        onPressed: () => ShareTheVibeDialog.show(context),
+                        onPressed: () {
+                          final authState = ref.read(authControllerProvider);
+                          if (authState is Authenticated && authState.user.isGuest) {
+                            GuestAuthPromptSheet.show(
+                              context,
+                              featureName: 'Peer Invitations',
+                              featureDescription: 'Invite university classmates to your study accountability pods.',
+                            );
+                            return;
+                          }
+                          ShareTheVibeDialog.show(context);
+                        },
                       ),
                     ],
                   ),
                 ],
               ),
               const SizedBox(height: 16),
+
+              if (ref.watch(authControllerProvider) is Authenticated &&
+                  (ref.watch(authControllerProvider) as Authenticated).user.isGuest) ...[
+                Container(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: MatchaColors.royalIris.withAlpha(isDark ? 35 : 20),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: MatchaColors.royalIris.withAlpha(90)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: MatchaColors.royalIris.withAlpha(50),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.shield_outlined, color: MatchaColors.royalIris, size: 18),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Guest Preview Mode',
+                              style: GoogleFonts.lexend(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Create a verified student account to join live study squads and compete on leaderboards.',
+                              style: GoogleFonts.lexend(
+                                fontSize: 11,
+                                color: textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const RegisterScreen()),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: MatchaColors.royalIris,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: const Text('Register', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
 
               // Time Toggle (Weekly / Monthly)
               Container(
@@ -456,7 +536,18 @@ class _SquadsScreenState extends ConsumerState<SquadsScreen> {
 
               // Join Squad via Code Button
               OutlinedButton.icon(
-                onPressed: () => _showJoinSquadDialog(context, isDark),
+                onPressed: () {
+                  final authState = ref.read(authControllerProvider);
+                  if (authState is Authenticated && authState.user.isGuest) {
+                    GuestAuthPromptSheet.show(
+                      context,
+                      featureName: 'Study Squad Access',
+                      featureDescription: 'Collaborate live with peers, share sprint velocity, and compete on student leaderboards.',
+                    );
+                    return;
+                  }
+                  _showJoinSquadDialog(context, isDark);
+                },
                 icon: const Icon(Icons.qr_code_scanner_rounded, size: 20),
                 label: const Text('Join Squad via Code'),
                 style: OutlinedButton.styleFrom(

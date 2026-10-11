@@ -3,6 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../../core/widgets/guest_auth_prompt_sheet.dart';
+import '../../../../core/widgets/vip_paywall_sheet.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../auth/presentation/providers/auth_state.dart';
+import '../providers/home_provider.dart';
 
 class ScheduleParserScreen extends ConsumerStatefulWidget {
   const ScheduleParserScreen({super.key});
@@ -16,6 +21,15 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
   String? _selectedFileName;
   bool _isAnalyzing = false;
   bool _isParsed = false;
+  int _trialsUsed = 0;
+  int _inputModeIndex = 0; // 0: PDF / Doc, 1: Camera Snapshot, 2: Matrix / CSV
+  final _csvInputController = TextEditingController();
+
+  @override
+  void dispose() {
+    _csvInputController.dispose();
+    super.dispose();
+  }
 
   final List<Map<String, dynamic>> _parsedClasses = [
     {
@@ -56,7 +70,28 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
     },
   ];
 
-  void _startAnalysis(String fileName) {
+  void _startAnalysis(String fileName, [String? customRawMatrix]) {
+    final authState = ref.read(authControllerProvider);
+    if (authState is Authenticated && authState.user.isGuest) {
+      GuestAuthPromptSheet.show(
+        context,
+        featureName: 'Schedule & Timetable AI',
+        featureDescription:
+            'Upload course timetables or syllabus matrices to automatically generate class alert schedules.',
+      );
+      return;
+    }
+
+    if (_trialsUsed >= 1) {
+      VipPaywallSheet.show(
+        context,
+        featureName: 'Neural Schedule & Timetable Parser',
+        featureDescription:
+            'Extracts course schedules, room locations, and class times from uploaded PDF or CSV university timetable matrices.',
+      );
+      return;
+    }
+    _trialsUsed++;
     HapticFeedback.mediumImpact();
     setState(() {
       _selectedFileName = fileName;
@@ -64,8 +99,40 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
       _isParsed = false;
     });
 
-    Future.delayed(const Duration(milliseconds: 2200), () {
+    Future.delayed(const Duration(milliseconds: 2000), () {
       if (mounted) {
+        if (customRawMatrix != null && customRawMatrix.trim().isNotEmpty) {
+          final lines = customRawMatrix
+              .split(RegExp(r'[\n\r]+'))
+              .where((l) => l.trim().length > 3)
+              .take(4)
+              .toList();
+          if (lines.isNotEmpty) {
+            _parsedClasses.clear();
+            final defaultColors = [
+              const Color(0xFF5B8A3C),
+              const Color(0xFF388E3C),
+              const Color(0xFF689F38),
+              const Color(0xFF7CB342),
+            ];
+            for (int i = 0; i < lines.length; i++) {
+              final parts = lines[i].split(RegExp(r'[,;|]')).map((p) => p.trim()).toList();
+              final code = parts.isNotEmpty && parts[0].isNotEmpty ? parts[0] : 'CS-40${i + 1}';
+              final name = parts.length > 1 ? parts[1] : 'Course Module ${i + 1}';
+              final room = parts.length > 2 ? parts[2] : 'Room ${101 + i}';
+              final time = parts.length > 3 ? parts[3] : '09:00 AM - 10:30 AM';
+              _parsedClasses.add({
+                'code': code,
+                'name': name,
+                'room': room,
+                'instructor': 'Department Faculty',
+                'time': time,
+                'day': 'Mon, Wed',
+                'color': defaultColors[i % defaultColors.length],
+              });
+            }
+          }
+        }
         setState(() {
           _isAnalyzing = false;
           _isParsed = true;
@@ -77,10 +144,14 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
 
   void _importClasses() {
     HapticFeedback.lightImpact();
+    for (final c in _parsedClasses) {
+      final name = c['name'] as String;
+      ref.read(homeControllerProvider.notifier).addHabit('Attend: $name', 'Lecture', 90);
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          '4 Classes imported into your Timetable Radar! Push notification alerts enabled.',
+          '${_parsedClasses.length} Classes imported into your Timetable Radar & Study Schedule!',
           style: GoogleFonts.lexend(),
         ),
         backgroundColor: MatchaColors.matchaDeep,
@@ -88,6 +159,60 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
       ),
     );
     Navigator.of(context).pop();
+  }
+
+  Widget _buildModePill(int index, String label, IconData icon) {
+    final isSelected = _inputModeIndex == index;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          setState(() {
+            _inputModeIndex = index;
+          });
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? (isDark
+                    ? MatchaColors.darkMatchaPrimary
+                    : MatchaColors.matchaDeep)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: isSelected
+                    ? (isDark ? MatchaColors.obsidian : Colors.white)
+                    : (isDark
+                        ? MatchaColors.darkTextSecondary
+                        : MatchaColors.lightTextSecondary),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: GoogleFonts.lexend(
+                  fontSize: 12,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: isSelected
+                      ? (isDark ? MatchaColors.obsidian : Colors.white)
+                      : (isDark
+                          ? MatchaColors.darkTextSecondary
+                          : MatchaColors.lightTextSecondary),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -185,26 +310,146 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
 
             const SizedBox(height: 20),
 
-            // Dropzone Upload Area
-            GestureDetector(
-              onTap: () {
-                _startAnalysis('Spring_2026_Semester_Timetable.pdf');
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
+            // Ingestion Mode Segmented Pill Selector
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: cardBg,
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: borderCol),
+              ),
+              child: Row(
+                children: [
+                  _buildModePill(0, 'Timetable File', Icons.upload_file_rounded),
+                  _buildModePill(1, 'Camera Scan', Icons.camera_alt_outlined),
+                  _buildModePill(2, 'Matrix / CSV', Icons.table_chart_outlined),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            // Mode 0: Timetable File
+            if (_inputModeIndex == 0) ...[
+              GestureDetector(
+                onTap: () {
+                  _startAnalysis('Spring_2026_Semester_Timetable.pdf');
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
+                  decoration: BoxDecoration(
+                    color: cardBg,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: borderCol,
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 60,
+                        height: 60,
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? MatchaColors.darkMatchaPrimary.withAlpha(40)
+                              : MatchaColors.matchaSubtle,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.cloud_upload_outlined,
+                          size: 32,
+                          color: isDark
+                              ? MatchaColors.darkMatchaPrimary
+                              : MatchaColors.matchaDeep,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        _selectedFileName ?? 'Tap to select Timetable PDF / Image',
+                        style: GoogleFonts.lexend(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Supports PDF, PNG, JPG, CSV, DOCX (Up to 25MB)',
+                        style: GoogleFonts.lexend(
+                          fontSize: 11,
+                          color: textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              Text(
+                'Sample Timetable Files',
+                style: GoogleFonts.lexend(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: textSecondary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => _startAnalysis('FAST_CS_Spring26_SectionA.pdf'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: textPrimary,
+                        side: BorderSide(color: borderCol),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                      ),
+                      child: Text(
+                        'FAST CS S26',
+                        style: GoogleFonts.lexend(fontSize: 12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => _startAnalysis('NUST_SE_Timetable_v2.pdf'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: textPrimary,
+                        side: BorderSide(color: borderCol),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                      ),
+                      child: Text(
+                        'NUST SE S26',
+                        style: GoogleFonts.lexend(fontSize: 12),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+
+            // Mode 1: Camera Scan
+            if (_inputModeIndex == 1) ...[
+              Container(
+                padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
                   color: cardBg,
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: borderCol,
-                    width: 1.5,
-                  ),
+                  border: Border.all(color: borderCol),
                 ),
                 child: Column(
                   children: [
                     Container(
-                      width: 60,
-                      height: 60,
+                      width: 64,
+                      height: 64,
                       decoration: BoxDecoration(
                         color: isDark
                             ? MatchaColors.darkMatchaPrimary.withAlpha(40)
@@ -212,7 +457,7 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
-                        Icons.cloud_upload_outlined,
+                        Icons.camera_enhance_rounded,
                         size: 32,
                         color: isDark
                             ? MatchaColors.darkMatchaPrimary
@@ -221,75 +466,157 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
                     ),
                     const SizedBox(height: 14),
                     Text(
-                      _selectedFileName ?? 'Tap to select Timetable PDF / Image',
+                      'Snap Timetable Notice Board',
                       style: GoogleFonts.lexend(
-                        fontSize: 14,
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: textPrimary,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Text(
-                      'Supports PDF, PNG, JPG, CSV, DOCX (Up to 25MB)',
+                      'Take a clear photo of the department noticeboard, printed semester sheet, or room allocation matrix.',
+                      textAlign: TextAlign.center,
                       style: GoogleFonts.lexend(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          _startAnalysis('Noticeboard_Schedule_Photo.jpg');
+                        },
+                        icon: const Icon(Icons.camera_alt_rounded, size: 20),
+                        label: Text(
+                          'Open Camera & Snap Schedule',
+                          style: GoogleFonts.lexend(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: isDark
+                              ? MatchaColors.darkMatchaPrimary
+                              : MatchaColors.matchaDeep,
+                          foregroundColor:
+                              isDark ? MatchaColors.obsidian : Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          elevation: 0,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
+            ],
 
-            const SizedBox(height: 16),
-
-            // Quick Preset Samples
-            Text(
-              'Sample Timetable Files',
-              style: GoogleFonts.lexend(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: textSecondary,
+            // Mode 2: Matrix / CSV
+            if (_inputModeIndex == 2) ...[
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: cardBg,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: borderCol),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Paste Course Schedule / CSV Matrix',
+                      style: GoogleFonts.lexend(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _csvInputController,
+                      maxLines: 5,
+                      style: GoogleFonts.lexend(
+                        fontSize: 13,
+                        color: textPrimary,
+                      ),
+                      decoration: InputDecoration(
+                        hintText:
+                            'Format: [Code], [Course Title], [Room], [Slot]\nExample:\nCS-401, Advanced Software Eng, Lab 3, 09:00 AM\nCS-408, Distributed Systems, Hall A, 11:00 AM\nCS-490, Capstone Project, Incubation, 02:00 PM',
+                        hintStyle: GoogleFonts.lexend(
+                          fontSize: 12,
+                          color: textSecondary.withAlpha(150),
+                        ),
+                        filled: true,
+                        fillColor: isDark
+                            ? MatchaColors.surfaceCharcoal
+                            : MatchaColors.lightBgSurface,
+                        contentPadding: const EdgeInsets.all(14),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: borderCol),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: borderCol),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(
+                            color: isDark
+                                ? MatchaColors.darkMatchaPrimary
+                                : MatchaColors.matchaDeep,
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      height: 48,
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          final text = _csvInputController.text.trim();
+                          if (text.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Please enter or paste timetable rows first.'),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                            return;
+                          }
+                          _startAnalysis('Course_Matrix_Table.csv', text);
+                        },
+                        icon: const Icon(Icons.auto_awesome_rounded, size: 20),
+                        label: Text(
+                          'Parse Timetable Matrix',
+                          style: GoogleFonts.lexend(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: isDark
+                              ? MatchaColors.darkMatchaPrimary
+                              : MatchaColors.matchaDeep,
+                          foregroundColor:
+                              isDark ? MatchaColors.obsidian : Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          elevation: 0,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => _startAnalysis('FAST_CS_Spring26_SectionA.pdf'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: textPrimary,
-                      side: BorderSide(color: borderCol),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: Text(
-                      'FAST CS S26',
-                      style: GoogleFonts.lexend(fontSize: 12),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => _startAnalysis('NUST_SE_Timetable_v2.pdf'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: textPrimary,
-                      side: BorderSide(color: borderCol),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: Text(
-                      'NUST SE S26',
-                      style: GoogleFonts.lexend(fontSize: 12),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            ],
 
             const SizedBox(height: 24),
 

@@ -3,11 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../../core/widgets/guest_auth_prompt_sheet.dart';
 import '../../../../core/widgets/info_tooltip_button.dart';
 import '../../../../core/widgets/syncra_top_bar.dart';
-import '../../../avatar/presentation/providers/avatar_provider.dart';
-import '../../../avatar/presentation/widgets/avatar_customizer_sheet.dart';
-import '../../../avatar/presentation/widgets/student_avatar_widget.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../auth/presentation/providers/auth_state.dart';
+import '../../../auth/presentation/screens/register_screen.dart';
 import '../../domain/entities/store_item.dart';
 import '../providers/store_provider.dart';
 import '../widgets/payment_gateway_sheet.dart';
@@ -57,9 +58,8 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final storeState = ref.watch(storeControllerProvider);
     final storeNotifier = ref.read(storeControllerProvider.notifier);
-    final avatarState = ref.watch(avatarControllerProvider);
 
-    final categories = ['All', 'Boosters', 'Themes', 'Badges', 'Perks'];
+    final categories = ['All', 'Boosters', 'Themes', 'Badges', 'Perks', 'Saved'];
     final isVip = storeState.isVipUnlocked;
 
     final bgColor = isDark ? MatchaColors.obsidian : MatchaColors.lightBg;
@@ -93,8 +93,8 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
             children: [
               // 0. Unified Global Top Bar
               const SyncraTopBar(
-                customTitle: 'Sparks Store',
-                customSubtitle: 'Rewards & Power-ups',
+                customTitle: 'Store',
+                customSubtitle: 'Rewards Vault',
               ),
               const SizedBox(height: 16),
 
@@ -138,6 +138,71 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                 ],
               ),
               const SizedBox(height: 16),
+
+              if (ref.watch(authControllerProvider) is Authenticated &&
+                  (ref.watch(authControllerProvider) as Authenticated).user.isGuest) ...[
+                Container(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: MatchaColors.matchaPrimary.withAlpha(isDark ? 35 : 20),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: MatchaColors.matchaPrimary.withAlpha(90)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: MatchaColors.matchaPrimary.withAlpha(50),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.shopping_bag_outlined, color: MatchaColors.matchaDeep, size: 18),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Guest Account Notice',
+                              style: GoogleFonts.lexend(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Register to keep purchased items, streak shields, and saved power-ups permanently.',
+                              style: GoogleFonts.lexend(
+                                fontSize: 11,
+                                color: textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const RegisterScreen()),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaPrimary,
+                          foregroundColor: const Color(0xFF151C16),
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: const Text('Register', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
 
               // 2. Hero Sparks Balance Card
               _buildHeroSparksCard(context, isDark, storeState.sparksBalance),
@@ -216,6 +281,15 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                             height: 32,
                             child: ElevatedButton(
                               onPressed: () {
+                                final authState = ref.read(authControllerProvider);
+                                if (authState is Authenticated && authState.user.isGuest) {
+                                  GuestAuthPromptSheet.show(
+                                    context,
+                                    featureName: 'Sparks Coin Vault',
+                                    featureDescription: 'Acquire academic reward coins to unlock exclusive boosters and streak shields.',
+                                  );
+                                  return;
+                                }
                                 PaymentGatewaySheet.show(
                                   context,
                                   productName: pack['title'] as String,
@@ -255,11 +329,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
 
               const SizedBox(height: 20),
 
-              // 5. Avatar Fitting Room Bento Card
-              _buildAvatarStudioBento(context, isDark, avatarState),
-              const SizedBox(height: 20),
-
-              // 6. Search & Category Filters
+              // 5. Search & Category Filters
               Container(
                 decoration: BoxDecoration(
                   color: cardBg,
@@ -576,9 +646,18 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
           if (!isVip)
             SizedBox(
               width: double.infinity,
-              height: 40,
+              height: 48,
               child: ElevatedButton(
                 onPressed: () {
+                  final authState = ref.read(authControllerProvider);
+                  if (authState is Authenticated && authState.user.isGuest) {
+                    GuestAuthPromptSheet.show(
+                      context,
+                      featureName: 'Syncra Pro VIP Pass',
+                      featureDescription: 'Unlock unlimited neural document processing, priority AI servers, and exclusive avatar themes.',
+                    );
+                    return;
+                  }
                   PaymentGatewaySheet.show(
                     context,
                     productName: 'Syncra Pro VIP Academic Pass',
@@ -589,126 +668,22 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF7E57C2),
                   foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+                  alignment: Alignment.center,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                   elevation: 0,
                 ),
                 child: Text(
                   'Upgrade to Pro VIP',
                   style: GoogleFonts.lexend(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
             ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAvatarStudioBento(
-      BuildContext context, bool isDark, AvatarState avatarState) {
-    final cardBg = isDark ? MatchaColors.surfaceCharcoal : Colors.white;
-    final borderCol =
-        isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder;
-    final textPrimary =
-        isDark ? MatchaColors.darkTextPrimary : MatchaColors.lightTextPrimary;
-    final textSecondary =
-        isDark ? MatchaColors.darkTextSecondary : MatchaColors.lightTextSecondary;
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: borderCol),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? MatchaColors.cardSurface
-                      : MatchaColors.lightBgSurface,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: MatchaColors.royalIris,
-                    width: 2,
-                  ),
-                ),
-                child: Center(
-                  child: StudentAvatarWidget(
-                    config: avatarState.currentConfig,
-                    size: 48,
-                    showAura: true,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Avatar Fitting Room',
-                      style: GoogleFonts.lexend(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Customize hairstyle, outfits, and aura effects',
-                      style: GoogleFonts.lexend(
-                        fontSize: 11.5,
-                        color: textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            height: 42,
-            child: ElevatedButton(
-              onPressed: () {
-                HapticFeedback.lightImpact();
-                AvatarCustomizerSheet.show(context);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: MatchaColors.royalIris,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                elevation: 0,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.checkroom_rounded, size: 18),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Enter Avatar Studio',
-                    style: GoogleFonts.lexend(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -721,6 +696,15 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
     StoreController storeNotifier,
     bool isDark,
   ) async {
+    final authState = ref.read(authControllerProvider);
+    if (authState is Authenticated && authState.user.isGuest) {
+      GuestAuthPromptSheet.show(
+        context,
+        featureName: 'Store Purchases',
+        featureDescription: 'Unlock avatar accessories, streak shield protections, and luxury academic themes.',
+      );
+      return;
+    }
     await PurchaseConfirmationSheet.show(
       context,
       item: item,

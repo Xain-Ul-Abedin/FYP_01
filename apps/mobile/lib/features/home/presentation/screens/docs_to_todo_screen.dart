@@ -3,6 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../../core/widgets/guest_auth_prompt_sheet.dart';
+import '../../../../core/widgets/vip_paywall_sheet.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../auth/presentation/providers/auth_state.dart';
+import '../providers/home_provider.dart';
 
 class DocsToTodoScreen extends ConsumerStatefulWidget {
   const DocsToTodoScreen({super.key});
@@ -15,6 +20,15 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
   String? _selectedDocName;
   bool _isAnalyzing = false;
   bool _isParsed = false;
+  int _trialsUsed = 0;
+  int _inputModeIndex = 0; // 0: File Upload, 1: Camera Scan, 2: Paste Text
+  final _textInputController = TextEditingController();
+
+  @override
+  void dispose() {
+    _textInputController.dispose();
+    super.dispose();
+  }
 
   final List<Map<String, dynamic>> _extractedTodos = [
     {
@@ -47,7 +61,28 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
     },
   ];
 
-  void _startAnalysis(String docName) {
+  void _startAnalysis(String docName, [String? customRawText]) {
+    final authState = ref.read(authControllerProvider);
+    if (authState is Authenticated && authState.user.isGuest) {
+      GuestAuthPromptSheet.show(
+        context,
+        featureName: 'Document-to-Todo AI',
+        featureDescription:
+            'Parse assignment briefs, rubrics, and syllabus outlines into actionable sprint tasks.',
+      );
+      return;
+    }
+
+    if (_trialsUsed >= 1) {
+      VipPaywallSheet.show(
+        context,
+        featureName: 'Neural Document-to-Task Parser',
+        featureDescription:
+            'Transforms course outlines, syllabus rubrics, and assignment briefs into prioritized sprint to-dos.',
+      );
+      return;
+    }
+    _trialsUsed++;
     HapticFeedback.mediumImpact();
     setState(() {
       _selectedDocName = docName;
@@ -55,8 +90,32 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
       _isParsed = false;
     });
 
-    Future.delayed(const Duration(milliseconds: 2000), () {
+    Future.delayed(const Duration(milliseconds: 1800), () {
       if (mounted) {
+        if (customRawText != null && customRawText.trim().isNotEmpty) {
+          final lines = customRawText
+              .split(RegExp(r'[\n\r]+'))
+              .where((l) => l.trim().length > 3)
+              .take(6)
+              .toList();
+
+          if (lines.isNotEmpty) {
+            _extractedTodos.clear();
+            for (int i = 0; i < lines.length; i++) {
+              final clean = lines[i].replaceAll(RegExp(r'^[0-9\.\-\*\s]+'), '').trim();
+              if (clean.isNotEmpty) {
+                _extractedTodos.add({
+                  'title': clean,
+                  'priority': i % 2 == 0 ? 'High' : 'Medium',
+                  'category': i % 2 == 0 ? 'Coding Lab' : 'Study',
+                  'duration': '${25 + (i * 15)} mins',
+                  'selected': true,
+                });
+              }
+            }
+          }
+        }
+
         setState(() {
           _isAnalyzing = false;
           _isParsed = true;
@@ -68,11 +127,31 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
 
   void _importTodos() {
     HapticFeedback.lightImpact();
-    final count = _extractedTodos.where((t) => t['selected'] == true).length;
+    final selectedTodos =
+        _extractedTodos.where((t) => t['selected'] == true).toList();
+    if (selectedTodos.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select at least one task to import.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    // Persist into active sprint backlog
+    for (final todo in selectedTodos) {
+      final title = todo['title'] as String;
+      final category = todo['category'] as String? ?? 'Study';
+      final durationStr = todo['duration'] as String? ?? '25 mins';
+      final minutes = int.tryParse(durationStr.replaceAll(RegExp(r'[^0-9]'), '')) ?? 25;
+      ref.read(homeControllerProvider.notifier).addHabit(title, category, minutes);
+    }
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          '$count Actionable Study Tasks added to your sprint backlog!',
+          '${selectedTodos.length} Actionable Study Tasks added to your sprint backlog!',
           style: GoogleFonts.lexend(),
         ),
         backgroundColor: MatchaColors.matchaDeep,
@@ -80,6 +159,60 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
       ),
     );
     Navigator.of(context).pop();
+  }
+
+  Widget _buildModePill(int index, String label, IconData icon) {
+    final isSelected = _inputModeIndex == index;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          setState(() {
+            _inputModeIndex = index;
+          });
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? (isDark
+                    ? MatchaColors.darkMatchaPrimary
+                    : MatchaColors.matchaDeep)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: isSelected
+                    ? (isDark ? MatchaColors.obsidian : Colors.white)
+                    : (isDark
+                        ? MatchaColors.darkTextSecondary
+                        : MatchaColors.lightTextSecondary),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: GoogleFonts.lexend(
+                  fontSize: 12,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: isSelected
+                      ? (isDark ? MatchaColors.obsidian : Colors.white)
+                      : (isDark
+                          ? MatchaColors.darkTextSecondary
+                          : MatchaColors.lightTextSecondary),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -177,26 +310,146 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
 
             const SizedBox(height: 20),
 
-            // Dropzone Area
-            GestureDetector(
-              onTap: () {
-                _startAnalysis('DS_Assignment_2_Consensus.pdf');
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
+            // Ingestion Mode Segmented Pill Selector
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: cardBg,
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: borderCol),
+              ),
+              child: Row(
+                children: [
+                  _buildModePill(0, 'File Upload', Icons.upload_file_rounded),
+                  _buildModePill(1, 'Camera Scan', Icons.camera_alt_outlined),
+                  _buildModePill(2, 'Paste Text', Icons.edit_note_rounded),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            // Ingestion Mode View: 0 = File Upload
+            if (_inputModeIndex == 0) ...[
+              GestureDetector(
+                onTap: () {
+                  _startAnalysis('DS_Assignment_2_Consensus.pdf');
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
+                  decoration: BoxDecoration(
+                    color: cardBg,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: borderCol,
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 60,
+                        height: 60,
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? MatchaColors.darkMatchaPrimary.withAlpha(40)
+                              : MatchaColors.matchaSubtle,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.description_outlined,
+                          size: 32,
+                          color: isDark
+                              ? MatchaColors.darkMatchaPrimary
+                              : MatchaColors.matchaDeep,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        _selectedDocName ?? 'Tap to select Assignment PDF or Rubric',
+                        style: GoogleFonts.lexend(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Supports PDF, DOCX, TXT, PPTX, Markdown',
+                        style: GoogleFonts.lexend(
+                          fontSize: 11,
+                          color: textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              Text(
+                'Sample Coursework Files',
+                style: GoogleFonts.lexend(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: textSecondary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => _startAnalysis('CS408_Raft_Lab2_Specs.pdf'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: textPrimary,
+                        side: BorderSide(color: borderCol),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                      ),
+                      child: Text(
+                        'CS408 Raft Specs',
+                        style: GoogleFonts.lexend(fontSize: 12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => _startAnalysis('ASE_Sprint3_Rubric.pdf'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: textPrimary,
+                        side: BorderSide(color: borderCol),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                      ),
+                      child: Text(
+                        'ASE Sprint Rubric',
+                        style: GoogleFonts.lexend(fontSize: 12),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+
+            // Ingestion Mode View: 1 = Camera Scan
+            if (_inputModeIndex == 1) ...[
+              Container(
+                padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
                   color: cardBg,
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: borderCol,
-                    width: 1.5,
-                  ),
+                  border: Border.all(color: borderCol),
                 ),
                 child: Column(
                   children: [
                     Container(
-                      width: 60,
-                      height: 60,
+                      width: 64,
+                      height: 64,
                       decoration: BoxDecoration(
                         color: isDark
                             ? MatchaColors.darkMatchaPrimary.withAlpha(40)
@@ -204,7 +457,7 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
-                        Icons.description_outlined,
+                        Icons.camera_enhance_rounded,
                         size: 32,
                         color: isDark
                             ? MatchaColors.darkMatchaPrimary
@@ -213,75 +466,157 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
                     ),
                     const SizedBox(height: 14),
                     Text(
-                      _selectedDocName ?? 'Tap to select Assignment PDF or Rubric',
+                      'Scan Handout or Whiteboard',
                       style: GoogleFonts.lexend(
-                        fontSize: 14,
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: textPrimary,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Text(
-                      'Supports PDF, DOCX, TXT, PPTX, Markdown',
+                      'Take a photo of physical assignment sheets, chalkboard notes, or lecture printouts.',
+                      textAlign: TextAlign.center,
                       style: GoogleFonts.lexend(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          _startAnalysis('Whiteboard_Handout_Scan.jpg');
+                        },
+                        icon: const Icon(Icons.camera_alt_rounded, size: 20),
+                        label: Text(
+                          'Open Camera & Scan Handout',
+                          style: GoogleFonts.lexend(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: isDark
+                              ? MatchaColors.darkMatchaPrimary
+                              : MatchaColors.matchaDeep,
+                          foregroundColor:
+                              isDark ? MatchaColors.obsidian : Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          elevation: 0,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
+            ],
 
-            const SizedBox(height: 16),
-
-            // Sample Documents
-            Text(
-              'Sample Coursework Files',
-              style: GoogleFonts.lexend(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: textSecondary,
+            // Ingestion Mode View: 2 = Paste Text / Rubric
+            if (_inputModeIndex == 2) ...[
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: cardBg,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: borderCol),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Paste Syllabus or Assignment Rubric',
+                      style: GoogleFonts.lexend(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _textInputController,
+                      maxLines: 5,
+                      style: GoogleFonts.lexend(
+                        fontSize: 13,
+                        color: textPrimary,
+                      ),
+                      decoration: InputDecoration(
+                        hintText:
+                            'Paste assignment tasks, milestones, or rubric lines here...\nExample:\n- Study Chapter 4 Raft Consensus\n- Implement heartbeat timer in Go\n- Run chaos test suite\n- Submit project report',
+                        hintStyle: GoogleFonts.lexend(
+                          fontSize: 12,
+                          color: textSecondary.withAlpha(150),
+                        ),
+                        filled: true,
+                        fillColor: isDark
+                            ? MatchaColors.surfaceCharcoal
+                            : MatchaColors.lightBgSurface,
+                        contentPadding: const EdgeInsets.all(14),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: borderCol),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: borderCol),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(
+                            color: isDark
+                                ? MatchaColors.darkMatchaPrimary
+                                : MatchaColors.matchaDeep,
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      height: 48,
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          final text = _textInputController.text.trim();
+                          if (text.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Please paste some rubric text first.'),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                            return;
+                          }
+                          _startAnalysis('Pasted_Rubric_Tasks.txt', text);
+                        },
+                        icon: const Icon(Icons.auto_awesome_rounded, size: 20),
+                        label: Text(
+                          'Extract Tasks with AI',
+                          style: GoogleFonts.lexend(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: isDark
+                              ? MatchaColors.darkMatchaPrimary
+                              : MatchaColors.matchaDeep,
+                          foregroundColor:
+                              isDark ? MatchaColors.obsidian : Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          elevation: 0,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => _startAnalysis('CS408_Raft_Lab2_Specs.pdf'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: textPrimary,
-                      side: BorderSide(color: borderCol),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: Text(
-                      'CS408 Raft Specs',
-                      style: GoogleFonts.lexend(fontSize: 12),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => _startAnalysis('ASE_Sprint3_Rubric.pdf'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: textPrimary,
-                      side: BorderSide(color: borderCol),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: Text(
-                      'ASE Sprint Rubric',
-                      style: GoogleFonts.lexend(fontSize: 12),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            ],
 
             const SizedBox(height: 24),
 
