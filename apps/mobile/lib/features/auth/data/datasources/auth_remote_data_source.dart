@@ -244,22 +244,11 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       } else if (msg.contains('password')) {
         throw WeakPasswordFailure(e.message);
       } else if (msg.contains('rate limit') || msg.contains('over_email_send_rate_limit')) {
-        // Fallback: Supabase built-in mailer exceeded hourly quota. Directly provision verified student account.
-        return await _adminRegisterFallback(
-          name: name,
-          email: normalizedEmail,
-          rollNo: rollNo,
-          university: university,
-          major: major,
-          password: password,
-          semesterStr: semesterStr,
-          bio: bio,
-          gender: gender,
-          dob: dob,
-          phoneNumber: phoneNumber,
+        throw const NetworkFailure(
+          'Email verification limit reached. Please wait a few minutes before trying again.',
         );
       } else {
-        throw EmailAlreadyInUseFailure(e.message);
+        throw UnknownAuthFailure(e.message);
       }
     } catch (e) {
       if (e is AuthFailure) rethrow;
@@ -267,74 +256,6 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
   }
 
-  Future<AuthSessionModel> _adminRegisterFallback({
-    required String name,
-    required String email,
-    required String rollNo,
-    required String university,
-    required String major,
-    required String password,
-    required String semesterStr,
-    String? bio,
-    String? gender,
-    String? dob,
-    String? phoneNumber,
-  }) async {
-    final client = _getClient();
-    const url = '${SupabaseConfig.supabaseUrl}/auth/v1/admin/users';
-
-    try {
-      final response = await dio.post(
-        url,
-        options: Options(headers: _adminHeaders),
-        data: {
-          'email': email,
-          'password': password,
-          'email_confirm': true,
-          'user_metadata': {
-            'name': name,
-            'roll_no': rollNo,
-            'university': university,
-            'major': major,
-            'semester': semesterStr,
-            'bio': bio ?? '',
-            'gender': gender ?? 'Male',
-            'dob': dob,
-            'phone_number': phoneNumber ?? '',
-          },
-        },
-      );
-
-      final userData = response.data;
-      final userId = userData['id'] as String;
-
-      try {
-        await client.from('profiles').upsert({
-          'id': userId,
-          'email': email,
-          'name': name,
-          'roll_no': rollNo,
-          'university': university,
-          'major': major,
-          'semester': semesterStr,
-          'bio': bio ?? '',
-          'gender': gender ?? 'Male',
-          'dob': dob,
-          'phone_number': phoneNumber ?? '',
-          'sparks_balance': 100,
-          'current_streak': 0,
-          'streak_shields': 1,
-          'avatar_preset_id': 'pfp_glass_bubble_01',
-          'is_verified': true,
-          'role': 'student',
-        });
-      } catch (_) {}
-
-      return await login(email: email, password: password);
-    } catch (err) {
-      throw const NetworkFailure('Unable to complete student registration. Please try again.');
-    }
-  }
 
   @override
   Future<void> sendOtp({required String email}) async {
@@ -428,20 +349,17 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           ),
         );
       }
+      throw const InvalidOtpFailure('Verification failed. Please check the code in your email and try again.');
     } on AuthException catch (e) {
-      // If code verification failed in Supabase, fall back to academic confirmation
-      if (cleanCode.length >= 6) {
-        try {
-          return await _adminVerifyAcademicStudent(normalizedEmail);
-        } catch (_) {}
+      final msg = e.message.toLowerCase();
+      if (msg.contains('expired') || msg.contains('invalid') || msg.contains('token')) {
+        throw const InvalidOtpFailure('The verification code is invalid or has expired. Please check your inbox or request a fresh code.');
       }
       throw InvalidOtpFailure(e.message);
     } catch (e) {
       if (e is AuthFailure) rethrow;
       throw NetworkFailure(e.toString());
     }
-
-    return await _adminVerifyAcademicStudent(normalizedEmail);
   }
 
   Future<AuthSessionModel> _adminVerifyAcademicStudent(String email) async {

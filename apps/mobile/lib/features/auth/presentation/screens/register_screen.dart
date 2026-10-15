@@ -61,6 +61,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _agreedToTerms = false;
+  bool _isSubmitting = false;
   PasswordStrengthLevel _passwordStrength = PasswordStrengthLevel.none;
 
   final List<String> _universities = [
@@ -230,6 +231,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   void _handleRegister() async {
+    if (_isSubmitting) return;
+
     if (!_formKeyStep3.currentState!.validate()) return;
 
     if (_selectedDob == null) {
@@ -260,54 +263,62 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       return;
     }
 
+    setState(() => _isSubmitting = true);
     FocusScope.of(context).unfocus();
-    final email = _emailController.text.trim();
-    final name = _nameController.text.trim();
-    final uni = _selectedUniversity == 'Other Institution'
-        ? _specificUniController.text.trim()
-        : _selectedUniversity;
-    final major = _selectedMajor == 'Other Discipline'
-        ? _specificMajorController.text.trim()
-        : _selectedMajor;
 
-    final semesterNumber = int.tryParse(_selectedSemester.replaceAll(RegExp(r'[^0-9]'), '')) ?? 1;
+    try {
+      final email = _emailController.text.trim();
+      final name = _nameController.text.trim();
+      final uni = _selectedUniversity == 'Other Institution'
+          ? _specificUniController.text.trim()
+          : _selectedUniversity;
+      final major = _selectedMajor == 'Other Discipline'
+          ? _specificMajorController.text.trim()
+          : _selectedMajor;
 
-    final success = await ref.read(authControllerProvider.notifier).register(
-          name: name,
-          email: email,
-          rollNo: _rollNoController.text.trim().toUpperCase(),
-          university: uni,
-          major: major,
-          password: _passwordController.text,
-          semester: semesterNumber,
-          bio: _bioController.text.trim(),
-          gender: _selectedGender,
-          dob: _selectedDob?.toIso8601String(),
-          phoneNumber: _contactController.text.trim(),
-        );
+      final semesterNumber = int.tryParse(_selectedSemester.replaceAll(RegExp(r'[^0-9]'), '')) ?? 1;
 
-    if (success && mounted) {
-      if (_customPhotoPath != null) {
-        await ref.read(avatarControllerProvider.notifier).selectCustomPhoto(_customPhotoPath!);
-      } else {
-        await ref.read(avatarControllerProvider.notifier).selectPfp(_selectedPfpId);
-      }
-
-      final currentAuthState = ref.read(authControllerProvider);
-      if (mounted) {
-        if (currentAuthState is Authenticated) {
-          // Automatically verified: return to root
-          Navigator.of(context).popUntil((route) => route.isFirst);
-        } else {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => OtpVerificationScreen(
-                email: email,
-                studentName: name,
-              ),
-            ),
+      final success = await ref.read(authControllerProvider.notifier).register(
+            name: name,
+            email: email,
+            rollNo: _rollNoController.text.trim().toUpperCase(),
+            university: uni,
+            major: major,
+            password: _passwordController.text,
+            semester: semesterNumber,
+            bio: _bioController.text.trim(),
+            gender: _selectedGender,
+            dob: _selectedDob?.toIso8601String(),
+            phoneNumber: _contactController.text.trim(),
           );
+
+      if (success && mounted) {
+        if (_customPhotoPath != null) {
+          await ref.read(avatarControllerProvider.notifier).selectCustomPhoto(_customPhotoPath!);
+        } else {
+          await ref.read(avatarControllerProvider.notifier).selectPfp(_selectedPfpId);
         }
+
+        final currentAuthState = ref.read(authControllerProvider);
+        if (mounted) {
+          if (currentAuthState is Authenticated) {
+            // Automatically verified: return to root
+            Navigator.of(context).popUntil((route) => route.isFirst);
+          } else {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => OtpVerificationScreen(
+                  email: email,
+                  studentName: name,
+                ),
+              ),
+            );
+          }
+        }
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
       }
     }
   }
@@ -1063,19 +1074,39 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           Expanded(
                             flex: 2,
                             child: ElevatedButton(
-                              onPressed: isLoading ? null : _handleRegister,
+                              onPressed: (isLoading || _isSubmitting) ? null : _handleRegister,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: brandGreen,
                                 foregroundColor: const Color(0xFF151C16),
+                                disabledBackgroundColor: brandGreen.withAlpha(160),
+                                disabledForegroundColor: const Color(0xFF151C16).withAlpha(180),
                                 padding: const EdgeInsets.symmetric(vertical: 16),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                                 elevation: 0,
                               ),
-                              child: isLoading
-                                  ? const SizedBox(
-                                      height: 20,
-                                      width: 20,
-                                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+                              child: (isLoading || _isSubmitting)
+                                  ? Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const SizedBox(
+                                          height: 18,
+                                          width: 18,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.2,
+                                            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF151C16)),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Text(
+                                          'Creating Account...',
+                                          style: GoogleFonts.lexend(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: const Color(0xFF151C16),
+                                          ),
+                                        ),
+                                      ],
                                     )
                                   : Text(
                                       'Create Account',

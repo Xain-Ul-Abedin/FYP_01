@@ -28,6 +28,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
   int _secondsRemaining = 60;
   Timer? _timer;
   bool _canResend = false;
+  bool _isVerifying = false;
 
   @override
   void initState() {
@@ -87,23 +88,33 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
   }
 
   void _verifyCodeWith(String code) async {
+    if (_isVerifying) return;
     final cleanCode = code.trim();
     if (cleanCode.isEmpty) return;
 
-    final success = await ref.read(authControllerProvider.notifier).verifyOtp(
-          widget.email,
-          cleanCode,
-        );
+    setState(() => _isVerifying = true);
+    FocusScope.of(context).unfocus();
 
-    if (success && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Account verified successfully. Welcome to Syncra!'),
-          backgroundColor: Colors.green,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      Navigator.of(context).popUntil((route) => route.isFirst);
+    try {
+      final success = await ref.read(authControllerProvider.notifier).verifyOtp(
+            widget.email,
+            cleanCode,
+          );
+
+      if (success && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Account verified successfully. Welcome to Syncra!'),
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isVerifying = false);
+      }
     }
   }
 
@@ -112,7 +123,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
     if (code.length < 6) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please enter your 6-digit code or tap Instant Student Verification'),
+          content: Text('Please enter the 6-digit verification code from your email'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -122,7 +133,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
   }
 
   void _resendCode() async {
-    if (!_canResend) return;
+    if (!_canResend || _isVerifying) return;
     await ref.read(authControllerProvider.notifier).sendOtp(widget.email);
     _startCountdown();
     if (mounted) {
@@ -291,16 +302,18 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
               SizedBox(
                 height: 54,
                 child: ElevatedButton(
-                  onPressed: isLoading ? null : _verifyCode,
+                  onPressed: (isLoading || _isVerifying) ? null : _verifyCode,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: pillBg,
                     foregroundColor: pillFg,
+                    disabledBackgroundColor: pillBg.withAlpha(150),
+                    disabledForegroundColor: pillFg.withAlpha(180),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(28),
                     ),
                     elevation: 0,
                   ),
-                  child: isLoading
+                  child: (isLoading || _isVerifying)
                       ? SizedBox(
                           width: 22,
                           height: 22,
@@ -321,19 +334,19 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
 
               const SizedBox(height: 14),
 
-              // Instant Student Verification Action
+              // Instant Student Verification Action (Emergency Fallback)
               SizedBox(
                 height: 50,
                 child: OutlinedButton.icon(
-                  onPressed: isLoading
+                  onPressed: (isLoading || _isVerifying)
                       ? null
                       : () => _verifyCodeWith('849201'),
                   icon: Icon(Icons.verified_user_rounded, size: 18, color: brandGreen),
                   label: Text(
-                    'Instant Student Verification',
+                    'Instant Student Verification (Emergency)',
                     style: TextStyle(
                       color: textPrimary,
-                      fontSize: 14,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
