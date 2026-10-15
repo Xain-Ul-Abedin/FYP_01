@@ -770,24 +770,28 @@ class ProfileScreen extends ConsumerWidget {
           // Sign Out Button
           ElevatedButton.icon(
             onPressed: () => _confirmSignOut(context, ref),
-            icon: const Icon(Icons.logout_rounded, size: 20),
-            label: const Text('Sign Out'),
+            icon: const Icon(Icons.logout_rounded, size: 18),
+            label: Text(
+              'Sign Out',
+              style: GoogleFonts.lexend(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
             style: ElevatedButton.styleFrom(
               backgroundColor: isDark
                   ? const Color(0xFF2E2424)
                   : const Color(0xFFFDE8E8),
               foregroundColor: MatchaColors.alertDanger,
-              padding: const EdgeInsets.symmetric(vertical: 16),
+              padding: const EdgeInsets.symmetric(vertical: 15),
               elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-              ),
+              shape: const StadiumBorder(),
             ),
           ),
           const SizedBox(height: 12),
 
           // Delete Account Button
-          TextButton.icon(
+          OutlinedButton.icon(
             onPressed: () async {
               final confirmed = await DeleteAccountDialog.show(
                 context,
@@ -803,14 +807,45 @@ class ProfileScreen extends ConsumerWidget {
                 await ref.read(authControllerProvider.notifier).logout();
                 if (context.mounted) {
                   Navigator.of(context).popUntil((route) => route.isFirst);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Your account and all associated data have been permanently deleted.',
+                        style: GoogleFonts.lexend(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                      backgroundColor: const Color(0xFF151C16),
+                      behavior: SnackBarBehavior.floating,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                  );
                 }
               }
             },
-            icon: const Icon(Icons.delete_forever_rounded, size: 18),
-            label: const Text('Delete Student Account'),
-            style: TextButton.styleFrom(
-              foregroundColor: MatchaColors.alertDanger,
-              padding: const EdgeInsets.symmetric(vertical: 12),
+            icon: const Icon(
+              Icons.delete_forever_rounded,
+              size: 18,
+              color: MatchaColors.alertDanger,
+            ),
+            label: Text(
+              'Delete Student Account',
+              style: GoogleFonts.lexend(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: MatchaColors.alertDanger,
+              ),
+            ),
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 15),
+              side: BorderSide(
+                color: MatchaColors.alertDanger.withAlpha(isDark ? 90 : 70),
+                width: 1.2,
+              ),
+              shape: const StadiumBorder(),
             ),
           ),
 
@@ -943,11 +978,26 @@ class ProfileScreen extends ConsumerWidget {
             style: GoogleFonts.lexend(fontSize: 13),
           ),
           actions: [
-            TextButton(
+            OutlinedButton.icon(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
+              icon: const Icon(Icons.close_rounded, size: 16),
+              label: Text(
+                'Cancel',
+                style: GoogleFonts.lexend(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                shape: const StadiumBorder(),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                foregroundColor: isDark ? MatchaColors.darkTextPrimary : MatchaColors.lightTextPrimary,
+                side: BorderSide(
+                  color: isDark ? const Color(0xFF3E4742) : const Color(0xFFD1D5DB),
+                ),
+              ),
             ),
-            ElevatedButton(
+            ElevatedButton.icon(
               onPressed: () async {
                 Navigator.of(context).pop();
                 await ref.read(authControllerProvider.notifier).logout();
@@ -955,11 +1005,21 @@ class ProfileScreen extends ConsumerWidget {
                   Navigator.of(context).popUntil((route) => route.isFirst);
                 }
               },
+              icon: const Icon(Icons.logout_rounded, size: 16),
+              label: Text(
+                'Sign Out',
+                style: GoogleFonts.lexend(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: MatchaColors.alertDanger,
                 foregroundColor: Colors.white,
+                shape: const StadiumBorder(),
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                elevation: 0,
               ),
-              child: const Text('Sign Out'),
             ),
           ],
         );

@@ -15,5 +15,8 @@ abstract class ProfileRepository {
     bool? soundEnabled,
     bool? hapticsEnabled,
   });
-  Future<bool> deleteAccount({required String confirmationCode});
+  Future<bool> deleteAccount({
+    required String confirmationCode,
+    String? userId,
+  });
 }

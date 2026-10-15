@@ -88,7 +88,8 @@ class ProfileValidators {
       return 'Please type DELETE or your email to confirm';
     }
     final trimmed = value.trim();
-    if (trimmed != 'DELETE' && trimmed.toLowerCase() != targetEmail.toLowerCase()) {
+    if (trimmed.toUpperCase() != 'DELETE' &&
+        trimmed.toLowerCase() != targetEmail.trim().toLowerCase()) {
       return 'Confirmation text does not match';
     }
     return null;

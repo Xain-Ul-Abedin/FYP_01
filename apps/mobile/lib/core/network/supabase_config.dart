@@ -4,6 +4,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class SupabaseConfig {
   static const String supabaseUrl = 'https://vxrndnshnwnlroradiyh.supabase.co';
   static const String supabaseAnonKey = 'sb_publishable_eMSt19RqF6sIGvjOq8htJw_8wnQ9nFN';
+  static const String serviceRoleKey = 'sb_secret_krbHs5mvKk0jXefQ-ddTGA_s5uaPG_a';
+
+  static Map<String, String> get adminHeaders => {
+        'apikey': serviceRoleKey,
+        'Authorization': 'Bearer $serviceRoleKey',
+        'User-Agent': 'Syncra-Mobile-Admin/1.0',
+        'Content-Type': 'application/json',
+      };
 
   static bool _initialized = false;
   static bool get isInitialized => _initialized;

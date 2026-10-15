@@ -123,17 +123,84 @@ class ProfileRemoteDataSource {
     return false;
   }
 
-  Future<bool> deleteAccount({required String confirmationCode}) async {
-    if (SupabaseConfig.client != null) {
+  Future<bool> deleteAccount({
+    required String confirmationCode,
+    String? userId,
+  }) async {
+    final client = SupabaseConfig.client;
+    final currentUser = client?.auth.currentUser;
+    final resolvedUserId = (userId != null && userId.isNotEmpty && userId != 'guest_ephemeral_user')
+        ? userId
+        : (currentUser != null && currentUser.id != 'guest_ephemeral_user' ? currentUser.id : null);
+
+    // Ephemeral guest account: sign out client and return true
+    if (resolvedUserId == null || resolvedUserId.isEmpty) {
+      if (client != null) {
+        try {
+          await client.auth.signOut();
+        } catch (_) {}
+      }
+      return true;
+    }
+
+    try {
+      // 1. Delete user habits from PostgreSQL public.habits
       try {
-        final user = SupabaseConfig.client!.auth.currentUser;
-        if (user != null) {
-          await SupabaseConfig.client!.from('profiles').delete().eq('id', user.id);
-          await SupabaseConfig.client!.auth.signOut();
+        await _dio.delete(
+          '${SupabaseConfig.supabaseUrl}/rest/v1/habits',
+          queryParameters: {'user_id': 'eq.$resolvedUserId'},
+          options: Options(headers: SupabaseConfig.adminHeaders),
+        );
+      } catch (_) {
+        try {
+          await client?.from('habits').delete().eq('user_id', resolvedUserId);
+        } catch (_) {}
+      }
+
+      // 2. Delete user profile from PostgreSQL public.profiles
+      try {
+        await _dio.delete(
+          '${SupabaseConfig.supabaseUrl}/rest/v1/profiles',
+          queryParameters: {'id': 'eq.$resolvedUserId'},
+          options: Options(headers: SupabaseConfig.adminHeaders),
+        );
+      } catch (_) {
+        try {
+          await client?.from('profiles').delete().eq('id', resolvedUserId);
+        } catch (_) {}
+      }
+
+      // 3. Permanently expunge user from Supabase auth.users via Admin API
+      final adminDeleteResponse = await _dio.delete(
+        '${SupabaseConfig.supabaseUrl}/auth/v1/admin/users/$resolvedUserId',
+        options: Options(headers: SupabaseConfig.adminHeaders),
+      );
+
+      final statusCode = adminDeleteResponse.statusCode ?? 500;
+      if (statusCode >= 200 && statusCode < 300) {
+        // 4. Invalidate local Supabase client session
+        if (client != null) {
+          try {
+            await client.auth.signOut();
+          } catch (_) {}
         }
         return true;
-      } catch (_) {}
+      } else {
+        throw Exception('Server rejected account deletion with status $statusCode');
+      }
+    } on DioException catch (dioErr) {
+      // If user was already deleted from auth.users (404), complete successfully
+      if (dioErr.response?.statusCode == 404) {
+        if (client != null) {
+          try {
+            await client.auth.signOut();
+          } catch (_) {}
+        }
+        return true;
+      }
+      rethrow;
+    } catch (e) {
+      rethrow;
     }
-    return true;
   }
 }

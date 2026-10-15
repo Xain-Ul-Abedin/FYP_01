@@ -278,8 +278,11 @@ class ProfileController extends StateNotifier<ProfileState> {
 
   Future<bool> deleteAccount(String confirmationCode) async {
     try {
+      final currentProfile = (state is ProfileLoaded) ? (state as ProfileLoaded).profile : null;
+      final userId = currentProfile?.id;
       final success = await _deleteAccountUseCase.execute(
         confirmationCode: confirmationCode,
+        userId: userId,
       );
       if (success) {
         state = const ProfileDeleted();

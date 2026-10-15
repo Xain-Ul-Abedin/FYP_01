@@ -80,11 +80,18 @@ class ProfileRepositoryImpl implements ProfileRepository {
   }
 
   @override
-  Future<bool> deleteAccount({required String confirmationCode}) async {
-    try {
-      await _remoteDataSource.deleteAccount(confirmationCode: confirmationCode);
-    } catch (_) {}
-    await _localDataSource.clearProfile();
-    return true;
+  Future<bool> deleteAccount({
+    required String confirmationCode,
+    String? userId,
+  }) async {
+    final success = await _remoteDataSource.deleteAccount(
+      confirmationCode: confirmationCode,
+      userId: userId,
+    );
+    if (success) {
+      await _localDataSource.clearProfile();
+      return true;
+    }
+    return false;
   }
 }

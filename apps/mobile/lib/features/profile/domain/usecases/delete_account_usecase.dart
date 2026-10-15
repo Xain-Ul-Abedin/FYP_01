@@ -5,9 +5,13 @@ class DeleteAccountUseCase {
 
   DeleteAccountUseCase(this._repository);
 
-  Future<bool> execute({required String confirmationCode}) async {
+  Future<bool> execute({
+    required String confirmationCode,
+    String? userId,
+  }) async {
     return await _repository.deleteAccount(
       confirmationCode: confirmationCode,
+      userId: userId,
     );
   }
 }
