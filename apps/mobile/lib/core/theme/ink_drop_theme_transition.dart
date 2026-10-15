@@ -1,19 +1,22 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'colors.dart';
 import 'theme_provider.dart';
 
-/// Realtime Inkdrop Theme Transition Controller
-/// Accurately ported from the Artixain design engine: expands a silky, 120 FPS
-/// real-time ink droplet from the tapped toggle button's screen coordinates,
-/// transitioning the live theme at mid-ripple and fading cleanly across the viewport.
+/// Embedded Real-Time UI Inkdrop Theme Transition Controller
+/// Captures a pixel-perfect GPU snapshot of the active viewport, switches the live
+/// app theme underneath, and expands an organic circular aperture in the old snapshot
+/// directly from the tapped action button's origin. The user sees their actual
+/// new theme UI sweeping outwards in real time with zero fake overlay colors.
 class InkDropThemeTransition {
   static final GlobalKey rootRepaintBoundaryKey = GlobalKey();
   static bool _isTransitioning = false;
 
-  /// Trigger the expanding inkdrop wave originating from the tapped button's coordinates
+  /// Trigger the real-time UI reveal originating from the tapped button's coordinates
   static Future<void> trigger(
     BuildContext context,
     WidgetRef ref, {
@@ -22,10 +25,10 @@ class InkDropThemeTransition {
     if (_isTransitioning) return;
     _isTransitioning = true;
 
-    // Crisp tactile tap feedback
+    // Crisp tactile haptic impact on tap
     HapticFeedback.lightImpact();
 
-    // 1. Resolve Global Screen Coordinates of the Tapped Control
+    // 1. Resolve Global Coordinates of the Tapped Button
     Offset center = origin ?? Offset.zero;
     if (origin == null) {
       try {
@@ -34,7 +37,7 @@ class InkDropThemeTransition {
           center = renderBox.localToGlobal(renderBox.size.center(Offset.zero));
         } else {
           final size = MediaQuery.of(context).size;
-          center = Offset(size.width - 48, 48); // Fallback to top-right
+          center = Offset(size.width - 48, 48);
         }
       } catch (_) {
         final size = MediaQuery.of(context).size;
@@ -42,7 +45,21 @@ class InkDropThemeTransition {
       }
     }
 
+    // 2. Capture GPU Texture Snapshot of the Active Viewport
+    ui.Image? snapshot;
+    try {
+      final boundary = rootRepaintBoundaryKey.currentContext?.findRenderObject()
+          as RenderRepaintBoundary?;
+      if (boundary != null && boundary.hasSize && !boundary.debugNeedsPaint) {
+        final pixelRatio = View.of(context).devicePixelRatio.clamp(1.0, 2.0);
+        snapshot = await boundary.toImage(pixelRatio: pixelRatio);
+      }
+    } catch (_) {
+      snapshot = null;
+    }
+
     if (!context.mounted) {
+      snapshot?.dispose();
       _isTransitioning = false;
       return;
     }
@@ -51,17 +68,26 @@ class InkDropThemeTransition {
     final isCurrentlyDark = ref.read(themeModeProvider.notifier).isDarkMode;
     final targetIsDark = !isCurrentlyDark;
 
-    // 2. Mount the Artixain-Style Realtime Inkdrop Wave Overlay
+    // 3. Immediately Invert the Live App Theme Underneath
+    ref.read(themeModeProvider.notifier).toggleTheme();
+
+    // If snapshotting failed, simply complete without showing a glitchy overlay
+    if (snapshot == null) {
+      _isTransitioning = false;
+      HapticFeedback.lightImpact();
+      return;
+    }
+
+    // 4. Mount the Embedded Real-Time Aperture Overlay
     late OverlayEntry entry;
     entry = OverlayEntry(
-      builder: (ctx) => _ArtixainInkDropOverlayWidget(
+      builder: (ctx) => _EmbeddedRealtimeInkDropWidget(
+        snapshot: snapshot!,
         center: center,
         targetIsDark: targetIsDark,
-        onToggleTheme: () {
-          ref.read(themeModeProvider.notifier).toggleTheme();
-        },
         onCompleted: () {
           entry.remove();
+          snapshot?.dispose();
           _isTransitioning = false;
           HapticFeedback.lightImpact();
         },
@@ -72,66 +98,46 @@ class InkDropThemeTransition {
   }
 }
 
-class _ArtixainInkDropOverlayWidget extends StatefulWidget {
+class _EmbeddedRealtimeInkDropWidget extends StatefulWidget {
+  final ui.Image snapshot;
   final Offset center;
   final bool targetIsDark;
-  final VoidCallback onToggleTheme;
   final VoidCallback onCompleted;
 
-  const _ArtixainInkDropOverlayWidget({
+  const _EmbeddedRealtimeInkDropWidget({
+    required this.snapshot,
     required this.center,
     required this.targetIsDark,
-    required this.onToggleTheme,
     required this.onCompleted,
   });
 
   @override
-  State<_ArtixainInkDropOverlayWidget> createState() =>
-      _ArtixainInkDropOverlayWidgetState();
+  State<_EmbeddedRealtimeInkDropWidget> createState() =>
+      _EmbeddedRealtimeInkDropWidgetState();
 }
 
-class _ArtixainInkDropOverlayWidgetState
-    extends State<_ArtixainInkDropOverlayWidget>
+class _EmbeddedRealtimeInkDropWidgetState
+    extends State<_EmbeddedRealtimeInkDropWidget>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
-  late Animation<double> _radiusAnimation;
-  late Animation<double> _fadeAnimation;
-  bool _hasToggledTheme = false;
+  late Animation<double> _radiusFactor;
 
   @override
   void initState() {
     super.initState();
-    // 650ms duration exactly matching Artixain's 0.65s inkdrop-wave curve
+    // 500ms duration for a silky, smooth real-time expansion
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 650),
+      duration: const Duration(milliseconds: 500),
     );
 
-    // Artixain cubic-bezier(0.22, 1, 0.36, 1) expansion curve
-    _radiusAnimation = CurvedAnimation(
+    _radiusFactor = CurvedAnimation(
       parent: _controller,
       curve: const Cubic(0.22, 1.0, 0.36, 1.0),
     );
 
-    // Fade out cleanly at the end of the expansion (75% -> 100%)
-    _fadeAnimation = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0.75, 1.0, curve: Curves.easeOut),
-    );
-
-    _controller.addListener(() {
-      // Apply theme mid-ripple (~38% progress, matching Artixain's 250ms timer)
-      if (!_hasToggledTheme && _controller.value >= 0.38) {
-        _hasToggledTheme = true;
-        widget.onToggleTheme();
-      }
-    });
-
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed) {
-        if (!_hasToggledTheme) {
-          widget.onToggleTheme();
-        }
         widget.onCompleted();
       }
     });
@@ -148,10 +154,9 @@ class _ArtixainInkDropOverlayWidgetState
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
-    // Calculate hypotenuse to furthest screen corner exactly as in Artixain
     final maxDx = math.max(widget.center.dx, size.width - widget.center.dx);
     final maxDy = math.max(widget.center.dy, size.height - widget.center.dy);
-    final maxRadius = math.sqrt(maxDx * maxDx + maxDy * maxDy) * 1.08 + 32.0;
+    final maxRadius = math.sqrt(maxDx * maxDx + maxDy * maxDy) + 36.0;
 
     return PopScope(
       canPop: false,
@@ -160,15 +165,14 @@ class _ArtixainInkDropOverlayWidgetState
         child: AnimatedBuilder(
           animation: _controller,
           builder: (context, child) {
-            final currentRadius = _radiusAnimation.value * maxRadius;
-            final opacity = (0.96 * (1.0 - _fadeAnimation.value)).clamp(0.0, 0.96);
+            final currentRadius = _radiusFactor.value * maxRadius;
 
             return CustomPaint(
               size: size,
-              painter: _ArtixainInkDropPainter(
+              painter: _EmbeddedAperturePainter(
+                snapshot: widget.snapshot,
                 center: widget.center,
                 radius: currentRadius,
-                opacity: opacity,
                 targetIsDark: widget.targetIsDark,
               ),
             );
@@ -179,61 +183,69 @@ class _ArtixainInkDropOverlayWidgetState
   }
 }
 
-class _ArtixainInkDropPainter extends CustomPainter {
+class _EmbeddedAperturePainter extends CustomPainter {
+  final ui.Image snapshot;
   final Offset center;
   final double radius;
-  final double opacity;
   final bool targetIsDark;
 
-  _ArtixainInkDropPainter({
+  _EmbeddedAperturePainter({
+    required this.snapshot,
     required this.center,
     required this.radius,
-    required this.opacity,
     required this.targetIsDark,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (radius <= 0.5 || opacity <= 0.0) return;
+    // 1. Cut out a circular hole in the old theme snapshot using GPU evenOdd winding
+    // Points outside the circle = winding 1 (drawn)
+    // Points inside the circle = winding 2 (clipped out, revealing the live new UI!)
+    final clipPath = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Rect.fromLTWH(0, 0, size.width, size.height))
+      ..addOval(Rect.fromCircle(center: center, radius: radius.clamp(0.0, double.infinity)));
 
-    // 1. Target Theme Solid Inkdrop Body
-    final dropletColor = targetIsDark
-        ? MatchaColors.obsidian
-        : MatchaColors.lightBg;
+    canvas.save();
+    canvas.clipPath(clipPath);
 
-    final fillPaint = Paint()
-      ..color = dropletColor.withValues(alpha: opacity)
-      ..style = PaintingStyle.fill;
+    final imagePaint = Paint()..filterQuality = FilterQuality.medium;
+    canvas.drawImageRect(
+      snapshot,
+      Rect.fromLTWH(0, 0, snapshot.width.toDouble(), snapshot.height.toDouble()),
+      Rect.fromLTWH(0, 0, size.width, size.height),
+      imagePaint,
+    );
 
-    canvas.drawCircle(center, radius, fillPaint);
+    canvas.restore();
 
-    // 2. Botanical Meniscus Wavefront Rim (Crisp, organic surface tension edge)
-    if (radius > 4.0 && opacity > 0.05) {
+    // 2. Botanical Liquid Surface Tension Wavefront Rim
+    if (radius > 4.0) {
       final rimColor = targetIsDark
           ? MatchaColors.darkMatchaAccent
           : MatchaColors.darkMatchaPrimary;
 
-      // Soft outer bioluminescent glow
+      // Soft bioluminescent glow behind the wavefront rim
       final glowPaint = Paint()
-        ..color = rimColor.withValues(alpha: opacity * 0.35)
+        ..color = rimColor.withValues(alpha: 0.35)
         ..style = PaintingStyle.stroke
         ..strokeWidth = math.min(10.0, radius * 0.12 + 2.0)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
       canvas.drawCircle(center, radius, glowPaint);
 
-      // Sharp liquid surface tension wavefront
+      // Crisp 1.8px liquid surface tension ring
       final meniscusPaint = Paint()
-        ..color = rimColor.withValues(alpha: opacity * 0.85)
+        ..color = rimColor.withValues(alpha: 0.85)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0;
+        ..strokeWidth = 1.8;
       canvas.drawCircle(center, radius, meniscusPaint);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _ArtixainInkDropPainter oldDelegate) {
+  bool shouldRepaint(covariant _EmbeddedAperturePainter oldDelegate) {
     return oldDelegate.radius != radius ||
-        oldDelegate.opacity != opacity ||
+        oldDelegate.snapshot != snapshot ||
         oldDelegate.targetIsDark != targetIsDark;
   }
 }
