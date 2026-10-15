@@ -167,6 +167,26 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
       );
       return;
     }
+    final hasKey = await GeminiService.hasApiKey();
+    final isPlainText = (mimeType == 'text/plain' || mimeType == 'text/csv' || fileName.toLowerCase().endsWith('.csv') || fileName.toLowerCase().endsWith('.txt')) &&
+        customRawMatrix != null &&
+        customRawMatrix.trim().isNotEmpty;
+
+    if (!hasKey && !isPlainText) {
+      if (!mounted) return;
+      HapticFeedback.lightImpact();
+      final keyAdded = await AiSettingsSheet.show(context);
+      if (keyAdded == true) {
+        _startAnalysis(
+          fileName: fileName,
+          customRawMatrix: customRawMatrix,
+          fileSize: fileSize,
+          fileBytes: fileBytes,
+          mimeType: mimeType,
+        );
+      }
+      return;
+    }
 
     HapticFeedback.mediumImpact();
     setState(() {

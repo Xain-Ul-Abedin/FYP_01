@@ -167,6 +167,26 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
       );
       return;
     }
+    final hasKey = await GeminiService.hasApiKey();
+    final isPlainText = (mimeType == 'text/plain' || mimeType == 'text/csv' || mimeType == 'text/markdown' || docName.toLowerCase().endsWith('.txt') || docName.toLowerCase().endsWith('.csv') || docName.toLowerCase().endsWith('.md')) &&
+        customRawText != null &&
+        customRawText.trim().isNotEmpty;
+
+    if (!hasKey && !isPlainText) {
+      if (!mounted) return;
+      HapticFeedback.lightImpact();
+      final keyAdded = await AiSettingsSheet.show(context);
+      if (keyAdded == true) {
+        _startAnalysis(
+          docName: docName,
+          customRawText: customRawText,
+          fileSize: fileSize,
+          fileBytes: fileBytes,
+          mimeType: mimeType,
+        );
+      }
+      return;
+    }
 
     HapticFeedback.mediumImpact();
     setState(() {

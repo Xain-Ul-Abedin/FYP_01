@@ -9,7 +9,7 @@ import '../../../../core/widgets/syncra_top_bar.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/presentation/providers/auth_state.dart';
 import '../../../avatar/presentation/providers/avatar_provider.dart';
-import '../../../avatar/presentation/widgets/avatar_customizer_sheet.dart';
+import '../../../avatar/presentation/widgets/profile_picture_picker_sheet.dart';
 import '../../../avatar/presentation/widgets/student_avatar_widget.dart';
 import '../../../habits/presentation/providers/habits_provider.dart';
 import '../../../habits/presentation/screens/focus_timer_screen.dart';
@@ -127,7 +127,7 @@ class HomeScreen extends ConsumerWidget {
                         Row(
                           children: [
                             GestureDetector(
-                              onTap: () => AvatarCustomizerSheet.show(context),
+                              onTap: () => ProfilePicturePickerSheet.show(context),
                               child: Stack(
                                 alignment: Alignment.bottomRight,
                                 children: [

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -89,45 +88,14 @@ class EmbeddedMicroSlmEngine {
     return '${prefix}_${micro}_${_taskSequence}_$salt';
   }
 
-  /// Extracts readable text content from uploaded files (.txt, .csv, .md, etc.)
+  /// Extracts readable text content from uploaded files (.txt, .csv, .md)
   static Future<String> extractTextFromFile(File file, String fileName) async {
     final lower = fileName.toLowerCase();
     try {
       if (lower.endsWith('.txt') || lower.endsWith('.csv') || lower.endsWith('.md')) {
         return await file.readAsString();
       }
-
-      final bytes = await file.readAsBytes();
-
-      // For DOCX files (which are zipped XML archives), extract text runs inside <w:t> tags
-      if (lower.endsWith('.docx') || lower.endsWith('.doc')) {
-        final decoded = utf8.decode(bytes, allowMalformed: true);
-        final wtRegex = RegExp(r'<w:t[^>]*>(.*?)</w:t>', dotAll: true);
-        final matches = wtRegex.allMatches(decoded).map((m) => m.group(1)).whereType<String>().toList();
-        if (matches.isNotEmpty) {
-          return matches.join(' ');
-        }
-      }
-
-      // For PDF files, extract text tokens from text objects
-      if (lower.endsWith('.pdf')) {
-        final decoded = utf8.decode(bytes, allowMalformed: true);
-        final tjRegex = RegExp(r'\((.*?)\)\s*Tj', dotAll: true);
-        final matches = tjRegex.allMatches(decoded).map((m) => m.group(1)).whereType<String>().toList();
-        if (matches.isNotEmpty) {
-          return matches.join(' ');
-        }
-      }
-
-      // Fallback: extract ASCII string sequences of length >= 4
-      final rawDecoded = utf8.decode(bytes, allowMalformed: true);
-      final wordTokens = RegExp(r'[A-Za-z0-9_\-\.\:\,\ \(\)\[\]]{4,}')
-          .allMatches(rawDecoded)
-          .map((m) => m.group(0))
-          .whereType<String>()
-          .take(500)
-          .join(' ');
-      return wordTokens;
+      return '';
     } catch (_) {
       return '';
     }
@@ -143,7 +111,7 @@ class EmbeddedMicroSlmEngine {
   }) async {
     final hasKey = await GeminiService.hasApiKey();
 
-    if (hasKey || (fileBytes != null && fileBytes.isNotEmpty)) {
+    if (hasKey) {
       try {
         return await GeminiService.parseDocumentToTasks(
           text: rawContent,
@@ -152,12 +120,11 @@ class EmbeddedMicroSlmEngine {
           docName: documentName,
         );
       } catch (e) {
-        // If it was an explicit API key missing or quota error, rethrow so UI presents actionable dialog
         if (e is GeminiApiKeyMissingException || e is GeminiQuotaExceededException) {
           rethrow;
         }
-        // If text content is available, fallback to local semantic text parsing
-        if (rawContent != null && rawContent.trim().isNotEmpty) {
+        final isPlain = (mimeType == 'text/plain' || mimeType == 'text/csv' || documentName.toLowerCase().endsWith('.txt') || documentName.toLowerCase().endsWith('.csv'));
+        if (isPlain && rawContent != null && rawContent.trim().isNotEmpty) {
           final localTasks = parseDocumentToTasksLocal(
             rawContent: rawContent,
             documentName: documentName,
@@ -168,8 +135,9 @@ class EmbeddedMicroSlmEngine {
       }
     }
 
-    // If no API key configured, check if local plaintext parsing can extract actual lines
-    if (rawContent != null && rawContent.trim().isNotEmpty) {
+    // If no API key configured, only allow genuine plain-text / CSV documents locally
+    final isPlain = (mimeType == 'text/plain' || mimeType == 'text/csv' || documentName.toLowerCase().endsWith('.txt') || documentName.toLowerCase().endsWith('.csv'));
+    if (isPlain && rawContent != null && rawContent.trim().isNotEmpty) {
       final localTasks = parseDocumentToTasksLocal(
         rawContent: rawContent,
         documentName: documentName,
@@ -179,7 +147,7 @@ class EmbeddedMicroSlmEngine {
       }
     }
 
-    // Zero dummy data: Throw exception requesting API key configuration
+    // Multimodal binary files (PDF, images, DOCX) require Gemini 2.0 Flash API key
     throw const GeminiApiKeyMissingException();
   }
 
@@ -241,7 +209,7 @@ class EmbeddedMicroSlmEngine {
   }) async {
     final hasKey = await GeminiService.hasApiKey();
 
-    if (hasKey || (fileBytes != null && fileBytes.isNotEmpty)) {
+    if (hasKey) {
       try {
         return await GeminiService.parseTimetableMatrix(
           text: rawContent,
@@ -253,7 +221,8 @@ class EmbeddedMicroSlmEngine {
         if (e is GeminiApiKeyMissingException || e is GeminiQuotaExceededException) {
           rethrow;
         }
-        if (rawContent != null && rawContent.trim().isNotEmpty) {
+        final isPlain = (mimeType == 'text/plain' || mimeType == 'text/csv' || fileName.toLowerCase().endsWith('.csv') || fileName.toLowerCase().endsWith('.txt'));
+        if (isPlain && rawContent != null && rawContent.trim().isNotEmpty) {
           final local = parseTimetableMatrixLocal(
             rawContent: rawContent,
             fileName: fileName,
@@ -264,7 +233,8 @@ class EmbeddedMicroSlmEngine {
       }
     }
 
-    if (rawContent != null && rawContent.trim().isNotEmpty) {
+    final isPlain = (mimeType == 'text/plain' || mimeType == 'text/csv' || fileName.toLowerCase().endsWith('.csv') || fileName.toLowerCase().endsWith('.txt'));
+    if (isPlain && rawContent != null && rawContent.trim().isNotEmpty) {
       final local = parseTimetableMatrixLocal(
         rawContent: rawContent,
         fileName: fileName,

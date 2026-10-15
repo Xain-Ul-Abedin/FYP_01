@@ -28,7 +28,7 @@ class BentoAcademicGrid extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  'Academic Command',
+                  'Study Hub',
                   style: TextStyle(
                     color: textPrimary,
                     fontSize: 18,
@@ -38,9 +38,9 @@ class BentoAcademicGrid extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 const InfoTooltipButton(
-                  title: 'Academic Command Radar',
+                  title: 'Study Hub Overview',
                   description:
-                      'Live 2x2 bento overview linking your active coursework, timetable radar, velocity index, and study squads.',
+                      'Live 2x2 overview linking your active coursework, timetable schedule, study pace, and study squads.',
                   bulletPoints: [
                     'Coursework Sprints tracks active module assignments and deadlines',
                     'Timetable Radar displays upcoming lectures and lab allocations',

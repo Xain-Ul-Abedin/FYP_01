@@ -88,6 +88,11 @@ class _AiSettingsSheetState extends State<AiSettingsSheet> {
         _statusSuccess = true;
       });
       HapticFeedback.heavyImpact();
+      Future.delayed(const Duration(milliseconds: 850), () {
+        if (mounted) {
+          Navigator.of(context).pop(true);
+        }
+      });
     } else {
       setState(() {
         _isTesting = false;
