@@ -23,16 +23,15 @@ FYP_01/
 │   └── admin/                   # Next.js 14+ SuperAdmin CRM & Central REST API Gateway
 │       └── src/app/             # App Router pages (Live OTP, Student CRM, Sparks Ledger)
 ├── Docs/
-│   ├── PROJECT_CHARTER.md       # Project Charter & Problem Statement
-│   ├── USER_PERSONAS.md         # Detailed Student Persona Profiles & Empathy Maps
-│   ├── SRS.md                   # Full IEEE Std 830 Master Engineering Specification (Markdown)
-│   ├── SRS.docx                 # Master IEEE Std 830 FYP Engineering Specification (Word)
-│   ├── BRD.md                   # Business Requirements Document (Markdown)
-│   ├── BRD.docx                 # Business Requirements Document (Word)
-│   ├── HIGH_LEVEL_ARCHITECTURE.md # 4-Tier Topology, DFD Level 0/1 & Zero-Cost Cloud Specification
-│   └── LAB_REPORTS_WEEKS_01_TO_08.md # Consolidated Weekly Lab Reports (Weeks 01-08)
+│   ├── 01_Project_Charter/        # Project Charter & Problem Statement (.md & .docx)
+│   ├── 02_User_Personas/          # Detailed Student Persona Profiles (.md & .docx)
+│   ├── 03_SRS/                    # Master IEEE 830: SRS v1.0 (Baseline) & SRS v1.1 (Prototype Reverse-Engineered) (.md & .docx)
+│   ├── 04_BRD/                    # Business Requirements: BRD v1.0 (Baseline) & BRD v1.1 (Prototype Reverse-Engineered) (.md & .docx)
+│   ├── 05_Architecture/           # 4-Tier Topology, DFD Level 0/1 & Zero-Cost Cloud Specification (.md & .docx)
+│   ├── 06_Lab_Reports/            # Consolidated Weekly Lab Reports Weeks 01 to 08 (.md & .docx)
+│   └── 07_Engineering_Artifacts/  # SQA Test Cases, Use Cases, and WBS Workbooks (.xlsx)
 ├── Deliverables/
-│   └── app-release.apk          # Automated release APK drop target
+│   └── app-release.apk            # Automated release APK drop target
 └── README.md
 ```
 
