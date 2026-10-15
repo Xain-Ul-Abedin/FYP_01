@@ -34,9 +34,7 @@ class _AvatarCustomizerSheetState extends ConsumerState<AvatarCustomizerSheet> {
     final textSecondary = isDark ? MatchaColors.darkTextSecondary : MatchaColors.lightTextSecondary;
 
     return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.88,
-      ),
+      height: MediaQuery.of(context).size.height * 0.85,
       decoration: BoxDecoration(
         color: bg,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
@@ -46,7 +44,6 @@ class _AvatarCustomizerSheetState extends ConsumerState<AvatarCustomizerSheet> {
         ),
       ),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         children: [
           // 1. Drag Handle
           const SizedBox(height: 12),
@@ -200,77 +197,80 @@ class _AvatarCustomizerSheetState extends ConsumerState<AvatarCustomizerSheet> {
             child: _buildPfpCatalog(avatarState, isDark, textPrimary, textSecondary),
           ),
 
-          // 5. Bottom Action Bar
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF131715) : Colors.white,
-              border: Border(
-                top: BorderSide(
-                  color: isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder,
+          // 5. Bottom Action Bar with Material You 50% Radius Pills & Safe Insets
+          SafeArea(
+            top: false,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF131715) : Colors.white,
+                border: Border(
+                  top: BorderSide(
+                    color: isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder,
+                  ),
                 ),
               ),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      side: BorderSide(
-                        color: isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        side: BorderSide(
+                          color: isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder,
+                        ),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
                       ),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      icon: const Icon(Icons.shuffle_rounded, size: 18),
+                      label: Text(
+                        'Surprise Me',
+                        style: GoogleFonts.lexend(fontWeight: FontWeight.w600),
+                      ),
+                      onPressed: () => _randomizeAvatar(avatarState),
                     ),
-                    icon: const Icon(Icons.shuffle_rounded, size: 18),
-                    label: Text(
-                      'Surprise Me',
-                      style: GoogleFonts.lexend(fontWeight: FontWeight.w600),
-                    ),
-                    onPressed: () => _randomizeAvatar(avatarState),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: MatchaColors.matchaPrimary,
-                      foregroundColor: const Color(0xFF151C16),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      elevation: 0,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaPrimary,
+                        foregroundColor: const Color(0xFF151C16),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+                        elevation: 0,
+                      ),
+                      icon: avatarState.isSaving
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF151C16)),
+                            )
+                          : const Icon(Icons.check_rounded, size: 20),
+                      label: Text(
+                        avatarState.isSaving ? 'Syncing...' : 'Save & Equip',
+                        style: GoogleFonts.lexend(fontWeight: FontWeight.bold),
+                      ),
+                      onPressed: avatarState.isSaving
+                          ? null
+                          : () async {
+                              final messenger = ScaffoldMessenger.of(context);
+                              final nav = Navigator.of(context);
+                              await ref.read(avatarProvider.notifier).saveCurrentAvatar();
+                              if (mounted) {
+                                messenger.showSnackBar(
+                                  SnackBar(
+                                    content: const Text('Avatar synchronized successfully!'),
+                                    backgroundColor: isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaPrimary,
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                                nav.pop();
+                              }
+                            },
                     ),
-                    icon: avatarState.isSaving
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.check_rounded, size: 20),
-                    label: Text(
-                      avatarState.isSaving ? 'Syncing...' : 'Save & Equip',
-                      style: GoogleFonts.lexend(fontWeight: FontWeight.bold),
-                    ),
-                    onPressed: avatarState.isSaving
-                        ? null
-                        : () async {
-                            final messenger = ScaffoldMessenger.of(context);
-                            final nav = Navigator.of(context);
-                            await ref.read(avatarProvider.notifier).saveCurrentAvatar();
-                            if (mounted) {
-                              messenger.showSnackBar(
-                                const SnackBar(
-                                  content: Text('Avatar synchronized successfully!'),
-                                  backgroundColor: MatchaColors.matchaPrimary,
-                                  duration: Duration(seconds: 2),
-                                ),
-                              );
-                              nav.pop();
-                            }
-                          },
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -312,21 +312,22 @@ class _AvatarCustomizerSheetState extends ConsumerState<AvatarCustomizerSheet> {
           ),
           const SizedBox(height: 10),
 
-          // Free Starters Grid
+          // Free Starters Grid with Calibrated Aspect Ratio
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 5,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 0.85,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+              childAspectRatio: 0.70,
             ),
             itemCount: 5,
             itemBuilder: (context, index) {
               final pfp = pfps[index];
               final isSelected = avatarState.currentConfig.isPfpMode &&
                   avatarState.currentConfig.selectedPfp == pfp.id;
+              final accentColor = isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaPrimary;
 
               return GestureDetector(
                 onTap: () {
@@ -335,24 +336,42 @@ class _AvatarCustomizerSheetState extends ConsumerState<AvatarCustomizerSheet> {
                 },
                 child: Column(
                   children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: isSelected
-                              ? MatchaColors.matchaPrimary
-                              : (isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder),
-                          width: isSelected ? 3.0 : 1.2,
+                    Stack(
+                      alignment: Alignment.topRight,
+                      children: [
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isSelected
+                                  ? accentColor
+                                  : (isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder),
+                              width: isSelected ? 2.5 : 1.2,
+                            ),
+                          ),
+                          child: ClipOval(
+                            child: Image.asset(
+                              pfp.assetPath,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
                         ),
-                      ),
-                      child: ClipOval(
-                        child: Image.asset(
-                          pfp.assetPath,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
+                        if (isSelected)
+                          Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              color: accentColor,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.check_rounded,
+                              size: 10,
+                              color: Color(0xFF151C16),
+                            ),
+                          ),
+                      ],
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -360,10 +379,11 @@ class _AvatarCustomizerSheetState extends ConsumerState<AvatarCustomizerSheet> {
                       style: GoogleFonts.lexend(
                         fontSize: 9.5,
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                        color: isSelected ? MatchaColors.matchaPrimary : textSecondary,
+                        color: isSelected ? accentColor : textSecondary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
                     ),
                   ],
                 ),
@@ -392,7 +412,7 @@ class _AvatarCustomizerSheetState extends ConsumerState<AvatarCustomizerSheet> {
           ),
           const SizedBox(height: 10),
 
-          // Premium Grid
+          // Premium Grid with Calibrated Aspect Ratio
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -400,7 +420,7 @@ class _AvatarCustomizerSheetState extends ConsumerState<AvatarCustomizerSheet> {
               crossAxisCount: 3,
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
-              childAspectRatio: 0.85,
+              childAspectRatio: 0.76,
             ),
             itemCount: pfps.length - 5,
             itemBuilder: (context, index) {
@@ -408,6 +428,7 @@ class _AvatarCustomizerSheetState extends ConsumerState<AvatarCustomizerSheet> {
               final isUnlocked = unlockedPfpIds.contains(pfp.id);
               final isSelected = avatarState.currentConfig.isPfpMode &&
                   avatarState.currentConfig.selectedPfp == pfp.id;
+              final accentColor = isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaPrimary;
 
               return GestureDetector(
                 onTap: () {
@@ -427,7 +448,7 @@ class _AvatarCustomizerSheetState extends ConsumerState<AvatarCustomizerSheet> {
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(
                       color: isSelected
-                          ? MatchaColors.matchaPrimary
+                          ? accentColor
                           : (isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder),
                       width: isSelected ? 2.5 : 1.0,
                     ),
@@ -522,6 +543,7 @@ class _AvatarCustomizerSheetState extends ConsumerState<AvatarCustomizerSheet> {
   }
 
   void _showUnlockPfpDialog(BuildContext context, GlassBubblePfp pfp) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showDialog(
       context: context,
       builder: (dialogCtx) => AlertDialog(
@@ -561,9 +583,11 @@ class _AvatarCustomizerSheetState extends ConsumerState<AvatarCustomizerSheet> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: MatchaColors.matchaPrimary,
+              backgroundColor: isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaPrimary,
               foregroundColor: const Color(0xFF151C16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+              elevation: 0,
             ),
             onPressed: () async {
               final messenger = ScaffoldMessenger.of(context);
@@ -572,7 +596,7 @@ class _AvatarCustomizerSheetState extends ConsumerState<AvatarCustomizerSheet> {
               messenger.showSnackBar(
                 SnackBar(
                   content: Text(success ? 'Unlocked ${pfp.title}!' : 'Insufficient Sparks balance'),
-                  backgroundColor: success ? MatchaColors.matchaPrimary : Colors.redAccent,
+                  backgroundColor: success ? (isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaPrimary) : Colors.redAccent,
                 ),
               );
             },

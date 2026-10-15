@@ -1,17 +1,15 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'colors.dart';
 import 'theme_provider.dart';
 
 /// Submerged Real-Time Ink Drop Theme Transition Controller
-/// Captures a GPU texture snapshot of the current screen, flips the live theme
-/// immediately underneath, and expands an organic fluid aperture from the tap
-/// coordinates to reveal the live target theme in real-time beneath a viscous
-/// matcha ink meniscus.
+/// Expands an organic fluid matcha ink droplet from the tapped control's
+/// coordinates across the viewport, synchronizing theme inversion as the droplet
+/// blankets the screen, and smoothly dissipating with pure 120 FPS GPU rendering.
 class InkDropThemeTransition {
   static final GlobalKey rootRepaintBoundaryKey = GlobalKey();
   static bool _isTransitioning = false;
@@ -45,21 +43,7 @@ class InkDropThemeTransition {
       }
     }
 
-    // 3. Capture GPU Texture Snapshot of the Current Viewport
-    ui.Image? snapshot;
-    try {
-      final boundary = rootRepaintBoundaryKey.currentContext?.findRenderObject()
-          as RenderRepaintBoundary?;
-      if (boundary != null && boundary.hasSize && !boundary.debugNeedsPaint) {
-        final pixelRatio = View.of(context).devicePixelRatio.clamp(1.0, 2.0);
-        snapshot = await boundary.toImage(pixelRatio: pixelRatio);
-      }
-    } catch (_) {
-      snapshot = null;
-    }
-
     if (!context.mounted) {
-      snapshot?.dispose();
       _isTransitioning = false;
       return;
     }
@@ -68,19 +52,17 @@ class InkDropThemeTransition {
     final isCurrentlyDark = ref.read(themeModeProvider.notifier).isDarkMode;
     final targetIsDark = !isCurrentlyDark;
 
-    // 4. Immediately Invert the Live App Theme Underneath
-    ref.read(themeModeProvider.notifier).toggleTheme();
-
-    // 5. Mount the Submerged Liquid Aperture Overlay
+    // 3. Mount the Submerged Liquid Aperture Overlay
     late OverlayEntry entry;
     entry = OverlayEntry(
       builder: (ctx) => _SubmergedInkDropOverlayWidget(
-        snapshot: snapshot,
         center: center,
         targetIsDark: targetIsDark,
+        onToggleTheme: () {
+          ref.read(themeModeProvider.notifier).toggleTheme();
+        },
         onCompleted: () {
           entry.remove();
-          snapshot?.dispose();
           _isTransitioning = false;
           // Settling Haptic Pulse as the Droplet Clears the Viewport
           HapticFeedback.lightImpact();
@@ -93,15 +75,15 @@ class InkDropThemeTransition {
 }
 
 class _SubmergedInkDropOverlayWidget extends StatefulWidget {
-  final ui.Image? snapshot;
   final Offset center;
   final bool targetIsDark;
+  final VoidCallback onToggleTheme;
   final VoidCallback onCompleted;
 
   const _SubmergedInkDropOverlayWidget({
-    required this.snapshot,
     required this.center,
     required this.targetIsDark,
+    required this.onToggleTheme,
     required this.onCompleted,
   });
 
@@ -116,27 +98,40 @@ class _SubmergedInkDropOverlayWidgetState
   late AnimationController _controller;
   late Animation<double> _radiusFactor;
   late Animation<double> _fadeAnimation;
+  bool _hasToggledTheme = false;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 520),
+      duration: const Duration(milliseconds: 440),
     );
 
     _radiusFactor = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.0, 0.92, curve: Curves.easeInOutCubic),
+      curve: Curves.easeOutCubic,
     );
 
     _fadeAnimation = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.88, 1.0, curve: Curves.easeOut),
+      curve: const Interval(0.80, 1.0, curve: Curves.easeIn),
     );
+
+    _controller.addListener(() {
+      // Invert the live theme right when the droplet blankets the central viewport (~52%)
+      if (!_hasToggledTheme && _controller.value >= 0.52) {
+        _hasToggledTheme = true;
+        widget.onToggleTheme();
+      }
+    });
 
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed) {
+        // Fallback toggle if not yet toggled
+        if (!_hasToggledTheme) {
+          widget.onToggleTheme();
+        }
         widget.onCompleted();
       }
     });
@@ -155,7 +150,7 @@ class _SubmergedInkDropOverlayWidgetState
     final size = MediaQuery.of(context).size;
     final maxDx = math.max(widget.center.dx, size.width - widget.center.dx);
     final maxDy = math.max(widget.center.dy, size.height - widget.center.dy);
-    final maxRadius = math.sqrt(maxDx * maxDx + maxDy * maxDy) + 36.0;
+    final maxRadius = math.sqrt(maxDx * maxDx + maxDy * maxDy) + 48.0;
 
     return PopScope(
       canPop: false,
@@ -167,17 +162,14 @@ class _SubmergedInkDropOverlayWidgetState
             final currentRadius = _radiusFactor.value * maxRadius;
             final opacity = (1.0 - _fadeAnimation.value).clamp(0.0, 1.0);
 
-            return Opacity(
-              opacity: opacity,
-              child: CustomPaint(
-                size: size,
-                painter: _SubmergedAperturePainter(
-                  snapshot: widget.snapshot,
-                  center: widget.center,
-                  radius: currentRadius,
-                  progress: _controller.value,
-                  targetIsDark: widget.targetIsDark,
-                ),
+            return CustomPaint(
+              size: size,
+              painter: _SubmergedInkDropPainter(
+                center: widget.center,
+                radius: currentRadius,
+                progress: _controller.value,
+                opacity: opacity,
+                targetIsDark: widget.targetIsDark,
               ),
             );
           },
@@ -187,28 +179,28 @@ class _SubmergedInkDropOverlayWidgetState
   }
 }
 
-class _SubmergedAperturePainter extends CustomPainter {
-  final ui.Image? snapshot;
+class _SubmergedInkDropPainter extends CustomPainter {
   final Offset center;
   final double radius;
   final double progress;
+  final double opacity;
   final bool targetIsDark;
 
-  _SubmergedAperturePainter({
-    required this.snapshot,
+  _SubmergedInkDropPainter({
     required this.center,
     required this.radius,
     required this.progress,
+    required this.opacity,
     required this.targetIsDark,
   });
 
   Path _buildOrganicLiquidPath(Offset center, double radius, double progress) {
     if (radius <= 0) return Path();
     final path = Path();
-    const int segments = 48;
-    // Harmonic surface tension dampens as droplet expands
-    final waveAmplitude = 3.2 * (1.0 - progress);
-    final phase = progress * 4.0 * math.pi;
+    const int segments = 40;
+    // Harmonic surface tension wave dampening as droplet sweeps outwards
+    final waveAmplitude = 4.0 * (1.0 - progress.clamp(0.0, 1.0));
+    final phase = progress * 3.5 * math.pi;
 
     for (int i = 0; i < segments; i++) {
       final theta = (i * 2.0 * math.pi) / segments;
@@ -227,71 +219,73 @@ class _SubmergedAperturePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final fullScreenPath = Path()
-      ..addRect(Rect.fromLTWH(0, 0, size.width, size.height));
-    final holePath = _buildOrganicLiquidPath(center, radius, progress);
-    final clipPath = Path.combine(PathOperation.difference, fullScreenPath, holePath);
+    if (radius <= 1.0 || opacity <= 0.0) return;
 
-    // 1. Render Old Snapshot Outside the Expanding Aperture Hole
-    canvas.save();
-    canvas.clipPath(clipPath);
+    final dropletPath = _buildOrganicLiquidPath(center, radius, progress);
 
-    if (snapshot != null) {
-      final imagePaint = Paint()..filterQuality = FilterQuality.medium;
-      canvas.drawImageRect(
-        snapshot!,
-        Rect.fromLTWH(0, 0, snapshot!.width.toDouble(), snapshot!.height.toDouble()),
-        Rect.fromLTWH(0, 0, size.width, size.height),
-        imagePaint,
+    // 1. Organic Ink Droplet Fill with Botanical Radial Gradient
+    final inkFillPaint = Paint()
+      ..style = PaintingStyle.fill
+      ..shader = ui.Gradient.radial(
+        center,
+        radius.clamp(1.0, double.infinity),
+        targetIsDark
+            ? [
+                MatchaColors.obsidian.withValues(alpha: opacity),
+                MatchaColors.surfaceCharcoal.withValues(alpha: opacity * 0.98),
+                MatchaColors.darkMatchaSecondary.withValues(alpha: opacity * 0.92),
+              ]
+            : [
+                MatchaColors.lightBg.withValues(alpha: opacity),
+                MatchaColors.lightBgSurface.withValues(alpha: opacity * 0.98),
+                MatchaColors.lightBorder.withValues(alpha: opacity * 0.92),
+              ],
+        const [0.0, 0.70, 1.0],
       );
-    } else {
-      // Fallback: solid shade if snapshotting was unavailable
-      final fallbackPaint = Paint()
-        ..color = targetIsDark ? MatchaColors.lightBg : MatchaColors.obsidian
-        ..style = PaintingStyle.fill;
-      canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), fallbackPaint);
-    }
-    canvas.restore();
 
-    // 2. Viscous Matcha Ink Wavefront Meniscus (Around the Aperture Rim)
+    canvas.drawPath(dropletPath, inkFillPaint);
+
+    // 2. Viscous Meniscus Rim Wavefront (Glowing Botanical Edge)
     if (radius > 4.0) {
-      final alpha = (1.0 - (progress - 0.88).clamp(0.0, 0.12) / 0.12).clamp(0.0, 1.0);
+      final ringAlpha = (opacity * 0.95).clamp(0.0, 1.0);
 
-      // A. Soft Bioluminescent Matcha Glow
+      // A. Bioluminescent Botanical Glow
       final glowPaint = Paint()
         ..color = (targetIsDark
-                ? MatchaColors.appleMint
+                ? MatchaColors.darkMatchaAccent
                 : MatchaColors.darkMatchaPrimary)
-            .withAlpha((130 * alpha).round())
+            .withValues(alpha: 0.55 * ringAlpha)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = math.min(16.0, radius * 0.2 + 4.0)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
-      canvas.drawPath(holePath, glowPaint);
+        ..strokeWidth = math.min(14.0, radius * 0.15 + 3.0)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
+      canvas.drawPath(dropletPath, glowPaint);
 
-      // B. Viscous Liquid Surface Tension Ring
+      // B. Sharp Liquid Surface Tension Ring
       final meniscusPaint = Paint()
         ..color = (targetIsDark
                 ? MatchaColors.darkMatchaPrimary
                 : MatchaColors.matchaDeep)
-            .withAlpha((230 * alpha).round())
+            .withValues(alpha: 0.90 * ringAlpha)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.8;
-      canvas.drawPath(holePath, meniscusPaint);
+        ..strokeWidth = 2.4;
+      canvas.drawPath(dropletPath, meniscusPaint);
 
       // C. Delicate Inner Refraction Meniscus
       final highlightPaint = Paint()
-        ..color = (targetIsDark ? Colors.white : MatchaColors.softMint)
-            .withAlpha((115 * alpha).round())
+        ..color = (targetIsDark ? Colors.white : MatchaColors.darkMatchaAccent)
+            .withValues(alpha: 0.60 * ringAlpha)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.2;
-      canvas.drawPath(holePath, highlightPaint);
+      canvas.drawPath(dropletPath, highlightPaint);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _SubmergedAperturePainter oldDelegate) {
+  bool shouldRepaint(covariant _SubmergedInkDropPainter oldDelegate) {
     return oldDelegate.radius != radius ||
         oldDelegate.progress != progress ||
-        oldDelegate.snapshot != snapshot;
+        oldDelegate.opacity != opacity ||
+        oldDelegate.targetIsDark != targetIsDark;
   }
 }
+
