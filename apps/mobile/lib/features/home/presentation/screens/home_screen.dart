@@ -11,9 +11,11 @@ import '../../../auth/presentation/providers/auth_state.dart';
 import '../../../avatar/presentation/providers/avatar_provider.dart';
 import '../../../avatar/presentation/widgets/avatar_customizer_sheet.dart';
 import '../../../avatar/presentation/widgets/student_avatar_widget.dart';
+import '../../../habits/presentation/providers/habits_provider.dart';
 import '../../../habits/presentation/screens/focus_timer_screen.dart';
 import '../../../habits/presentation/screens/habits_screen.dart';
 import '../../../habits/presentation/screens/streak_calendar_screen.dart';
+import '../../../habits/presentation/widgets/habit_form_sheet.dart';
 import '../../../profile/presentation/providers/profile_provider.dart';
 import '../../../profile/presentation/providers/profile_state.dart';
 import '../../../squads/presentation/screens/squads_screen.dart';
@@ -388,7 +390,7 @@ class HomeScreen extends ConsumerWidget {
                       .slideY(begin: 0.05, end: 0, curve: Curves.easeOutQuad),
                   const SizedBox(height: 20),
 
-                  // 9. Interactive Habit & Focus Sprints Card
+                  // 9. Interactive Habit & Focus Sprints Card (Full Action CRUD)
                   HabitListCard(
                     habits: summary.habits,
                     onToggle: (habitId) {
@@ -403,6 +405,60 @@ class HomeScreen extends ConsumerWidget {
                           ref
                               .read(homeControllerProvider.notifier)
                               .addHabit(title, category, duration);
+                        },
+                      );
+                    },
+                    onDelete: (habit) {
+                      ref.read(homeControllerProvider.notifier).deleteHabit(habit.id);
+                      ref.read(habitsControllerProvider.notifier).deleteHabit(habit.id);
+
+                      ScaffoldMessenger.of(context).clearSnackBars();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          duration: const Duration(seconds: 3),
+                          content: Text(
+                            'Habit "${habit.title}" deleted',
+                            style: GoogleFonts.lexend(fontSize: 13),
+                          ),
+                          action: SnackBarAction(
+                            label: 'Undo',
+                            textColor: isDark ? MatchaColors.darkMatchaAccent : MatchaColors.matchaPrimary,
+                            onPressed: () {
+                              ref.read(homeControllerProvider.notifier).restoreHabit(habit);
+                              ref.read(habitsControllerProvider.notifier).restoreHabit(habit);
+                            },
+                          ),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    },
+                    onEdit: (habit) {
+                      HabitFormSheet.show(
+                        context,
+                        initialHabit: habit,
+                        onSave: ({required title, required category, required durationMinutes}) {
+                          ref.read(homeControllerProvider.notifier).updateHabit(habit.id, title, category, durationMinutes);
+                          final updated = habit.copyWith(title: title, category: category, targetDurationMinutes: durationMinutes);
+                          ref.read(habitsControllerProvider.notifier).updateHabit(updated);
+                        },
+                        onDelete: () {
+                          ref.read(homeControllerProvider.notifier).deleteHabit(habit.id);
+                          ref.read(habitsControllerProvider.notifier).deleteHabit(habit.id);
+                        },
+                      );
+                    },
+                    onTap: (habit) {
+                      HabitFormSheet.show(
+                        context,
+                        initialHabit: habit,
+                        onSave: ({required title, required category, required durationMinutes}) {
+                          ref.read(homeControllerProvider.notifier).updateHabit(habit.id, title, category, durationMinutes);
+                          final updated = habit.copyWith(title: title, category: category, targetDurationMinutes: durationMinutes);
+                          ref.read(habitsControllerProvider.notifier).updateHabit(updated);
+                        },
+                        onDelete: () {
+                          ref.read(homeControllerProvider.notifier).deleteHabit(habit.id);
+                          ref.read(habitsControllerProvider.notifier).deleteHabit(habit.id);
                         },
                       );
                     },

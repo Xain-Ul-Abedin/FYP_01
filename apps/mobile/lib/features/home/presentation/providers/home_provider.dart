@@ -198,6 +198,41 @@ class HomeController extends StateNotifier<HomeState> {
     } catch (_) {}
   }
 
+  Future<void> addHabitsBatch(List<HabitItem> newHabits) async {
+    if (state is! HomeLoaded || newHabits.isEmpty) return;
+    final currentSummary = (state as HomeLoaded).summary;
+    final updatedHabits = [...currentSummary.habits, ...newHabits];
+    final completed = updatedHabits.where((h) => h.isDone).length;
+    final total = updatedHabits.length;
+    final pct = total > 0 ? ((completed / total) * 100).round() : 0;
+
+    final updatedSummary = currentSummary.copyWith(
+      habits: updatedHabits,
+      totalHabitsCount: total,
+      completedHabitsCount: completed,
+      dailyGoalPercentage: pct,
+    );
+    state = HomeLoaded(updatedSummary);
+
+    // Persist locally
+    await _localDataSource.saveHomeSummary(
+      HomeSummaryModel.fromEntity(updatedSummary),
+      userId: _activeUserId,
+    );
+
+    // Synchronize to remote if student session
+    for (final h in newHabits) {
+      try {
+        await _addQuickHabitUseCase(
+          title: h.title,
+          category: h.category,
+          targetDurationMinutes: h.targetDurationMinutes,
+          userId: _activeUserId,
+        );
+      } catch (_) {}
+    }
+  }
+
   Future<void> updateHabit(String habitId, String title, String category, int duration) async {
     if (state is! HomeLoaded) return;
     final currentSummary = (state as HomeLoaded).summary;

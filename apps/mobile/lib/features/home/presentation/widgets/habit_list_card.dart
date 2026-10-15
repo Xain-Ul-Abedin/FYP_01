@@ -2,18 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../habits/presentation/widgets/delete_confirmation_modal.dart';
 import '../../domain/entities/habit_item.dart';
 
 class HabitListCard extends StatelessWidget {
   final List<HabitItem> habits;
   final Function(String habitId) onToggle;
   final VoidCallback onAddNew;
+  final Function(HabitItem habit)? onEdit;
+  final Function(HabitItem habit)? onDelete;
+  final Function(HabitItem habit)? onTap;
 
   const HabitListCard({
     super.key,
     required this.habits,
     required this.onToggle,
     required this.onAddNew,
+    this.onEdit,
+    this.onDelete,
+    this.onTap,
   });
 
   @override
@@ -168,7 +175,27 @@ class HabitListCard extends StatelessWidget {
                 ),
               ),
             )
-          else
+          else ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.swipe_rounded,
+                    size: 13,
+                    color: isDark ? MatchaColors.darkTextMuted : MatchaColors.lightTextMuted,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Swipe right to delete • Swipe left to edit',
+                    style: GoogleFonts.lexend(
+                      fontSize: 10.5,
+                      color: isDark ? MatchaColors.darkTextMuted : MatchaColors.lightTextMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
             ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -181,16 +208,106 @@ class HabitListCard extends StatelessWidget {
               ),
               itemBuilder: (context, index) {
                 final habit = habits[index];
-                return _HabitRowItem(
-                  habit: habit,
-                  isDark: isDark,
-                  onToggle: () {
-                    HapticFeedback.selectionClick();
-                    onToggle(habit.id);
+                return Dismissible(
+                  key: Key('home_habit_${habit.id}'),
+                  direction: DismissDirection.horizontal,
+                  // Swipe Right (startToEnd): Delete
+                  background: Container(
+                    alignment: Alignment.centerLeft,
+                    padding: const EdgeInsets.only(left: 16),
+                    decoration: BoxDecoration(
+                      color: MatchaColors.alertDanger,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.delete_rounded, color: Colors.white, size: 20),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Delete',
+                          style: GoogleFonts.lexend(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Swipe Left (endToStart): Edit
+                  secondaryBackground: Container(
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.only(right: 16),
+                    decoration: BoxDecoration(
+                      color: isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaDeep,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Edit',
+                          style: GoogleFonts.lexend(
+                            color: isDark ? MatchaColors.obsidian : Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Icon(
+                          Icons.edit_note_rounded,
+                          color: isDark ? MatchaColors.obsidian : Colors.white,
+                          size: 20,
+                        ),
+                      ],
+                    ),
+                  ),
+                  confirmDismiss: (direction) async {
+                    if (direction == DismissDirection.endToStart) {
+                      // Edit trigger
+                      if (onEdit != null) {
+                        onEdit!(habit);
+                      }
+                      return false; // Don't dismiss row on edit
+                    } else if (direction == DismissDirection.startToEnd) {
+                      // Delete confirmation
+                      bool shouldDelete = false;
+                      await DeleteConfirmationModal.show(
+                        context,
+                        habitTitle: habit.title,
+                        onConfirmDelete: () {
+                          shouldDelete = true;
+                        },
+                      );
+                      if (shouldDelete && onDelete != null) {
+                        onDelete!(habit);
+                      }
+                      return shouldDelete;
+                    }
+                    return false;
                   },
+                  child: _HabitRowItem(
+                    habit: habit,
+                    isDark: isDark,
+                    onToggle: () {
+                      HapticFeedback.selectionClick();
+                      onToggle(habit.id);
+                    },
+                    onTap: () {
+                      if (onTap != null) {
+                        onTap!(habit);
+                      } else if (onEdit != null) {
+                        onEdit!(habit);
+                      } else {
+                        onToggle(habit.id);
+                      }
+                    },
+                  ),
                 );
               },
             ),
+          ],
         ],
       ),
     );
@@ -201,53 +318,62 @@ class _HabitRowItem extends StatelessWidget {
   final HabitItem habit;
   final bool isDark;
   final VoidCallback onToggle;
+  final VoidCallback onTap;
 
   const _HabitRowItem({
     required this.habit,
     required this.isDark,
     required this.onToggle,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: onToggle,
+      onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
         child: Row(
           children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: 24,
-              height: 24,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: habit.isCompleted
-                    ? (isDark
-                        ? MatchaColors.darkMatchaPrimary
-                        : MatchaColors.matchaPrimary)
-                    : Colors.transparent,
-                border: Border.all(
-                  color: habit.isCompleted
-                      ? (isDark
-                          ? MatchaColors.darkMatchaPrimary
-                          : MatchaColors.matchaPrimary)
-                      : (isDark
-                          ? MatchaColors.darkTextMuted
-                          : MatchaColors.lightTextMuted),
-                  width: 2,
+            GestureDetector(
+              onTap: onToggle,
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.all(4.0),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: habit.isCompleted
+                        ? (isDark
+                            ? MatchaColors.darkMatchaPrimary
+                            : MatchaColors.matchaPrimary)
+                        : Colors.transparent,
+                    border: Border.all(
+                      color: habit.isCompleted
+                          ? (isDark
+                              ? MatchaColors.darkMatchaPrimary
+                              : MatchaColors.matchaPrimary)
+                          : (isDark
+                              ? MatchaColors.darkTextMuted
+                              : MatchaColors.lightTextMuted),
+                      width: 2,
+                    ),
+                  ),
+                  child: habit.isCompleted
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 16,
+                          color: Colors.white,
+                        )
+                      : null,
                 ),
               ),
-              child: habit.isCompleted
-                  ? const Icon(
-                      Icons.check_rounded,
-                      size: 16,
-                      color: Colors.white,
-                    )
-                  : null,
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

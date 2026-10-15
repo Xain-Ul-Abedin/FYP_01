@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,11 +7,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/ai/embedded_micro_slm_engine.dart';
+import '../../../../core/ai/gemini_service.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../../core/widgets/ai_settings_sheet.dart';
 import '../../../../core/widgets/guest_auth_prompt_sheet.dart';
-import '../../../../core/widgets/vip_paywall_sheet.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/presentation/providers/auth_state.dart';
+import '../../../habits/presentation/providers/habits_provider.dart';
+import '../../domain/entities/habit_item.dart';
 import '../providers/home_provider.dart';
 
 class DocsToTodoScreen extends ConsumerStatefulWidget {
@@ -22,20 +26,25 @@ class DocsToTodoScreen extends ConsumerStatefulWidget {
 
 class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
   String? _selectedDocName;
+  int? _selectedFileSize;
+  Uint8List? _selectedFileBytes;
+  String? _selectedMimeType;
+  String? _selectedRawText;
+
   bool _isAnalyzing = false;
   bool _isParsed = false;
-  int _trialsUsed = 0;
+  String? _errorMessage;
+  bool _isKeyMissing = false;
+
   int _inputModeIndex = 0; // 0: File Upload, 1: Camera Scan, 2: Paste Text
   final _textInputController = TextEditingController();
+  final List<Map<String, dynamic>> _extractedTodos = [];
 
   @override
   void dispose() {
     _textInputController.dispose();
     super.dispose();
   }
-
-  int? _selectedFileSize;
-  final List<Map<String, dynamic>> _extractedTodos = [];
 
   Future<void> _pickFileOrDocument() async {
     try {
@@ -47,16 +56,26 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
           'docx',
           'txt',
           'csv',
-          'xlsx',
+          'md',
           'png',
           'jpg',
-          'jpeg'
+          'jpeg',
+          'webp',
         ],
+        withData: true,
       );
       if (result != null && result.files.isNotEmpty) {
         final file = result.files.first;
         final name = file.name;
+        Uint8List? bytes = file.bytes;
         String? extractedText;
+
+        if (bytes == null && file.path != null) {
+          try {
+            final f = File(file.path!);
+            bytes = await f.readAsBytes();
+          } catch (_) {}
+        }
 
         if (file.path != null) {
           try {
@@ -66,7 +85,15 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
             );
           } catch (_) {}
         }
-        _startAnalysis(name, extractedText, file.size);
+
+        final mime = _inferMime(name);
+        _startAnalysis(
+          docName: name,
+          customRawText: extractedText,
+          fileSize: file.size,
+          fileBytes: bytes,
+          mimeType: mime,
+        );
         return;
       }
     } catch (_) {
@@ -75,7 +102,13 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
         final picked = await picker.pickImage(source: ImageSource.gallery);
         if (picked != null) {
           final name = picked.name.isNotEmpty ? picked.name : 'Coursework_Handout.png';
-          _startAnalysis(name);
+          final bytes = await picked.readAsBytes();
+          _startAnalysis(
+            docName: name,
+            fileSize: bytes.length,
+            fileBytes: bytes,
+            mimeType: 'image/png',
+          );
           return;
         }
       } catch (_) {}
@@ -94,13 +127,36 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
         final name = picked.name.isNotEmpty
             ? picked.name
             : 'Whiteboard_Scan_${DateTime.now().millisecondsSinceEpoch}.jpg';
-        _startAnalysis(name);
+        final bytes = await picked.readAsBytes();
+        _startAnalysis(
+          docName: name,
+          fileSize: bytes.length,
+          fileBytes: bytes,
+          mimeType: 'image/jpeg',
+        );
         return;
       }
     } catch (_) {}
   }
 
-  void _startAnalysis(String docName, [String? customRawText, int? fileSize]) {
+  String _inferMime(String filename) {
+    final lower = filename.toLowerCase();
+    if (lower.endsWith('.pdf')) return 'application/pdf';
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    if (lower.endsWith('.csv')) return 'text/csv';
+    if (lower.endsWith('.txt') || lower.endsWith('.md')) return 'text/plain';
+    return 'application/octet-stream';
+  }
+
+  Future<void> _startAnalysis({
+    required String docName,
+    String? customRawText,
+    int? fileSize,
+    Uint8List? fileBytes,
+    String? mimeType,
+  }) async {
     final authState = ref.read(authControllerProvider);
     if (authState is Authenticated && authState.user.isGuest) {
       GuestAuthPromptSheet.show(
@@ -112,45 +168,76 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
       return;
     }
 
-    if (_trialsUsed >= 1) {
-      VipPaywallSheet.show(
-        context,
-        featureName: 'Neural Document-to-Task Parser',
-        featureDescription:
-            'Transforms course outlines, syllabus rubrics, and assignment briefs into prioritized sprint to-dos.',
-      );
-      return;
-    }
-    _trialsUsed++;
     HapticFeedback.mediumImpact();
     setState(() {
       _selectedDocName = docName;
       _selectedFileSize = fileSize;
+      _selectedFileBytes = fileBytes;
+      _selectedMimeType = mimeType;
+      _selectedRawText = customRawText;
       _isAnalyzing = true;
       _isParsed = false;
+      _errorMessage = null;
+      _isKeyMissing = false;
     });
 
-    Future.delayed(const Duration(milliseconds: 650), () {
-      if (mounted) {
-        _extractedTodos.clear();
-        final tasks = EmbeddedMicroSlmEngine.parseDocumentToTasks(
-          rawContent: customRawText ?? '',
-          documentName: docName,
-        );
-        for (final t in tasks) {
-          _extractedTodos.add(t.toMap());
-        }
+    try {
+      final tasks = await EmbeddedMicroSlmEngine.parseDocumentToTasksAsync(
+        rawContent: customRawText,
+        fileBytes: fileBytes,
+        mimeType: mimeType,
+        documentName: docName,
+      );
 
-        setState(() {
-          _isAnalyzing = false;
-          _isParsed = true;
-        });
-        HapticFeedback.heavyImpact();
+      if (!mounted) return;
+
+      _extractedTodos.clear();
+      for (final t in tasks) {
+        _extractedTodos.add(t.toMap());
       }
-    });
+
+      setState(() {
+        _isAnalyzing = false;
+        _isParsed = true;
+        _errorMessage = null;
+      });
+      HapticFeedback.heavyImpact();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isAnalyzing = false;
+        _isParsed = false;
+        if (e is GeminiApiKeyMissingException) {
+          _errorMessage = e.message;
+          _isKeyMissing = true;
+        } else if (e is GeminiQuotaExceededException) {
+          _errorMessage = e.message;
+          _isKeyMissing = false;
+        } else if (e is GeminiParsingException) {
+          _errorMessage = e.message;
+          _isKeyMissing = false;
+        } else {
+          _errorMessage = 'Analysis error: ${e.toString()}';
+          _isKeyMissing = false;
+        }
+      });
+      HapticFeedback.mediumImpact();
+    }
   }
 
-  void _importTodos() {
+  void _retryLastAnalysis() {
+    if (_selectedDocName != null) {
+      _startAnalysis(
+        docName: _selectedDocName!,
+        customRawText: _selectedRawText,
+        fileSize: _selectedFileSize,
+        fileBytes: _selectedFileBytes,
+        mimeType: _selectedMimeType,
+      );
+    }
+  }
+
+  Future<void> _importTodos() async {
     HapticFeedback.lightImpact();
     final selectedTodos =
         _extractedTodos.where((t) => t['selected'] == true).toList();
@@ -164,26 +251,42 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
       return;
     }
 
-    // Persist into active sprint backlog
-    for (final todo in selectedTodos) {
+    final newHabits = <HabitItem>[];
+    for (int i = 0; i < selectedTodos.length; i++) {
+      final todo = selectedTodos[i];
       final title = todo['title'] as String;
       final category = todo['category'] as String? ?? 'Study';
       final durationStr = todo['duration'] as String? ?? '25 mins';
       final minutes = int.tryParse(durationStr.replaceAll(RegExp(r'[^0-9]'), '')) ?? 25;
-      ref.read(homeControllerProvider.notifier).addHabit(title, category, minutes);
+      final uniqueId = 'h_doc_${DateTime.now().microsecondsSinceEpoch}_${i}_${Random().nextInt(999999)}';
+
+      newHabits.add(HabitItem(
+        id: uniqueId,
+        title: title,
+        category: category,
+        targetDurationMinutes: minutes,
+        isDone: false,
+        streakDays: 0,
+      ));
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '${selectedTodos.length} Actionable Study Tasks added to your sprint backlog!',
-          style: GoogleFonts.lexend(),
+    // Atomically persist to both Home and Habits backlog
+    await ref.read(homeControllerProvider.notifier).addHabitsBatch(newHabits);
+    await ref.read(habitsControllerProvider.notifier).addHabitsBatch(newHabits);
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${selectedTodos.length} Actionable Study Tasks added to your sprint backlog!',
+            style: GoogleFonts.lexend(),
+          ),
+          backgroundColor: MatchaColors.matchaDeep,
+          behavior: SnackBarBehavior.floating,
         ),
-        backgroundColor: MatchaColors.matchaDeep,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-    Navigator.of(context).pop();
+      );
+      Navigator.of(context).pop();
+    }
   }
 
   Widget _buildModePill(int index, String label, IconData icon) {
@@ -283,6 +386,22 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
           ),
         ),
         centerTitle: true,
+        actions: [
+          IconButton(
+            onPressed: () async {
+              final updated = await AiSettingsSheet.show(context);
+              if (updated == true && _errorMessage != null) {
+                _retryLastAnalysis();
+              }
+            },
+            icon: Icon(
+              Icons.settings_suggest_rounded,
+              color: isDark ? MatchaColors.darkMatchaAccent : MatchaColors.matchaDeep,
+            ),
+            tooltip: 'AI Engine Settings',
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
@@ -358,7 +477,7 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
 
             const SizedBox(height: 16),
 
-            // Ingestion Mode View: 0 = File Upload
+            // Mode 0: File Upload
             if (_inputModeIndex == 0) ...[
               GestureDetector(
                 onTap: _pickFileOrDocument,
@@ -405,12 +524,12 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
                       const SizedBox(height: 4),
                       Text(
                         _selectedDocName != null
-                            ? 'Atlas Cloud Sync: Active (30d Auto-Archive / 60d Cleanup)'
-                            : 'Supports PDF, DOCX, TXT, PPTX, Markdown',
+                            ? 'Gemini 2.0 Flash Multimodal Ingestion'
+                            : 'Supports PDF, DOCX, TXT, PNG, JPG, Markdown',
                         style: GoogleFonts.lexend(
                           fontSize: 11,
                           color: _selectedDocName != null
-                              ? (isDark ? MatchaColors.appleMint : MatchaColors.matchaDeep)
+                              ? (isDark ? MatchaColors.darkMatchaAccent : MatchaColors.matchaDeep)
                               : textSecondary,
                           fontWeight: _selectedDocName != null ? FontWeight.w600 : FontWeight.w400,
                         ),
@@ -422,7 +541,6 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
 
               const SizedBox(height: 16),
 
-              // Zero-State Motivation Card (No Dummy Data)
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -457,7 +575,7 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
               ),
             ],
 
-            // Ingestion Mode View: 1 = Camera Scan
+            // Mode 1: Camera Scan
             if (_inputModeIndex == 1) ...[
               Container(
                 padding: const EdgeInsets.all(24),
@@ -535,7 +653,7 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
               ),
             ],
 
-            // Ingestion Mode View: 2 = Paste Text / Rubric
+            // Mode 2: Paste Text
             if (_inputModeIndex == 2) ...[
               Container(
                 padding: const EdgeInsets.all(16),
@@ -609,7 +727,10 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
                             );
                             return;
                           }
-                          _startAnalysis('Pasted_Rubric_Tasks.txt', text);
+                          _startAnalysis(
+                            docName: 'Pasted_Rubric_Tasks.txt',
+                            customRawText: text,
+                          );
                         },
                         icon: const Icon(Icons.auto_awesome_rounded, size: 20),
                         label: Text(
@@ -657,7 +778,7 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Extracting Deliverables & Deadlines...',
+                      'Gemini Multimodal Analysis Active...',
                       style: GoogleFonts.lexend(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -666,7 +787,7 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Structuring milestones into discrete 25-minute Pomodoro sprints',
+                      'Synthesizing authentic academic deliverables into Pomodoro milestones',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.lexend(
                         fontSize: 11,
@@ -676,6 +797,118 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
                   ],
                 ),
               ),
+            ],
+
+            // Authentic Error Card (Zero Dummy Fallback)
+            if (_errorMessage != null) ...[
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF261919) : const Color(0xFFFFF0F0),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: isDark ? const Color(0xFF5A2A2A) : const Color(0xFFFFCDD2),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          _isKeyMissing ? Icons.key_rounded : Icons.error_outline_rounded,
+                          color: MatchaColors.alertDanger,
+                          size: 24,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            _isKeyMissing ? 'Gemini API Key Required' : 'Analysis Incomplete',
+                            style: GoogleFonts.lexend(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: isDark ? const Color(0xFFFF8A80) : const Color(0xFFC62828),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _errorMessage!,
+                      style: GoogleFonts.lexend(
+                        fontSize: 12,
+                        color: isDark ? const Color(0xFFE0C4C4) : const Color(0xFF5D4037),
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        if (_isKeyMissing) ...[
+                          Expanded(
+                            child: SizedBox(
+                              height: 44,
+                              child: ElevatedButton.icon(
+                                onPressed: () async {
+                                  final updated = await AiSettingsSheet.show(context);
+                                  if (updated == true) {
+                                    _retryLastAnalysis();
+                                  }
+                                },
+                                icon: const Icon(Icons.vpn_key_rounded, size: 16),
+                                label: Text(
+                                  'Configure AI Key',
+                                  style: GoogleFonts.lexend(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: isDark
+                                      ? MatchaColors.darkMatchaPrimary
+                                      : MatchaColors.matchaDeep,
+                                  foregroundColor:
+                                      isDark ? MatchaColors.obsidian : Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(22),
+                                  ),
+                                  elevation: 0,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                        ],
+                        SizedBox(
+                          height: 44,
+                          child: OutlinedButton.icon(
+                            onPressed: _retryLastAnalysis,
+                            icon: const Icon(Icons.refresh_rounded, size: 16),
+                            label: Text(
+                              'Retry',
+                              style: GoogleFonts.lexend(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: isDark ? Colors.white : Colors.black87,
+                              side: BorderSide(
+                                color: isDark ? Colors.white24 : Colors.black26,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(22),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
             ],
 
             // Parsed Todos Result
@@ -786,11 +1019,14 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                Text(
-                                  '${todo['category']}  •  ${todo['duration']}',
-                                  style: GoogleFonts.lexend(
-                                    fontSize: 11,
-                                    color: textSecondary,
+                                Expanded(
+                                  child: Text(
+                                    '${todo['category']}  •  ${todo['duration']}',
+                                    style: GoogleFonts.lexend(
+                                      fontSize: 11,
+                                      color: textSecondary,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                               ],
@@ -805,12 +1041,20 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
 
               const SizedBox(height: 16),
 
-              // Action Button to Commit to Backlog
+              // Action Button to Commit to Backlog (50% Radius Pill)
               SizedBox(
                 width: double.infinity,
                 height: 52,
-                child: ElevatedButton(
+                child: ElevatedButton.icon(
                   onPressed: _importTodos,
+                  icon: const Icon(Icons.playlist_add_check_rounded, size: 22),
+                  label: Text(
+                    'Import Tasks into Sprint Backlog',
+                    style: GoogleFonts.lexend(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: isDark
                         ? MatchaColors.darkMatchaPrimary
@@ -821,20 +1065,6 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
                       borderRadius: BorderRadius.circular(26),
                     ),
                     elevation: 0,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.playlist_add_check_rounded, size: 22),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Import Tasks into Sprint Backlog',
-                        style: GoogleFonts.lexend(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ),

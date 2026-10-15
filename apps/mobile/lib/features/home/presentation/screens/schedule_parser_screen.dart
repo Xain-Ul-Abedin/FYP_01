@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,11 +7,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/ai/embedded_micro_slm_engine.dart';
+import '../../../../core/ai/gemini_service.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../../core/widgets/ai_settings_sheet.dart';
 import '../../../../core/widgets/guest_auth_prompt_sheet.dart';
-import '../../../../core/widgets/vip_paywall_sheet.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/presentation/providers/auth_state.dart';
+import '../../../habits/presentation/providers/habits_provider.dart';
+import '../../domain/entities/habit_item.dart';
 import '../providers/home_provider.dart';
 
 class ScheduleParserScreen extends ConsumerStatefulWidget {
@@ -23,11 +27,19 @@ class ScheduleParserScreen extends ConsumerStatefulWidget {
 
 class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
   String? _selectedFileName;
+  int? _selectedFileSize;
+  Uint8List? _selectedFileBytes;
+  String? _selectedMimeType;
+  String? _selectedRawMatrix;
+
   bool _isAnalyzing = false;
   bool _isParsed = false;
-  int _trialsUsed = 0;
+  String? _errorMessage;
+  bool _isKeyMissing = false;
+
   int _inputModeIndex = 0; // 0: PDF / Doc, 1: Camera Snapshot, 2: Matrix / CSV
   final _csvInputController = TextEditingController();
+  final List<Map<String, dynamic>> _parsedClasses = [];
 
   @override
   void dispose() {
@@ -35,29 +47,35 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
     super.dispose();
   }
 
-  int? _selectedFileSize;
-  final List<Map<String, dynamic>> _parsedClasses = [];
-
   Future<void> _pickFileOrDocument() async {
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: [
           'pdf',
-          'doc',
-          'docx',
-          'txt',
-          'csv',
-          'xlsx',
           'png',
           'jpg',
-          'jpeg'
+          'jpeg',
+          'webp',
+          'csv',
+          'txt',
+          'doc',
+          'docx',
         ],
+        withData: true,
       );
       if (result != null && result.files.isNotEmpty) {
         final file = result.files.first;
         final name = file.name;
+        Uint8List? bytes = file.bytes;
         String? extractedMatrix;
+
+        if (bytes == null && file.path != null) {
+          try {
+            final f = File(file.path!);
+            bytes = await f.readAsBytes();
+          } catch (_) {}
+        }
 
         if (file.path != null) {
           try {
@@ -67,7 +85,15 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
             );
           } catch (_) {}
         }
-        _startAnalysis(name, extractedMatrix, file.size);
+
+        final mime = _inferMime(name);
+        _startAnalysis(
+          fileName: name,
+          customRawMatrix: extractedMatrix,
+          fileSize: file.size,
+          fileBytes: bytes,
+          mimeType: mime,
+        );
         return;
       }
     } catch (_) {
@@ -76,7 +102,13 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
         final picked = await picker.pickImage(source: ImageSource.gallery);
         if (picked != null) {
           final name = picked.name.isNotEmpty ? picked.name : 'Semester_Timetable.png';
-          _startAnalysis(name);
+          final bytes = await picked.readAsBytes();
+          _startAnalysis(
+            fileName: name,
+            fileSize: bytes.length,
+            fileBytes: bytes,
+            mimeType: 'image/png',
+          );
           return;
         }
       } catch (_) {}
@@ -95,13 +127,36 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
         final name = picked.name.isNotEmpty
             ? picked.name
             : 'Timetable_Snapshot_${DateTime.now().millisecondsSinceEpoch}.jpg';
-        _startAnalysis(name);
+        final bytes = await picked.readAsBytes();
+        _startAnalysis(
+          fileName: name,
+          fileSize: bytes.length,
+          fileBytes: bytes,
+          mimeType: 'image/jpeg',
+        );
         return;
       }
     } catch (_) {}
   }
 
-  void _startAnalysis(String fileName, [String? customRawMatrix, int? fileSize]) {
+  String _inferMime(String filename) {
+    final lower = filename.toLowerCase();
+    if (lower.endsWith('.pdf')) return 'application/pdf';
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    if (lower.endsWith('.csv')) return 'text/csv';
+    if (lower.endsWith('.txt')) return 'text/plain';
+    return 'application/octet-stream';
+  }
+
+  Future<void> _startAnalysis({
+    required String fileName,
+    String? customRawMatrix,
+    int? fileSize,
+    Uint8List? fileBytes,
+    String? mimeType,
+  }) async {
     final authState = ref.read(authControllerProvider);
     if (authState is Authenticated && authState.user.isGuest) {
       GuestAuthPromptSheet.show(
@@ -113,72 +168,125 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
       return;
     }
 
-    if (_trialsUsed >= 1) {
-      VipPaywallSheet.show(
-        context,
-        featureName: 'Neural Schedule & Timetable Parser',
-        featureDescription:
-            'Extracts course schedules, room locations, and class times from uploaded PDF or CSV university timetable matrices.',
-      );
-      return;
-    }
-    _trialsUsed++;
     HapticFeedback.mediumImpact();
     setState(() {
       _selectedFileName = fileName;
       _selectedFileSize = fileSize;
+      _selectedFileBytes = fileBytes;
+      _selectedMimeType = mimeType;
+      _selectedRawMatrix = customRawMatrix;
       _isAnalyzing = true;
       _isParsed = false;
+      _errorMessage = null;
+      _isKeyMissing = false;
     });
 
-    Future.delayed(const Duration(milliseconds: 650), () {
-      if (mounted) {
-        _parsedClasses.clear();
-        final defaultColors = [
-          const Color(0xFF7E9F64),
-          const Color(0xFF5B8A3C),
-          const Color(0xFF689F38),
-          const Color(0xFF82A366),
-        ];
+    try {
+      final classes = await EmbeddedMicroSlmEngine.parseTimetableMatrixAsync(
+        rawContent: customRawMatrix,
+        fileBytes: fileBytes,
+        mimeType: mimeType,
+        fileName: fileName,
+      );
 
-        final classes = EmbeddedMicroSlmEngine.parseTimetableMatrix(
-          rawContent: customRawMatrix ?? '',
-          fileName: fileName,
-        );
+      if (!mounted) return;
 
-        for (int i = 0; i < classes.length; i++) {
-          final c = classes[i];
-          final map = c.toMap();
-          map['color'] = defaultColors[i % defaultColors.length];
-          _parsedClasses.add(map);
-        }
+      _parsedClasses.clear();
+      final defaultColors = [
+        const Color(0xFF7E9F64),
+        const Color(0xFF5B8A3C),
+        const Color(0xFF689F38),
+        const Color(0xFF82A366),
+      ];
 
-        setState(() {
-          _isAnalyzing = false;
-          _isParsed = true;
-        });
-        HapticFeedback.heavyImpact();
+      for (int i = 0; i < classes.length; i++) {
+        final c = classes[i];
+        final map = c.toMap();
+        map['color'] = defaultColors[i % defaultColors.length];
+        _parsedClasses.add(map);
       }
-    });
+
+      setState(() {
+        _isAnalyzing = false;
+        _isParsed = true;
+        _errorMessage = null;
+      });
+      HapticFeedback.heavyImpact();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isAnalyzing = false;
+        _isParsed = false;
+        if (e is GeminiApiKeyMissingException) {
+          _errorMessage = e.message;
+          _isKeyMissing = true;
+        } else if (e is GeminiQuotaExceededException) {
+          _errorMessage = e.message;
+          _isKeyMissing = false;
+        } else if (e is GeminiParsingException) {
+          _errorMessage = e.message;
+          _isKeyMissing = false;
+        } else {
+          _errorMessage = 'Timetable analysis error: ${e.toString()}';
+          _isKeyMissing = false;
+        }
+      });
+      HapticFeedback.mediumImpact();
+    }
   }
 
-  void _importClasses() {
-    HapticFeedback.lightImpact();
-    for (final c in _parsedClasses) {
-      final name = c['name'] as String;
-      ref.read(homeControllerProvider.notifier).addHabit('Attend: $name', 'Lecture', 90);
+  void _retryLastAnalysis() {
+    if (_selectedFileName != null) {
+      _startAnalysis(
+        fileName: _selectedFileName!,
+        customRawMatrix: _selectedRawMatrix,
+        fileSize: _selectedFileSize,
+        fileBytes: _selectedFileBytes,
+        mimeType: _selectedMimeType,
+      );
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '${_parsedClasses.length} Classes imported into your Timetable Radar & Study Schedule!',
-          style: GoogleFonts.lexend(),
+  }
+
+  Future<void> _importClasses() async {
+    HapticFeedback.lightImpact();
+    if (_parsedClasses.isEmpty) return;
+
+    final newHabits = <HabitItem>[];
+    for (int i = 0; i < _parsedClasses.length; i++) {
+      final c = _parsedClasses[i];
+      final name = c['name'] as String;
+      final code = c['code'] as String;
+      final room = c['room'] as String;
+      final time = c['time'] as String;
+      final uniqueId = 'h_cls_${DateTime.now().microsecondsSinceEpoch}_${i}_${Random().nextInt(999999)}';
+
+      newHabits.add(HabitItem(
+        id: uniqueId,
+        title: 'Attend: $code $name ($room, $time)',
+        category: 'Lecture',
+        targetDurationMinutes: 90,
+        isDone: false,
+        streakDays: 0,
+      ));
+    }
+
+    // Atomically persist to both Home and Habits backlog
+    await ref.read(homeControllerProvider.notifier).addHabitsBatch(newHabits);
+    await ref.read(habitsControllerProvider.notifier).addHabitsBatch(newHabits);
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${_parsedClasses.length} Classes imported into your Timetable Radar & Study Schedule!',
+            style: GoogleFonts.lexend(),
+          ),
+          backgroundColor: MatchaColors.matchaDeep,
+          behavior: SnackBarBehavior.floating,
         ),
-        backgroundColor: MatchaColors.matchaDeep,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-    Navigator.of(context).pop();
+      );
+      Navigator.of(context).pop();
+    }
   }
 
   Widget _buildModePill(int index, String label, IconData icon) {
@@ -278,6 +386,22 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
           ),
         ),
         centerTitle: true,
+        actions: [
+          IconButton(
+            onPressed: () async {
+              final updated = await AiSettingsSheet.show(context);
+              if (updated == true && _errorMessage != null) {
+                _retryLastAnalysis();
+              }
+            },
+            icon: Icon(
+              Icons.settings_suggest_rounded,
+              color: isDark ? MatchaColors.darkMatchaAccent : MatchaColors.matchaDeep,
+            ),
+            tooltip: 'AI Engine Settings',
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
@@ -400,12 +524,12 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
                       const SizedBox(height: 4),
                       Text(
                         _selectedFileName != null
-                            ? 'Atlas Cloud Sync: Active (30d Auto-Archive / 60d Cleanup)'
+                            ? 'Gemini 2.0 Flash Multimodal Ingestion'
                             : 'Supports PDF, PNG, JPG, CSV, DOCX (Up to 25MB)',
                         style: GoogleFonts.lexend(
                           fontSize: 11,
                           color: _selectedFileName != null
-                              ? (isDark ? MatchaColors.appleMint : MatchaColors.matchaDeep)
+                              ? (isDark ? MatchaColors.darkMatchaAccent : MatchaColors.matchaDeep)
                               : textSecondary,
                           fontWeight: _selectedFileName != null ? FontWeight.w600 : FontWeight.w400,
                         ),
@@ -417,7 +541,6 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
 
               const SizedBox(height: 16),
 
-              // Zero-State Motivation Card (No Dummy Data)
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -604,7 +727,10 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
                             );
                             return;
                           }
-                          _startAnalysis('Course_Matrix_Table.csv', text);
+                          _startAnalysis(
+                            fileName: 'Course_Matrix_Table.csv',
+                            customRawMatrix: text,
+                          );
                         },
                         icon: const Icon(Icons.auto_awesome_rounded, size: 20),
                         label: Text(
@@ -652,7 +778,7 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Neural Document Parser Active...',
+                      'Gemini Timetable Parsing Active...',
                       style: GoogleFonts.lexend(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -661,7 +787,7 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Detecting recurring weekly slots, room codes, and lecture blocks',
+                      'Extracting genuine course codes, timings, and rooms directly from your timetable',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.lexend(
                         fontSize: 11,
@@ -671,6 +797,118 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
                   ],
                 ),
               ),
+            ],
+
+            // Authentic Error Card (Zero Dummy Fallback)
+            if (_errorMessage != null) ...[
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF261919) : const Color(0xFFFFF0F0),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: isDark ? const Color(0xFF5A2A2A) : const Color(0xFFFFCDD2),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          _isKeyMissing ? Icons.key_rounded : Icons.error_outline_rounded,
+                          color: MatchaColors.alertDanger,
+                          size: 24,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            _isKeyMissing ? 'Gemini API Key Required' : 'Timetable Analysis Incomplete',
+                            style: GoogleFonts.lexend(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: isDark ? const Color(0xFFFF8A80) : const Color(0xFFC62828),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _errorMessage!,
+                      style: GoogleFonts.lexend(
+                        fontSize: 12,
+                        color: isDark ? const Color(0xFFE0C4C4) : const Color(0xFF5D4037),
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        if (_isKeyMissing) ...[
+                          Expanded(
+                            child: SizedBox(
+                              height: 44,
+                              child: ElevatedButton.icon(
+                                onPressed: () async {
+                                  final updated = await AiSettingsSheet.show(context);
+                                  if (updated == true) {
+                                    _retryLastAnalysis();
+                                  }
+                                },
+                                icon: const Icon(Icons.vpn_key_rounded, size: 16),
+                                label: Text(
+                                  'Configure AI Key',
+                                  style: GoogleFonts.lexend(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: isDark
+                                      ? MatchaColors.darkMatchaPrimary
+                                      : MatchaColors.matchaDeep,
+                                  foregroundColor:
+                                      isDark ? MatchaColors.obsidian : Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(22),
+                                  ),
+                                  elevation: 0,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                        ],
+                        SizedBox(
+                          height: 44,
+                          child: OutlinedButton.icon(
+                            onPressed: _retryLastAnalysis,
+                            icon: const Icon(Icons.refresh_rounded, size: 16),
+                            label: Text(
+                              'Retry',
+                              style: GoogleFonts.lexend(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: isDark ? Colors.white : Colors.black87,
+                              side: BorderSide(
+                                color: isDark ? Colors.white24 : Colors.black26,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(22),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
             ],
 
             // Parsed Classes Result
@@ -696,7 +934,7 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
-                      'AI Confidence: 99.4%',
+                      'AI Confidence: High',
                       style: GoogleFonts.lexend(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
@@ -725,7 +963,7 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
                         width: 4,
                         height: 48,
                         decoration: BoxDecoration(
-                          color: item['color'] as Color,
+                          color: item['color'] as Color? ?? MatchaColors.darkMatchaPrimary,
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),
@@ -784,12 +1022,20 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
 
               const SizedBox(height: 16),
 
-              // Action Button to Commit to Timetable
+              // Action Button to Commit to Timetable (50% Radius Pill)
               SizedBox(
                 width: double.infinity,
                 height: 52,
-                child: ElevatedButton(
+                child: ElevatedButton.icon(
                   onPressed: _importClasses,
+                  icon: const Icon(Icons.check_circle_outline_rounded, size: 20),
+                  label: Text(
+                    'Import to Timetable Radar & Alerts',
+                    style: GoogleFonts.lexend(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: isDark
                         ? MatchaColors.darkMatchaPrimary
@@ -800,20 +1046,6 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
                       borderRadius: BorderRadius.circular(26),
                     ),
                     elevation: 0,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.check_circle_outline_rounded, size: 20),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Import to Timetable Radar & Alerts',
-                        style: GoogleFonts.lexend(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ),

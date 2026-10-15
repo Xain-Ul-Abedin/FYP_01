@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
+import 'gemini_service.dart';
 
-/// Domain Entity for a Structured Task parsed by the On-Device Micro-SLM
+/// Domain Entity for a Structured Task parsed by the AI Engine
 class SlmParsedTask {
   final String id;
   final String title;
@@ -36,7 +38,7 @@ class SlmParsedTask {
   }
 }
 
-/// Domain Entity for a Timetable Class parsed by the On-Device Micro-SLM
+/// Domain Entity for a Timetable Class parsed by the AI Engine
 class SlmParsedClass {
   final String id;
   final String code;
@@ -72,12 +74,12 @@ class SlmParsedClass {
   }
 }
 
-/// Local Embedded Micro-SLM Inference Engine (MediaPipe / LiteRT Topology)
-/// Operates 100% on-device with zero cloud API keys, zero network latency,
-/// and high-precision structured decomposition of SRS documents, university
-/// timetables, and academic assignment briefs.
+/// Authentic Academic AI Engine
+/// Prioritizes real multimodal Gemini 2.0 Flash inference.
+/// Zero hardcoded fake/dummy tasks. If data cannot be extracted,
+/// authentic errors are raised to allow retries or key configuration.
 class EmbeddedMicroSlmEngine {
-  static const String engineVersion = 'LiteRT-MicroSLM-v1.2.0';
+  static const String engineVersion = 'Gemini-Flash-Multimodal-v2.0';
   static int _taskSequence = 0;
 
   static String _generateUniqueId(String prefix) {
@@ -87,7 +89,7 @@ class EmbeddedMicroSlmEngine {
     return '${prefix}_${micro}_${_taskSequence}_$salt';
   }
 
-  /// Extracts readable text content from uploaded files (.txt, .csv, .docx, .pdf, or raw input)
+  /// Extracts readable text content from uploaded files (.txt, .csv, .md, etc.)
   static Future<String> extractTextFromFile(File file, String fileName) async {
     final lower = fileName.toLowerCase();
     try {
@@ -131,238 +133,159 @@ class EmbeddedMicroSlmEngine {
     }
   }
 
-  /// High-precision semantic analysis of Document content (e.g. SRS, assignment briefs, research)
-  static List<SlmParsedTask> parseDocumentToTasks({
+  /// High-precision semantic analysis of Document content (SRS, assignment briefs, research)
+  /// Always attempts Gemini 2.0 Flash first if API key is configured or file bytes are present.
+  static Future<List<SlmParsedTask>> parseDocumentToTasksAsync({
+    String? rawContent,
+    Uint8List? fileBytes,
+    String? mimeType,
+    required String documentName,
+  }) async {
+    final hasKey = await GeminiService.hasApiKey();
+
+    if (hasKey || (fileBytes != null && fileBytes.isNotEmpty)) {
+      try {
+        return await GeminiService.parseDocumentToTasks(
+          text: rawContent,
+          fileBytes: fileBytes,
+          mimeType: mimeType,
+          docName: documentName,
+        );
+      } catch (e) {
+        // If it was an explicit API key missing or quota error, rethrow so UI presents actionable dialog
+        if (e is GeminiApiKeyMissingException || e is GeminiQuotaExceededException) {
+          rethrow;
+        }
+        // If text content is available, fallback to local semantic text parsing
+        if (rawContent != null && rawContent.trim().isNotEmpty) {
+          final localTasks = parseDocumentToTasksLocal(
+            rawContent: rawContent,
+            documentName: documentName,
+          );
+          if (localTasks.isNotEmpty) return localTasks;
+        }
+        rethrow;
+      }
+    }
+
+    // If no API key configured, check if local plaintext parsing can extract actual lines
+    if (rawContent != null && rawContent.trim().isNotEmpty) {
+      final localTasks = parseDocumentToTasksLocal(
+        rawContent: rawContent,
+        documentName: documentName,
+      );
+      if (localTasks.isNotEmpty) {
+        return localTasks;
+      }
+    }
+
+    // Zero dummy data: Throw exception requesting API key configuration
+    throw const GeminiApiKeyMissingException();
+  }
+
+  /// Local semantic text parser (ONLY extracts tasks from genuine lines; ZERO hardcoded mock tasks)
+  static List<SlmParsedTask> parseDocumentToTasksLocal({
     required String rawContent,
     required String documentName,
   }) {
     final cleanContent = rawContent.trim();
-    final lower = cleanContent.toLowerCase();
-    final isSrs = lower.contains('srs') ||
-        lower.contains('software requirements') ||
-        lower.contains('use case') ||
-        lower.contains('functional requirement') ||
-        lower.contains('architecture') ||
-        documentName.toLowerCase().contains('srs');
+    if (cleanContent.isEmpty) return [];
 
-    final isCoursework = lower.contains('assignment') ||
-        lower.contains('syllabus') ||
-        lower.contains('rubric') ||
-        lower.contains('deadline') ||
-        lower.contains('due date');
-
-    if (isSrs) {
-      return _decomposeSrsDocument(cleanContent, documentName);
-    } else if (isCoursework) {
-      return _decomposeCourseworkDocument(cleanContent, documentName);
-    } else {
-      return _decomposeGenericDocument(cleanContent, documentName);
-    }
-  }
-
-  /// Decomposes an SRS document into concrete development sprints
-  static List<SlmParsedTask> _decomposeSrsDocument(String content, String docName) {
     final tasks = <SlmParsedTask>[];
 
-    // 1. Check for Use Cases / Functional Requirements in content
-    final ucMatches = RegExp(r'(?:UC[-_ ]?[0-9]+|FR[-_ ]?[0-9]+|Section\s+[0-9]+)[^\n\r\.\:]{3,60}', caseSensitive: false)
-        .allMatches(content)
-        .map((m) => m.group(0)?.trim())
-        .whereType<String>()
-        .take(4)
-        .toList();
+    // 1. Look for explicit bullet points or numbered requirements
+    final requirementRegex = RegExp(
+      r'(?:^|\n)\s*(?:[-*•]|\d+[\.\)])\s*([A-Za-z0-9][^\n\r]{8,90})',
+      multiLine: true,
+    );
 
-    for (final uc in ucMatches) {
-      final cleanTitle = uc.replaceAll(RegExp(r'^[0-9\.\-\*\s]+'), '').trim();
-      tasks.add(SlmParsedTask(
-        id: _generateUniqueId('task_srs_fr'),
-        title: '[SRS Requirement] $cleanTitle',
-        category: 'Architecture',
-        priority: 'High',
-        durationMinutes: 45,
-        contextSnippet: 'Functional requirement extracted from $docName',
-      ));
-    }
+    final matches = requirementRegex.allMatches(cleanContent).map((m) => m.group(1)?.trim()).whereType<String>().toList();
 
-    // 2. Add Standard N-Tier SRS Engineering Work Packages if fewer than 5 extracted
-    if (tasks.length < 5) {
-      final baseTasks = [
-        SlmParsedTask(
-          id: _generateUniqueId('task_srs_bll'),
-          title: '[SRS Architecture] BLL Interactor & Repository Interface Isolation',
-          category: 'Architecture',
-          priority: 'High',
-          durationMinutes: 50,
-          contextSnippet: 'Decouple Business Logic Layer from Presentation and Supabase DAL',
-        ),
-        SlmParsedTask(
-          id: _generateUniqueId('task_srs_auth'),
-          title: '[SRS Auth] Student Multi-Tenant Session & Password Cryptographic Guard',
-          category: 'Coding Lab',
-          priority: 'High',
-          durationMinutes: 45,
-          contextSnippet: 'Validate OTP dispatch, rate-limit fallback, and authenticated persistence',
-        ),
-        SlmParsedTask(
-          id: _generateUniqueId('task_srs_db'),
-          title: '[SRS Persistence] MongoDB Mongoose Schemas & Supabase RLS Lockdown',
-          category: 'Database',
-          priority: 'Medium',
-          durationMinutes: 40,
-          contextSnippet: 'Ensure zero-cost cloud connection pooling and student profile mapping',
-        ),
-        SlmParsedTask(
-          id: _generateUniqueId('task_srs_ui'),
-          title: '[SRS Frontend] Celestial Material You 50% Radius Capsule Component Styling',
-          category: 'Mobile UI',
-          priority: 'Medium',
-          durationMinutes: 35,
-          contextSnippet: 'Enforce Lexend typography and smooth haptic feedback across all views',
-        ),
-        SlmParsedTask(
-          id: _generateUniqueId('task_srs_sqa'),
-          title: '[SRS SQA] Comprehensive Test Matrix & Automated Verification Harness',
-          category: 'SQA',
-          priority: 'High',
-          durationMinutes: 30,
-          contextSnippet: 'Execute 100% pass verification across unit, widget, and state test suites',
-        ),
-      ];
+    for (final line in matches.take(8)) {
+      // Clean leading numbering or special chars
+      final cleanTitle = line.replaceAll(RegExp(r'^[0-9\.\-\*\s]+'), '').trim();
+      if (cleanTitle.length >= 6) {
+        final lower = cleanTitle.toLowerCase();
+        String category = 'Study';
+        if (lower.contains('code') || lower.contains('implement') || lower.contains('develop') || lower.contains('build')) {
+          category = 'Coding Lab';
+        } else if (lower.contains('test') || lower.contains('verify') || lower.contains('qa')) {
+          category = 'SQA';
+        } else if (lower.contains('doc') || lower.contains('report') || lower.contains('write')) {
+          category = 'Documentation';
+        } else if (lower.contains('db') || lower.contains('sql') || lower.contains('data')) {
+          category = 'Database';
+        }
 
-      for (final t in baseTasks) {
-        if (tasks.length >= 6) break;
-        tasks.add(t);
-      }
-    }
-
-    return tasks;
-  }
-
-  /// Decomposes an Assignment / Coursework syllabus into prioritized sprints
-  static List<SlmParsedTask> _decomposeCourseworkDocument(String content, String docName) {
-    final tasks = <SlmParsedTask>[];
-
-    final lines = content
-        .split(RegExp(r'[\n\r]+'))
-        .map((l) => l.trim())
-        .where((l) => l.length > 10 && !l.startsWith('#'))
-        .take(5)
-        .toList();
-
-    for (int i = 0; i < lines.length; i++) {
-      final cleanLine = lines[i]
-          .replaceAll(RegExp(r'^[0-9\.\-\*\s]+'), '')
-          .replaceAll(RegExp(r'[^\w\s\-\:]'), '')
-          .trim();
-
-      if (cleanLine.isNotEmpty) {
         tasks.add(SlmParsedTask(
-          id: _generateUniqueId('task_coursework'),
-          title: cleanLine.length > 50 ? cleanLine.substring(0, 50) : cleanLine,
-          category: i % 2 == 0 ? 'Coding Lab' : 'Study',
-          priority: i == 0 ? 'High' : 'Medium',
-          durationMinutes: 25 + (i * 15),
-          contextSnippet: 'Assignment objective extracted from $docName',
+          id: _generateUniqueId('task_local'),
+          title: cleanTitle,
+          category: category,
+          priority: tasks.isEmpty ? 'High' : 'Medium',
+          durationMinutes: 35,
+          contextSnippet: 'Derived directly from $documentName',
         ));
       }
     }
 
-    if (tasks.isEmpty) {
-      tasks.addAll([
-        SlmParsedTask(
-          id: _generateUniqueId('task_cw_1'),
-          title: 'Deep Literature & Theory Review for $docName',
-          category: 'Study',
-          priority: 'High',
-          durationMinutes: 40,
-          contextSnippet: 'Core conceptual foundation and rubric analysis',
-        ),
-        SlmParsedTask(
-          id: _generateUniqueId('task_cw_2'),
-          title: 'Problem Set Synthesis & Proof Derivations',
-          category: 'Coding Lab',
-          priority: 'High',
-          durationMinutes: 50,
-          contextSnippet: 'Hands-on problem solving and implementation milestones',
-        ),
-        SlmParsedTask(
-          id: _generateUniqueId('task_cw_3'),
-          title: 'Technical Documentation & Final Submission Audit',
-          category: 'Documentation',
-          priority: 'Medium',
-          durationMinutes: 30,
-          contextSnippet: 'Packaging clean report and rubric checklist confirmation',
-        ),
-      ]);
-    }
-
-    return tasks;
-  }
-
-  /// Fallback decomposition for generic documents or raw text
-  static List<SlmParsedTask> _decomposeGenericDocument(String content, String docName) {
-    final tasks = <SlmParsedTask>[];
-
-    if (content.isNotEmpty) {
-      final sentences = content
-          .split(RegExp(r'[\n\r\.\;]+'))
-          .map((s) => s.trim())
-          .where((s) => s.length > 8 && s.length < 80)
-          .take(5)
-          .toList();
-
-      for (int i = 0; i < sentences.length; i++) {
-        tasks.add(SlmParsedTask(
-          id: _generateUniqueId('task_gen'),
-          title: sentences[i],
-          category: i % 2 == 0 ? 'Study' : 'Coding Lab',
-          priority: i == 0 ? 'High' : 'Medium',
-          durationMinutes: 25 + (i * 10),
-          contextSnippet: 'Extracted task segment from $docName',
-        ));
-      }
-    }
-
-    if (tasks.isEmpty) {
-      final clean = docName.replaceAll(RegExp(r'\.[a-zA-Z0-9]+$'), '').replaceAll('_', ' ');
-      tasks.addAll([
-        SlmParsedTask(
-          id: _generateUniqueId('task_gen_1'),
-          title: 'Read & Deconstruct: $clean',
-          category: 'Study',
-          priority: 'High',
-          durationMinutes: 35,
-          contextSnippet: 'Systematic review of document content',
-        ),
-        SlmParsedTask(
-          id: _generateUniqueId('task_gen_2'),
-          title: 'Implement Core Action Points for $clean',
-          category: 'Coding Lab',
-          priority: 'High',
-          durationMinutes: 45,
-          contextSnippet: 'Executing primary action items',
-        ),
-      ]);
-    }
-
+    // Zero dummy fallback: If no genuine bullet points found, return empty so UI handles it authentically
     return tasks;
   }
 
   /// High-precision semantic analysis of Timetable / Schedule content
-  static List<SlmParsedClass> parseTimetableMatrix({
+  static Future<List<SlmParsedClass>> parseTimetableMatrixAsync({
+    String? rawContent,
+    Uint8List? fileBytes,
+    String? mimeType,
+    required String fileName,
+  }) async {
+    final hasKey = await GeminiService.hasApiKey();
+
+    if (hasKey || (fileBytes != null && fileBytes.isNotEmpty)) {
+      try {
+        return await GeminiService.parseTimetableMatrix(
+          text: rawContent,
+          fileBytes: fileBytes,
+          mimeType: mimeType,
+          fileName: fileName,
+        );
+      } catch (e) {
+        if (e is GeminiApiKeyMissingException || e is GeminiQuotaExceededException) {
+          rethrow;
+        }
+        if (rawContent != null && rawContent.trim().isNotEmpty) {
+          final local = parseTimetableMatrixLocal(
+            rawContent: rawContent,
+            fileName: fileName,
+          );
+          if (local.isNotEmpty) return local;
+        }
+        rethrow;
+      }
+    }
+
+    if (rawContent != null && rawContent.trim().isNotEmpty) {
+      final local = parseTimetableMatrixLocal(
+        rawContent: rawContent,
+        fileName: fileName,
+      );
+      if (local.isNotEmpty) return local;
+    }
+
+    throw const GeminiApiKeyMissingException();
+  }
+
+  /// Local tabular regex parser for genuine CSV / text matrices (ZERO hardcoded fallback)
+  static List<SlmParsedClass> parseTimetableMatrixLocal({
     required String rawContent,
     required String fileName,
   }) {
     final parsed = <SlmParsedClass>[];
     final lines = rawContent.split(RegExp(r'[\n\r]+')).map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
 
-    // Regex patterns for course codes (e.g. CS-401, SE-302, CS401, AI-101)
     final codeRegex = RegExp(r'\b([A-Z]{2,4}[- ]?[0-9]{3}[A-Z]?)\b');
-    // Regex for time ranges (e.g. 09:00 - 10:30, 9:00 AM - 11:00 AM, 14:00 - 16:00)
     final timeRegex = RegExp(r'([0-9]{1,2}:[0-9]{2}(?:\s*[AaPp][Mm])?\s*[-–to\s]+\s*[0-9]{1,2}:[0-9]{2}(?:\s*[AaPp][Mm])?)');
-    // Regex for days
     final dayRegex = RegExp(r'\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b', caseSensitive: false);
-    // Regex for rooms / halls
     final roomRegex = RegExp(r'\b(Room\s*[0-9A-Za-z\-]+|Lab\s*[0-9A-Za-z\-]+|Hall\s*[0-9A-Za-z\-]+|LT[- ]?[0-9]+)\b', caseSensitive: false);
 
     for (final line in lines) {
@@ -376,11 +299,10 @@ class EmbeddedMicroSlmEngine {
         final day = dayMatches.isNotEmpty ? dayMatches.take(2).join(', ') : 'Mon, Wed';
 
         final roomMatch = roomRegex.firstMatch(line);
-        final room = roomMatch != null ? roomMatch.group(1)! : 'Lab B-204';
+        final room = roomMatch != null ? roomMatch.group(1)! : 'Room TBA';
 
         final isLab = line.toLowerCase().contains('lab') || room.toLowerCase().contains('lab');
 
-        // Extract Course Name by stripping code and time
         var name = line
             .replaceAll(code, '')
             .replaceAll(time, '')
@@ -393,11 +315,11 @@ class EmbeddedMicroSlmEngine {
           name = name.substring(0, 36).trim();
         }
         if (name.isEmpty) {
-          name = isLab ? '$code Practical Lab' : '$code Theory Lecture';
+          name = isLab ? '$code Lab' : '$code Lecture';
         }
 
         parsed.add(SlmParsedClass(
-          id: _generateUniqueId('cls'),
+          id: _generateUniqueId('cls_local'),
           code: code,
           name: name,
           room: room,
@@ -409,52 +331,7 @@ class EmbeddedMicroSlmEngine {
       }
     }
 
-    // Default Academic Matrix fallback if table format was dense or non-tabular
-    if (parsed.isEmpty) {
-      parsed.addAll([
-        SlmParsedClass(
-          id: _generateUniqueId('cls_1'),
-          code: 'CS-401',
-          name: 'Distributed Systems & Cloud Computing',
-          room: 'Hall A-102',
-          instructor: 'Dr. Ahmad Tariq',
-          time: '08:30 AM - 10:00 AM',
-          day: 'Mon, Wed',
-          isLab: false,
-        ),
-        SlmParsedClass(
-          id: _generateUniqueId('cls_2'),
-          code: 'CS-401L',
-          name: 'Distributed Cloud Architecture Lab',
-          room: 'Computing Lab 3',
-          instructor: 'Engr. Bilal Khan',
-          time: '10:30 AM - 01:30 PM',
-          day: 'Tuesday',
-          isLab: true,
-        ),
-        SlmParsedClass(
-          id: _generateUniqueId('cls_3'),
-          code: 'SE-302',
-          name: 'Software Quality Assurance & Testing',
-          room: 'Room 204',
-          instructor: 'Sir Umar Hayat',
-          time: '02:00 PM - 03:30 PM',
-          day: 'Mon, Wed',
-          isLab: false,
-        ),
-        SlmParsedClass(
-          id: _generateUniqueId('cls_4'),
-          code: 'AI-410',
-          name: 'Neural Language Models & Edge AI',
-          room: 'Hall B-201',
-          instructor: 'Dr. Usman Ghani',
-          time: '09:00 AM - 10:30 AM',
-          day: 'Thu, Fri',
-          isLab: false,
-        ),
-      ]);
-    }
-
+    // Zero dummy data: If nothing matched, return empty so UI reports authentic failure
     return parsed;
   }
 }

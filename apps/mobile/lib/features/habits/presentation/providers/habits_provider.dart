@@ -148,6 +148,15 @@ class HabitsController extends StateNotifier<HabitsState> {
     }
   }
 
+  Future<void> addHabitsBatch(List<HabitItem> newHabits) async {
+    for (final h in newHabits) {
+      try {
+        await _repository.updateHabit(h);
+      } catch (_) {}
+    }
+    await loadHabits();
+  }
+
   Future<bool> updateHabit(HabitItem habit) async {
     final currentState = state;
     if (currentState is! HabitsLoaded) return false;
