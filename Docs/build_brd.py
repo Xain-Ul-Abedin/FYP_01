@@ -50,19 +50,20 @@ def create_brd_document():
     p_sub = doc.add_paragraph()
     p_sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_sub.paragraph_format.space_after = Pt(18)
-    run_sub = p_sub.add_run("Project Syncra: Student Habit Synchronization & Academic Sprint Engine\nVersion 1.0 • Release Ready")
+    run_sub = p_sub.add_run("Project Syncra: Student Habit Synchronization & Academic Sprint Engine\nVersion 2.0 • Release Ready Prototype 1")
     run_sub.font.name = "Calibri"
     run_sub.font.size = Pt(13)
     run_sub.font.color.rgb = muted_color
 
     # Document Meta Table
-    meta_table = doc.add_table(rows=4, cols=2)
+    meta_table = doc.add_table(rows=5, cols=2)
     meta_table.alignment = WD_TABLE_ALIGNMENT.CENTER
     meta_data = [
-        ("Project Name", "Syncra (FYP_01)"),
+        ("Project Name", "Syncra (FYP_01) - Minimalist Gamified Student Academic Sprint Ecosystem"),
         ("Lead Developer", "Zain-Ul-Abedin (Roll No: PTUT-F21-BSE-042)"),
-        ("Institution", "Punjab Tianjin University of Technology (PTUT), Lahore"),
-        ("Target Architecture", "Decoupled N-Tier (Flutter Client + Next.js 14 API + MongoDB Atlas)"),
+        ("Department & Institution", "Department of Software Engineering, Punjab Tianjin University of Technology (PTUT), Lahore"),
+        ("Target Architecture", "Decoupled N-Tier (Flutter Client + Riverpod + Drift SQLite + Next.js 14 + Supabase Auth + MongoDB Atlas)"),
+        ("Standard Compliance", "IEEE Std 830-1998 / ISO/IEC/IEEE 29148:2018 Business Requirements Specification"),
     ]
     for i, (k, v) in enumerate(meta_data):
         row = meta_table.rows[i]
@@ -97,14 +98,14 @@ def create_brd_document():
     p.paragraph_format.line_spacing = 1.15
     p.paragraph_format.space_after = Pt(8)
     p.add_run(
-        "Modern undergraduate students face unprecedented academic friction balancing rigorous coursework deadlines, "
-        "daily study discipline, attendance compliance, and collaborative group projects. Generic task management tools "
+        "Modern higher-education undergraduate students face unprecedented academic friction balancing rigorous coursework deadlines, "
+        "daily study discipline, statutory 75% attendance limits, and collaborative peer project milestones. Generic task management tools "
         "fail to address academic context, providing no integration between personal study habits, statutory 75% attendance limits, "
         "or peer accountability contracts.\n\n"
-        "Project Syncra is an intelligent, cross-platform academic productivity ecosystem engineered specifically for higher-education "
-        "students. By unifying habit formation, focus sprint pomodoro timers, attendance radar, deliverable tracking, and squad "
-        "accountability under a cohesive, calming Matcha flat interface, Syncra transforms chaotic academic routines into a structured, "
-        "gamified daily momentum engine."
+        "Project Syncra is an intelligent, cross-platform academic productivity ecosystem engineered specifically for university students. "
+        "By unifying habit formation, focus sprint pomodoro timers, 75% attendance radar, deliverable tracking, and squad accountability "
+        "under a cohesive, calming Botanical Matcha interface, Syncra transforms chaotic academic routines into a structured, "
+        "gamified daily momentum engine operating at zero recurring infrastructure cost ($0.00/month)."
     )
 
     # Section 2: Business Objectives
@@ -113,7 +114,7 @@ def create_brd_document():
     r.font.color.rgb = title_color
     r.font.size = Pt(16)
 
-    obj_table = doc.add_table(rows=6, cols=3)
+    obj_table = doc.add_table(rows=7, cols=3)
     obj_table.alignment = WD_TABLE_ALIGNMENT.CENTER
     headers = ["Objective ID", "Objective Statement", "Key Performance Indicator (KPI)"]
     for j, h in enumerate(headers):
@@ -131,7 +132,8 @@ def create_brd_document():
         ("BO-2: Focus Velocity", "Provide frictionless on-device Pomodoro and Deep Work sprint timers.", "Average 120+ minutes of tracked deep focus per user weekly."),
         ("BO-3: Attendance Protection", "Deliver real-time radar warning students before dropping below 75% limit.", "< 2% accidental course debarment due to attendance deficits."),
         ("BO-4: Peer Accountability", "Facilitate study squads with shared contract stakes and live standings.", "80%+ group milestone completion rate within squads."),
-        ("BO-5: Zero-Cost Operation", "Operate full monorepo backend and web admin on zero-cost infrastructure.", "$0.00 infrastructure cost via Vercel + Render + MongoDB Atlas."),
+        ("BO-5: Zero-Cost Operation", "Operate full monorepo backend, auth, and web admin on zero-cost infrastructure.", "$0.00/mo infrastructure cost via Supabase + Vercel + MongoDB Atlas."),
+        ("BO-6: Sub-Second Offline Speed", "Guarantee immediate execution on client devices regardless of campus Wi-Fi.", "Local Drift SQLite habit & attendance queries complete in < 10ms."),
     ]
 
     for i, row_data in enumerate(objectives, start=1):
@@ -150,7 +152,7 @@ def create_brd_document():
 
     doc.add_paragraph().paragraph_format.space_after = Pt(12)
 
-    # Section 3: Key Stakeholders
+    # Section 3: Stakeholders
     h3 = doc.add_heading(level=1)
     r = h3.add_run("3. Stakeholder Ecosystem & Governance")
     r.font.color.rgb = title_color
@@ -177,36 +179,29 @@ def create_brd_document():
 
     # Section 4: Detailed Business Requirements
     h4 = doc.add_heading(level=1)
-    r = h4.add_run("4. Detailed Functional Business Requirements")
+    r = h4.add_run("4. Detailed Functional Business Requirements (BR-01 to BR-11)")
     r.font.color.rgb = title_color
     r.font.size = Pt(16)
 
     reqs = [
-        ("BR-1: Authentic Student Profile & Multi-Tenant Session Management",
-         "The system shall authenticate students using verified academic email domains, maintaining profile attributes (Full Name, Student ID/Roll No, University, Major, Academic Year) with hardware-backed JWT storage and automatic token refresh."),
-        ("BR-2: Focus Sprint & Pomodoro Engine",
-         "The system shall provide interactive Focus Sprint timers (25m Focus, 50m Deep Work, 5m Quick Break, 15m Long Break) with real-time visual progress, ambient acoustic cues, and instant completion rewards (XP and Sparks)."),
-        ("BR-3: Habit Formation & Streak Shield Algorithms",
-         "The system shall track categorized habit sprints (Study, Coding, Assignment, Revision, Wellness) with optimistic local persistence, 7-day capsule streak history, and a 48-hour streak protection shield algorithm."),
-        ("BR-4: Pinterest-Style Floating Navigation Shell",
-         "The application client shall render a detached frosted pill navigation dock (Home, Habits, elevated '+' action button, Squads, Profile) with backdrop blur and responsive modal triggers."),
-        ("BR-5: 2x2 Bento Academic Command Radar",
-         "The Home screen shall feature a high-density 2x2 Bento Grid displaying Coursework Sprints, Timetable Radar, Daily Velocity, and Study Squads with real-time telemetry."),
-        ("BR-6: Attendance Safety Limit Guard",
-         "The system shall calculate lecture attendance percentage against the statutory 75% institutional threshold and emit visual radar warnings when attendance drops near the margin."),
-        ("BR-7: Collaborative Study Squads & Shared Contracts",
-         "The system shall allow students to create or join squads via 6-character verification codes, establish shared weekly study hour contracts, and display member standings."),
-        ("BR-8: Zero-Emoji Law & Consumer-First UX Compliance",
-         "All user-facing views and system logs shall strictly use plain ASCII status indicators, vector SVG icons, and Google Fonts Lexend typography with everyday, friendly language."),
-        ("BR-9: Offline-First Local Data Synchronization",
-         "The mobile client shall execute all habit toggles, focus sessions, and profile updates with sub-16ms optimistic UI updates, queuing cloud synchronization until internet connectivity is established."),
+        ("BR-01: Multi-Cadence Habit Scheduling", "The system shall enable students to organize and check off habits across Daily, Weekly, Monthly, and Quarterly cadences with instant local state updates."),
+        ("BR-02: Mathematical Streak Recovery Shields", "The system shall calculate streaks on UTC boundaries and provide 48-hour recovery shields that automatically buffer missed days without streak resets."),
+        ("BR-03: Focus Sprint & Pomodoro Engine", "The system shall provide interactive Focus Sprint timers (25m Focus, 50m Deep Work, 5m Break) with tactile haptics, acoustic cues, and instant XP reward issuance."),
+        ("BR-04: Smart Timetable & 75% Attendance Radar", "The system shall display a weekly class schedule and calculate real-time attendance deficit percentages against the mandatory 75% exam qualification threshold."),
+        ("BR-05: Authentic Student Identity & OTP Delivery", "The system shall authenticate students using verified email profiles and deliver 6-digit verification OTP codes via custom Resend SMTP on port 465 with 10-minute expiry."),
+        ("BR-06: Offline-First Drift SQLite & FIFO Sync", "The system shall store all habit and attendance mutations locally in Drift SQLite (< 10ms) and drain queued mutations to the cloud API upon reconnection."),
+        ("BR-07: Coursework Deliverables & Exam Countdown", "The system shall track academic milestones and exams with countdown urgency clocks and multi-milestone Gantt completion bars."),
+        ("BR-08: Collaborative Study Squads & Contracts", "The system shall enable students to form study squads requiring an M-of-N check-in quorum to advance shared group streaks."),
+        ("BR-09: In-App Economy & Syncra Sparks Ledger", "The system shall maintain an append-only double-entry virtual currency ledger ('Syncra Sparks') rewarded for study discipline and redeemable for themes."),
+        ("BR-10: SuperAdmin Governance & OTP Console", "The system shall provide an administrative web dashboard for system administrators to audit registered student profiles and monitor real-time OTP delivery logs."),
+        ("BR-11: Zero-Cost Infrastructure & High-Legibility UI", "The entire system shall operate at $0.00/month across free cloud tiers, strictly adhering to Material You 50% radius capsule shapes, Lexend typography, and Zero-Emoji standards."),
     ]
 
     req_table = doc.add_table(rows=len(reqs) + 1, cols=2)
     req_table.alignment = WD_TABLE_ALIGNMENT.CENTER
     r_hdr = req_table.rows[0]
-    r_hdr.cells[0].width = Inches(2.0)
-    r_hdr.cells[1].width = Inches(4.8)
+    r_hdr.cells[0].width = Inches(2.2)
+    r_hdr.cells[1].width = Inches(4.6)
     for j, h in enumerate(["Requirement ID & Scope", "Functional Requirement Specification"]):
         c = r_hdr.cells[j]
         set_cell_background(c, "5B8A3C")
@@ -235,13 +230,13 @@ def create_brd_document():
 
     # Section 5: Financial & Infrastructure Model
     h5 = doc.add_heading(level=1)
-    r = h5.add_run("5. Zero-Cost Financial & Infrastructure TCO")
+    r = h5.add_run("5. Zero-Cost Financial & Infrastructure TCO ($0.00/Month)")
     r.font.color.rgb = title_color
     r.font.size = Pt(16)
 
-    fin_table = doc.add_table(rows=5, cols=4)
+    fin_table = doc.add_table(rows=6, cols=4)
     fin_table.alignment = WD_TABLE_ALIGNMENT.CENTER
-    fin_headers = ["Infrastructure Tier", "Platform / Provider", "Provisioned Tier", "Monthly Cost (USD)"]
+    fin_headers = ["Infrastructure Tier", "Platform / Provider", "Provisioned Free Tier Limit", "Monthly Cost"]
     for j, h in enumerate(fin_headers):
         c = fin_table.rows[0].cells[j]
         set_cell_background(c, "5B8A3C")
@@ -253,10 +248,11 @@ def create_brd_document():
         run.font.size = Pt(9.5)
 
     fin_data = [
-        ("Frontend & Web Admin", "Vercel Cloud", "Hobby / Free Tier (Unlimited static deploys, edge CDN)", "$0.00 / mo"),
-        ("REST API Backend", "Render Cloud", "Free Tier Web Service (512MB RAM, automatic HTTPS)", "$0.00 / mo"),
-        ("Database Persistence", "MongoDB Atlas", "M0 Free Cluster (512MB storage, multi-region backup)", "$0.00 / mo"),
-        ("Client Build Artifacts", "GitHub Actions", "Standard Free Runners (2,000 CI minutes/month)", "$0.00 / mo"),
+        ("Mobile Client & Storage", "Flutter AOT + Drift SQLite", "Local device hardware resources", "$0.00 / mo"),
+        ("Authentication & IAM", "Supabase Cloud Auth", "50,000 Monthly Active Users (MAU)", "$0.00 / mo"),
+        ("Transactional OTP Email", "Resend Custom SMTP", "3,000 emails/month (100 emails/day)", "$0.00 / mo"),
+        ("Admin Portal & API Gateway", "Vercel Serverless (Next.js 14)", "100 GB Bandwidth, 1M Edge Invocations", "$0.00 / mo"),
+        ("Cloud Database Storage", "MongoDB Atlas", "M0 Free Cluster (512MB storage, auto-backups)", "$0.00 / mo"),
     ]
 
     for i, row_data in enumerate(fin_data, start=1):
@@ -283,7 +279,7 @@ def create_brd_document():
     r_foot.font.size = Pt(10)
     r_foot.font.color.rgb = muted_color
 
-    output_path = "c:/Users/User/Documents/Obsidian/ASE/Brain/01_Projects/FYP_01/Docs/BRD.docx"
+    output_path = "Brain/01_Projects/FYP_01/Docs/BRD.docx"
     doc.save(output_path)
     print(f"BRD.docx generated successfully at {output_path}")
 

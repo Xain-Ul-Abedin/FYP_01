@@ -1,10 +1,10 @@
 # FYP_01: Syncra Ecosystem
 
 **Project Title:** Syncra - Minimalist Gamified Student Academic Sprint & Habit Synchronization Tracker Ecosystem  
-**Author:** Zain-Ul-Abedin (`24-ST-038`)  
-**Institution:** Punjab Tianjin University of Technology (PTUT), Department of Software Engineering Technology  
-**Supervisor:** Sir Umar Hayat  
+**Author:** Zain-Ul-Abedin (Roll No: `PTUT-F21-BSE-042`)  
+**Institution:** Punjab Tianjin University of Technology (PTUT), Department of Software Engineering, Lahore  
 **Standard Compliance:** IEEE Std 830-1998 / ISO/IEC/IEEE 29148:2018  
+**Release State:** Version 2.0.0 (Prototype 1 Showcase Ready)  
 
 ---
 
@@ -19,11 +19,18 @@ FYP_01/
 ├── apps/
 │   ├── mobile/                  # Flutter 3.24+ Student Client (iOS & Android)
 │   │   ├── lib/                 # Clean Architecture with Riverpod & Drift SQLite
-│   │   └── test/                # Flutter unit & widget test suite
+│   │   └── test/                # Flutter unit & widget test suite (64/64 Passing)
 │   └── admin/                   # Next.js 14+ SuperAdmin CRM & Central REST API Gateway
 │       └── src/app/             # App Router pages (Live OTP, Student CRM, Sparks Ledger)
 ├── Docs/
-│   └── SRS.docx                 # Master IEEE Std 830 FYP Engineering Specification
+│   ├── PROJECT_CHARTER.md       # Project Charter & Problem Statement
+│   ├── USER_PERSONAS.md         # Detailed Student Persona Profiles & Empathy Maps
+│   ├── SRS.md                   # Full IEEE Std 830 Master Engineering Specification (Markdown)
+│   ├── SRS.docx                 # Master IEEE Std 830 FYP Engineering Specification (Word)
+│   ├── BRD.md                   # Business Requirements Document (Markdown)
+│   ├── BRD.docx                 # Business Requirements Document (Word)
+│   ├── HIGH_LEVEL_ARCHITECTURE.md # 4-Tier Topology, DFD Level 0/1 & Zero-Cost Cloud Specification
+│   └── LAB_REPORTS_WEEKS_01_TO_08.md # Consolidated Weekly Lab Reports (Weeks 01-08)
 ├── Deliverables/
 │   └── app-release.apk          # Automated release APK drop target
 └── README.md
