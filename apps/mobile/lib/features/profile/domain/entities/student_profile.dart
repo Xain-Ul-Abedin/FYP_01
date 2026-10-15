@@ -90,7 +90,8 @@ class StudentProfile {
     );
   }
 
-  factory StudentProfile.initial() {
+  /// Demo Student Profile (Zain Ul Abedin)
+  factory StudentProfile.demo() {
     return const StudentProfile(
       id: 'usr_ptut_042',
       name: 'Zain Ul Abedin',
@@ -106,10 +107,74 @@ class StudentProfile {
       soundEffectsEnabled: true,
       hapticFeedbackEnabled: true,
       focusHours: 18.5,
-      sparksBalance: 1240,
+      sparksBalance: 2450,
       completedTasks: 42,
-      currentStreak: 7,
+      currentStreak: 14,
       isVerified: true,
     );
   }
+
+  /// Ephemeral Guest Scholar Profile (0 Initial Progress)
+  factory StudentProfile.guest() {
+    return const StudentProfile(
+      id: 'guest_ephemeral_user',
+      name: 'Guest Scholar',
+      email: 'guest@syncra.local',
+      rollNo: 'GUEST-SYNCRA',
+      university: 'Syncra Open Academy',
+      major: 'Autonomous Studies',
+      academicYear: 'Independent',
+      semester: 'Self-Paced',
+      bio: 'Exploring Syncra as a Guest Scholar.',
+      avatarUrl: '',
+      avatarPresetId: 'preset_botanical',
+      soundEffectsEnabled: true,
+      hapticFeedbackEnabled: true,
+      focusHours: 0.0,
+      sparksBalance: 0,
+      completedTasks: 0,
+      currentStreak: 0,
+      isVerified: false,
+    );
+  }
+
+  /// Fresh Registered Student Profile (Clean Baseline + 100 Welcome Sparks)
+  factory StudentProfile.fresh({
+    required String id,
+    required String name,
+    required String email,
+    required String rollNo,
+    required String university,
+    required String major,
+    String semester = 'Semester 1',
+    String bio = '',
+    String avatarUrl = '',
+    String avatarPresetId = 'preset_botanical',
+  }) {
+    return StudentProfile(
+      id: id,
+      name: name,
+      email: email,
+      rollNo: rollNo,
+      university: university,
+      major: major,
+      academicYear: 'Academic Year 2026',
+      semester: semester,
+      bio: bio.isNotEmpty ? bio : 'Syncra Academic Scholar',
+      avatarUrl: avatarUrl,
+      avatarPresetId: avatarPresetId,
+      soundEffectsEnabled: true,
+      hapticFeedbackEnabled: true,
+      focusHours: 0.0,
+      sparksBalance: 100, // Welcome Gift
+      completedTasks: 0,
+      currentStreak: 0,
+      isVerified: true,
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+  }
+
+  /// Default fallback (delegates to demo profile)
+  factory StudentProfile.initial() => StudentProfile.demo();
 }

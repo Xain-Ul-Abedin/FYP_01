@@ -1,7 +1,7 @@
 import '../entities/student_profile.dart';
 
 abstract class ProfileRepository {
-  Future<StudentProfile> getProfile();
+  Future<StudentProfile> getProfile({String? userId});
   Future<StudentProfile> updateProfile(StudentProfile profile);
   Future<StudentProfile> updateAvatar({
     String? avatarPresetId,

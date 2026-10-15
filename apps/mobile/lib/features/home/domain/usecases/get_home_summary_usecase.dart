@@ -6,7 +6,7 @@ class GetHomeSummaryUseCase {
 
   GetHomeSummaryUseCase(this._repository);
 
-  Future<HomeSummary> call() async {
-    return await _repository.getHomeSummary();
+  Future<HomeSummary> call({String? userId}) async {
+    return await _repository.getHomeSummary(userId: userId);
   }
 }

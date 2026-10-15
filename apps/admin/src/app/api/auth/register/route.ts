@@ -4,14 +4,15 @@ import User from '@/models/User';
 import StudentProfile from '@/models/StudentProfile';
 import OtpChallenge from '@/models/OtpChallenge';
 import { hashPassword, generateToken, generateOtpCode } from '@/lib/auth';
+import { EmailService } from '@/lib/emailService';
 
 export async function POST(req: NextRequest) {
   try {
     await connectToDatabase();
     const body = await req.json();
-    const { name, email, rollNo, university, major, password } = body;
+    const { name, email, rollNo, university, major, semester, bio, gender, dob, phoneNumber, password } = body;
 
-    if (!email || !password || !name || !rollNo) {
+    if (!email || !password || !name) {
       return NextResponse.json(
         { error: 'Missing required student registration fields' },
         { status: 400 }
@@ -31,9 +32,14 @@ export async function POST(req: NextRequest) {
     // 1. Create StudentProfile document
     const studentProfile = await StudentProfile.create({
       name: name.trim(),
-      rollNo: rollNo.trim().toUpperCase(),
+      rollNo: (rollNo?.trim() || `STU-${Date.now().toString().slice(-4)}`).toUpperCase(),
       university: university?.trim() || 'Punjab Tianjin University of Technology',
       major: major?.trim() || 'Software Engineering Technology',
+      academicYear: semester ? `${semester}` : '4th Semester (Sophomore)',
+      gender: gender || 'Male',
+      dob: dob || undefined,
+      phoneNumber: phoneNumber || '',
+      bio: bio || '',
       sparksBalance: 100,
       currentStreak: 1,
       longestStreak: 1,
@@ -58,6 +64,14 @@ export async function POST(req: NextRequest) {
       codeHash,
       purpose: 'registration',
       expiresAt: new Date(Date.now() + 10 * 60 * 1000), // 10 minutes
+    });
+
+    // 4. Send Real / Simulated Email
+    await EmailService.sendOtpEmail({
+      to: normalizedEmail,
+      otp: rawOtp,
+      studentName: studentProfile.name,
+      purpose: 'account registration',
     });
 
     // 4. Generate Session Token

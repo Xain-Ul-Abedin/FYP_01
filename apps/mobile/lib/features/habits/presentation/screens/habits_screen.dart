@@ -110,36 +110,42 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               children: [
                 // 0. Unified Global Top Bar
                 const SyncraTopBar(
-                  customTitle: 'Habit Sprints',
-                  customSubtitle: 'Daily Momentum & Focus',
+                  customTitle: 'Habits',
+                  customSubtitle: 'Daily Momentum',
                 ),
                 const SizedBox(height: 16),
 
                 // 1. Header with Focus Timer & Add Actions
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Habit & Focus Sprints',
-                          style: AppTypography.bubbleHeading(
-                            fontSize: 22,
-                            color: textPrimary,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Habit & Focus Sprints',
+                            style: AppTypography.bubbleHeading(
+                              fontSize: 21,
+                              color: textPrimary,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Build consistent daily momentum',
-                          style: AppTypography.lexendText(
-                            fontSize: 13,
-                            color: textSecondary,
+                          const SizedBox(height: 2),
+                          Text(
+                            'Build consistent daily momentum',
+                            style: AppTypography.lexendText(
+                              fontSize: 12.5,
+                              color: textSecondary,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         const InfoTooltipButton(
                           title: 'Habit & Focus Sprint System',
@@ -150,47 +156,85 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                             'Swipe left on any habit sprint to remove with confirmation',
                             'Tap any habit card to edit or customize durations',
                           ],
-                          size: 20,
+                          size: 19,
                         ),
-                        const SizedBox(width: 4),
-                        IconButton(
-                          tooltip: 'Launch Focus Timer',
-                          icon: Icon(
-                            Icons.timer_outlined,
-                            color: isDark
-                                ? MatchaColors.darkMatchaPrimary
-                                : MatchaColors.matchaPrimary,
-                            size: 24,
+                        const SizedBox(width: 6),
+                        Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () {
+                              FocusTimerSheet.show(
+                                context,
+                                onSessionCompleted: (duration, mode) {
+                                  ref
+                                      .read(homeControllerProvider.notifier)
+                                      .logFocusSession(duration, mode);
+                                },
+                              );
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(7),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? MatchaColors.cardSurface
+                                    : const Color(0xFFEFF5EA),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: isDark
+                                      ? MatchaColors.darkBorder
+                                      : MatchaColors.lightBorder,
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.timer_outlined,
+                                color: isDark
+                                    ? MatchaColors.darkMatchaPrimary
+                                    : MatchaColors.matchaDeep,
+                                size: 19,
+                              ),
+                            ),
                           ),
-                          onPressed: () {
-                            FocusTimerSheet.show(
-                              context,
-                              onSessionCompleted: (duration, mode) {
-                                ref
-                                    .read(homeControllerProvider.notifier)
-                                    .logFocusSession(duration, mode);
-                              },
-                            );
-                          },
                         ),
-                        IconButton(
-                          tooltip: 'Create New Habit Sprint',
-                          icon: Icon(
-                            Icons.add_circle_rounded,
-                            color: isDark
-                                ? MatchaColors.darkMatchaPrimary
-                                : MatchaColors.matchaPrimary,
-                            size: 28,
+                        const SizedBox(width: 6),
+                        Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () {
+                              final currentCat = habitsState is HabitsLoaded
+                                  ? habitsState.filter.category
+                                  : 'Study';
+                              _openCreateHabitSheet(
+                                context,
+                                currentCat == 'All' ? 'Study' : currentCat,
+                              );
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(7),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? MatchaColors.darkMatchaPrimary
+                                    : MatchaColors.matchaPrimary,
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: (isDark
+                                            ? MatchaColors.darkMatchaPrimary
+                                            : MatchaColors.matchaPrimary)
+                                        .withAlpha(80),
+                                    blurRadius: 6,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: const Icon(
+                                Icons.add_rounded,
+                                color: Colors.white,
+                                size: 19,
+                              ),
+                            ),
                           ),
-                          onPressed: () {
-                            final currentCat = habitsState is HabitsLoaded
-                                ? habitsState.filter.category
-                                : 'Study';
-                            _openCreateHabitSheet(
-                              context,
-                              currentCat == 'All' ? 'Study' : currentCat,
-                            );
-                          },
                         ),
                       ],
                     ),
@@ -357,6 +401,29 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                                           ? 'Study'
                                           : habitsState.filter.category,
                                     ),
+                                    onAddTemplate: (title, category, duration) async {
+                                      final success = await ref
+                                          .read(habitsControllerProvider.notifier)
+                                          .createHabit(
+                                            title: title,
+                                            category: category,
+                                            durationMinutes: duration,
+                                          );
+                                      if (success && context.mounted) {
+                                        ref.read(homeControllerProvider.notifier).refresh();
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              'Habit "$title" created',
+                                              style: GoogleFonts.lexend(),
+                                            ),
+                                            backgroundColor: isDark
+                                                ? MatchaColors.darkMatchaPrimary
+                                                : MatchaColors.matchaDeep,
+                                          ),
+                                        );
+                                      }
+                                    },
                                   )
                                 : Column(
                                     crossAxisAlignment:
@@ -369,7 +436,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                                         child: Row(
                                           children: [
                                             Icon(
-                                              Icons.swipe_left_rounded,
+                                              Icons.swap_horiz_rounded,
                                               size: 14,
                                               color: isDark
                                                   ? MatchaColors.darkTextMuted
@@ -377,7 +444,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                                             ),
                                             const SizedBox(width: 4),
                                             Text(
-                                              'Swipe left on any habit to remove',
+                                              'Swipe right to delete • Swipe left to edit • Tap to view',
                                               style: GoogleFonts.lexend(
                                                 fontSize: 11,
                                                 color: isDark
@@ -462,6 +529,39 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                                                 },
                                               );
                                             },
+                                            onEdit: () {
+                                              HabitFormSheet.show(
+                                                context,
+                                                initialHabit: habit,
+                                                onSave: ({
+                                                  required category,
+                                                  required durationMinutes,
+                                                  required title,
+                                                }) async {
+                                                  final updated = habit.copyWith(
+                                                    title: title,
+                                                    category: category,
+                                                    targetDurationMinutes: durationMinutes,
+                                                  );
+                                                  await ref
+                                                      .read(habitsControllerProvider.notifier)
+                                                      .updateHabit(updated);
+                                                  ref.read(homeControllerProvider.notifier).refresh();
+                                                },
+                                                onDelete: () {
+                                                  DeleteConfirmationModal.show(
+                                                    context,
+                                                    habitTitle: habit.title,
+                                                    onConfirmDelete: () async {
+                                                      await ref
+                                                          .read(habitsControllerProvider.notifier)
+                                                          .deleteHabit(habit.id);
+                                                      ref.read(homeControllerProvider.notifier).refresh();
+                                                    },
+                                                  );
+                                                },
+                                              );
+                                            },
                                             onDelete: () async {
                                               final success = await ref
                                                   .read(
@@ -472,7 +572,34 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                                                   .read(
                                                       homeControllerProvider
                                                           .notifier)
-                                                  .refresh();
+                                                  .deleteHabit(habit.id);
+                                              if (success && context.mounted) {
+                                                ScaffoldMessenger.of(context).showSnackBar(
+                                                  SnackBar(
+                                                    duration: const Duration(seconds: 3),
+                                                    content: Text(
+                                                      'Sprint "${habit.title}" removed',
+                                                      style: GoogleFonts.lexend(),
+                                                    ),
+                                                    action: SnackBarAction(
+                                                      label: 'UNDO',
+                                                      textColor: isDark
+                                                          ? MatchaColors.darkMatchaAccent
+                                                          : Colors.white,
+                                                      onPressed: () async {
+                                                        await ref
+                                                            .read(habitsControllerProvider.notifier)
+                                                            .restoreHabit(habit);
+                                                        ref.read(homeControllerProvider.notifier).restoreHabit(habit);
+                                                      },
+                                                    ),
+                                                    backgroundColor: isDark
+                                                        ? MatchaColors.surfaceCharcoal
+                                                        : MatchaColors.pillDark,
+                                                    behavior: SnackBarBehavior.floating,
+                                                  ),
+                                                );
+                                              }
                                               return success;
                                             },
                                           );

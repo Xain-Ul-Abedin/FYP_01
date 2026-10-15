@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../home/data/models/habit_item_model.dart';
 import '../../../home/domain/entities/habit_item.dart';
@@ -20,10 +21,8 @@ class HabitsLocalDataSource {
             .toList();
       } catch (_) {}
     }
-    // Initial rich starter habits
-    final initial = _getDefaultHabits();
-    await _saveHabits(initial);
-    return initial;
+    // Initial: clean empty list for fresh user/guest
+    return <HabitItemModel>[];
   }
 
   Future<void> _saveHabits(List<HabitItemModel> habits) async {
@@ -83,7 +82,7 @@ class HabitsLocalDataSource {
     required int durationMinutes,
   }) async {
     final allHabits = await _getStoredHabits();
-    final newId = 'habit_${DateTime.now().millisecondsSinceEpoch}';
+    final newId = 'habit_${DateTime.now().microsecondsSinceEpoch}_${Random().nextInt(999999)}';
     final newHabit = HabitItemModel(
       id: newId,
       title: title.trim(),
@@ -140,73 +139,5 @@ class HabitsLocalDataSource {
       return allHabits[index];
     }
     throw Exception('Habit with id $id not found');
-  }
-
-  List<HabitItemModel> _getDefaultHabits() {
-    return const [
-      HabitItemModel(
-        id: 'h_algo_01',
-        title: 'Review Algorithms & Time Complexity',
-        category: 'Study',
-        isDone: true,
-        streakDays: 7,
-        targetDurationMinutes: 45,
-        iconName: 'book',
-      ),
-      HabitItemModel(
-        id: 'h_code_02',
-        title: 'Complete Distributed Systems Lab 4',
-        category: 'Coding',
-        isDone: false,
-        streakDays: 5,
-        targetDurationMinutes: 60,
-        iconName: 'code',
-      ),
-      HabitItemModel(
-        id: 'h_rev_03',
-        title: 'Discrete Structures Proof Revisions',
-        category: 'Revision',
-        isDone: false,
-        streakDays: 3,
-        targetDurationMinutes: 30,
-        iconName: 'edit',
-      ),
-      HabitItemModel(
-        id: 'h_assign_04',
-        title: 'Software Quality Assurance Test Suite',
-        category: 'Assignment',
-        isDone: false,
-        streakDays: 2,
-        targetDurationMinutes: 50,
-        iconName: 'assignment',
-      ),
-      HabitItemModel(
-        id: 'h_well_05',
-        title: 'Campus Walk & Hydration Break',
-        category: 'Wellness',
-        isDone: true,
-        streakDays: 12,
-        targetDurationMinutes: 20,
-        iconName: 'favorite',
-      ),
-      HabitItemModel(
-        id: 'h_res_06',
-        title: 'Explore Microservice Event Architecture Papers',
-        category: 'Study',
-        isDone: false,
-        streakDays: 4,
-        targetDurationMinutes: 40,
-        iconName: 'article',
-      ),
-      HabitItemModel(
-        id: 'h_code_07',
-        title: 'Refactor REST Interceptor Middleware',
-        category: 'Coding',
-        isDone: false,
-        streakDays: 1,
-        targetDurationMinutes: 35,
-        iconName: 'code',
-      ),
-    ];
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:syncra_mobile/features/auth/presentation/providers/auth_provider.dart';
+import 'package:syncra_mobile/features/profile/presentation/providers/profile_provider.dart';
 import 'package:syncra_mobile/features/profile/presentation/screens/profile_screen.dart';
 import 'package:syncra_mobile/features/profile/presentation/widgets/avatar_picker_sheet.dart';
 import 'package:syncra_mobile/features/profile/presentation/widgets/change_password_sheet.dart';
@@ -21,6 +22,18 @@ void main() {
         ProviderScope(
           overrides: [
             sharedPreferencesProvider.overrideWithValue(prefs),
+            profileControllerProvider.overrideWith((ref) {
+              final controller = ProfileController(
+                getProfileUseCase: ref.watch(getProfileUseCaseProvider),
+                updateProfileUseCase: ref.watch(updateProfileUseCaseProvider),
+                updateAvatarUseCase: ref.watch(updateAvatarUseCaseProvider),
+                changePasswordUseCase: ref.watch(changePasswordUseCaseProvider),
+                updatePreferencesUseCase: ref.watch(updatePreferencesUseCaseProvider),
+                deleteAccountUseCase: ref.watch(deleteAccountUseCaseProvider),
+              );
+              controller.loadProfile(userId: 'usr_ptut_042');
+              return controller;
+            }),
           ],
           child: const MaterialApp(
             home: ProfileScreen(),

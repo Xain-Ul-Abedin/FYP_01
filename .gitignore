@@ -26,11 +26,18 @@ apps/mobile/.packages
 apps/mobile/.pub-cache/
 apps/mobile/.pub/
 apps/mobile/build/
+apps/mobile/android/build/
 apps/mobile/ios/Flutter/.last_build_id
 apps/mobile/ios/Pods/
 apps/mobile/ios/.symlinks/
+
+# Scratch & Temporary
+scratch/
 
 # Environment Variables & Secrets
 .env
 .env*.local
 *.pem
+
+# Deliverables Versioned Binaries
+Deliverables/Syncra-v*.apk

@@ -1,53 +1,59 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { connectToDatabase } from '@/lib/db';
-import { StudentProfile } from '@/models/StudentProfile';
+import { StoreService } from '@/services/storeService';
+import { StudentService } from '@/services/studentService';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
-    await connectToDatabase();
     const body = await req.json();
-    const { itemId, sparksCost, rollNo = 'PTUT-F21-BSE-042' } = body;
+    const {
+      itemId,
+      studentId = 'std_001',
+      rollNo,
+      paymentMethod = 'sparks',
+    } = body;
 
-    if (!itemId || sparksCost === undefined) {
+    if (!itemId) {
       return NextResponse.json(
         {
           success: false,
-          message: 'Item ID and Sparks cost are required',
+          message: 'Item ID is required',
         },
         { status: 400 }
       );
     }
 
-    const student = await StudentProfile.findOne({ rollNo });
-
-    if (student) {
-      if (student.sparksBalance < sparksCost) {
-        return NextResponse.json(
-          {
-            success: false,
-            message: 'Insufficient Sparks balance',
-          },
-          { status: 400 }
-        );
-      }
-
-      student.sparksBalance -= sparksCost;
-      await student.save();
-
-      return NextResponse.json({
-        success: true,
-        message: `Successfully purchased item ${itemId}`,
-        remainingSparks: student.sparksBalance,
-      });
+    let targetStudent = await StudentService.getStudentById(studentId);
+    if (!targetStudent && rollNo) {
+      const all = await StudentService.getAllStudents();
+      targetStudent = all.find((s) => s.rollNo === rollNo) || null;
+    }
+    if (!targetStudent) {
+      targetStudent = await StudentService.getPrimaryStudent();
     }
 
-    // Default optimistic fallback
+    const result = await StoreService.purchaseItem(
+      itemId,
+      targetStudent.id,
+      paymentMethod as 'sparks' | 'card' | 'wallet'
+    );
+
+    if (!result.success) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: result.message,
+        },
+        { status: 400 }
+      );
+    }
+
     return NextResponse.json({
       success: true,
-      message: `Successfully purchased item ${itemId}`,
-      remainingSparks: Math.max(0, 340 - sparksCost),
+      message: result.message,
+      data: result.data,
+      remainingSparks: result.data?.student?.sparksBalance ?? 0,
     });
   } catch (error: any) {
     return NextResponse.json(

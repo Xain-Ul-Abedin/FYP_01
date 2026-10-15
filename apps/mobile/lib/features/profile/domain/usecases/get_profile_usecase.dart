@@ -6,7 +6,7 @@ class GetProfileUseCase {
 
   GetProfileUseCase(this._repository);
 
-  Future<StudentProfile> execute() async {
-    return await _repository.getProfile();
+  Future<StudentProfile> execute({String? userId}) async {
+    return await _repository.getProfile(userId: userId);
   }
 }

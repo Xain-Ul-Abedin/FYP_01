@@ -8,7 +8,7 @@ final storeControllerProvider =
     StateNotifierProvider<StoreController, StoreState>((ref) {
   final homeState = ref.watch(homeControllerProvider);
   final initialSparks =
-      homeState is HomeLoaded ? homeState.summary.sparksBalance : 340;
+      homeState is HomeLoaded ? homeState.summary.sparksBalance : 0;
   return StoreController(initialSparks);
 });
 
@@ -16,121 +16,169 @@ class StoreController extends StateNotifier<StoreState> {
   StoreController(int initialSparks)
       : super(
           StoreState(
-            sparksBalance: initialSparks > 0 ? initialSparks : 340,
-            items: _defaultCatalog,
+            sparksBalance: initialSparks,
+            items: _freshProductCatalog,
           ),
         );
 
-  static const List<StoreItem> _defaultCatalog = [
+  static const List<StoreItem> _freshProductCatalog = [
     StoreItem(
-      id: 'streak_shield',
+      id: 'velocity_shield_pack',
       title: 'Streak Freeze Shield',
-      subtitle: '48-hour grace protection',
+      subtitle: '48-Hour Streak Insurance',
       category: 'Boosters',
-      sparksCost: 50,
+      sparksCost: 60,
+      usdPrice: 0.99,
       iconType: 'shield',
       description:
-          'Protects your continuous daily streak from resetting if you miss a study or habit session.',
+          'Guarantees that an unforeseen absence or busy academic deadline will not wipe out your consecutive habit velocity and multiplier tier.',
       perks: [
-        'Automatic activation upon day lapse',
-        'Stack up to 3 active shields',
-        'Valid across all active habits',
+        'Automatic activation on day lapse',
+        'Stack up to 3 active shields in vault',
+        'Protects all habits and squad commitments',
       ],
     ),
     StoreItem(
-      id: 'double_xp_elixir',
-      title: 'Double XP Elixir',
-      subtitle: '2x XP for 24 hours',
+      id: 'deep_focus_elixir',
+      title: '2x Deep Work Elixir',
+      subtitle: 'Double XP & Spark Yield',
       category: 'Boosters',
       sparksCost: 80,
+      usdPrice: 0.99,
       iconType: 'bolt',
       description:
-          'Doubles all XP earned from completed Pomodoro and Deep Work focus sessions for 24 hours.',
+          'Doubles all XP and Syncra Spark dividends earned from completed Pomodoro and Deep Work sessions for 24 continuous hours.',
       perks: [
-        'Applies to 25m and 50m sessions',
-        'Accelerates student level progression',
-        'Immediate activation',
+        'Active on 25m & 50m focus sessions',
+        'Accelerates student rank progression',
+        'Instant vault activation',
       ],
     ),
     StoreItem(
-      id: 'theme_sage_noir',
-      title: 'Matcha Sage Noir',
-      subtitle: 'Premium olive-sage dark palette',
+      id: 'matcha_sage_dark',
+      title: 'Matcha Sage Noir Theme',
+      subtitle: 'OLED Botanical Dark Aesthetic',
       category: 'Themes',
       sparksCost: 120,
+      usdPrice: 1.49,
       iconType: 'palette',
       description:
-          'Unlocks a custom calibrated botanical olive-sage dark mode palette designed for nighttime study comfort.',
+          'Immerses your entire workspace into a soothing botanical dark aesthetic with calibrated sage accents designed for low eye-strain studying.',
       perks: [
-        'OLED-optimized contrast',
-        'Calibrated soothing accent tones',
+        'OLED-calibrated dark backgrounds',
+        'Soft matcha accent highlights',
         'Permanent account unlock',
       ],
     ),
     StoreItem(
-      id: 'theme_sakura_matcha',
-      title: 'Sakura Blossom Matcha',
-      subtitle: 'Pastel blush accents',
+      id: 'sakura_blossom_matcha',
+      title: 'Sakura Blossom Edition',
+      subtitle: 'Pastel Spring Theme & Badges',
       category: 'Themes',
       sparksCost: 150,
+      usdPrice: 1.49,
       iconType: 'brush',
       description:
-          'Unlocks the Sakura spring edition with subtle pastel petal badges and custom card outlines.',
+          'Adorns your dashboard with delicate spring petal borders, pastel cards, and soft ambient highlights for an uplifting study ambiance.',
       perks: [
-        'Pastel badge system',
-        'Custom light and dark variations',
+        'Pastel floral badge highlights',
+        'Dual light and dark variant styling',
         'Permanent account unlock',
       ],
     ),
     StoreItem(
-      id: 'badge_dean_list',
-      title: "Dean's Velocity Badge",
-      subtitle: '14-day sprint distinction',
+      id: 'dean_honor_crest',
+      title: "Dean's Velocity Crest",
+      subtitle: 'Verified Sprint Distinction',
       category: 'Badges',
       sparksCost: 100,
+      usdPrice: 0.99,
       iconType: 'military_tech',
       description:
-          'A prestigious digital crest displayed on your student profile and study squads leaderboard.',
+          'A prestigious digital insignia awarded to students maintaining a 14-day study velocity, visible across study squads and leaderboards.',
       perks: [
-        'Verified student honor badge',
-        'Squad leaderboard highlight',
-        'Permanent profile trophy',
+        'Verified scholar honor badge',
+        'Study squad leaderboard showcase',
+        'Permanent profile distinction',
       ],
     ),
     StoreItem(
-      id: 'badge_code_architect',
-      title: 'Code Architect Crest',
-      subtitle: 'Software sprint honor',
+      id: 'code_architect_badge',
+      title: 'Code Architect Distinction',
+      subtitle: 'Software Sprint Honor',
       category: 'Badges',
-      sparksCost: 90,
+      sparksCost: 110,
+      usdPrice: 0.99,
       iconType: 'code',
       description:
-          'Showcases your dedication to daily programming sprints and algorithmic practice.',
+          'Recognizes sustained coding, algorithmic sprints, and technical project momentum with an exclusive terminal insignia.',
       perks: [
-        'Coding habit badge',
-        'Profile showcase slot',
-        'Permanent unlock',
+        'Engineering habit highlight',
+        'Profile showcase emblem',
+        'Permanent profile unlock',
       ],
     ),
     StoreItem(
-      id: 'cafe_voucher',
-      title: 'Campus Brew Pass',
-      subtitle: 'University cafe perk',
+      id: 'campus_brew_pass',
+      title: 'Campus Brew Fuel Pass',
+      subtitle: 'University Cafe Perk Voucher',
       category: 'Perks',
-      sparksCost: 250,
+      sparksCost: 200,
+      usdPrice: 1.99,
       iconType: 'local_cafe',
       description:
-          'Redeemable digital coupon for a free beverage at participating university campus cafes.',
+          'Redeemable digital coupon for an artisan coffee or tea at participating campus partner cafes and university kiosks.',
       perks: [
-        'Redeemable via student QR scan',
-        'Sponsored university partner perk',
-        'Single-use reward voucher',
+        'Instant digital QR code voucher',
+        'Redeemable at campus cafeterias',
+        'Single-use student reward',
+      ],
+    ),
+    StoreItem(
+      id: 'lofi_ambient_vault',
+      title: 'Deep Focus Soundscapes',
+      subtitle: 'Lofi Rain & Library Audio Pack',
+      category: 'Perks',
+      sparksCost: 160,
+      usdPrice: 1.49,
+      iconType: 'headset',
+      description:
+          'Unlocks a curated library of offline ambient soundscapes (Library Rain, Cafe Study, White Noise, Lofi Beats) in the Focus Timer.',
+      perks: [
+        '6 High-Fidelity ambient study tracks',
+        'Works completely offline without Wi-Fi',
+        'Integrated with Pomodoro Timer',
       ],
     ),
   ];
 
   void setCategory(String category) {
     state = state.copyWith(activeCategory: category);
+  }
+
+  void toggleWishlist(String itemId) {
+    final currentSet = Set<String>.from(state.wishlistedItemIds);
+    final wasWishlisted = currentSet.contains(itemId);
+    if (wasWishlisted) {
+      currentSet.remove(itemId);
+    } else {
+      currentSet.add(itemId);
+    }
+
+    final updatedItems = state.items.map((item) {
+      if (item.id == itemId) {
+        return item.copyWith(isSaved: !wasWishlisted);
+      }
+      return item;
+    }).toList();
+
+    state = state.copyWith(
+      wishlistedItemIds: currentSet,
+      items: updatedItems,
+      successMessage: wasWishlisted
+          ? 'Removed from Saved Wishlist'
+          : 'Saved to Wishlist!',
+    );
   }
 
   bool purchaseItem(String itemId) {

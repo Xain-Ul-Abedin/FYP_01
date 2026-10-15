@@ -16,6 +16,11 @@ abstract class AuthRepository {
     required String university,
     required String major,
     required String password,
+    int? semester,
+    String? bio,
+    String? gender,
+    String? dob,
+    String? phoneNumber,
   });
 
   /// Dispatch OTP verification code to student's email

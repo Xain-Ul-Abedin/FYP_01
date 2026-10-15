@@ -13,7 +13,7 @@ class WeeklyStudyBarChartCard extends StatefulWidget {
   const WeeklyStudyBarChartCard({
     super.key,
     this.isDark = false,
-    this.dailyHours = const [4.2, 5.5, 3.8, 6.0, 4.5, 2.5, 3.2],
+    this.dailyHours = const [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
   });
 
   @override
@@ -41,6 +41,11 @@ class _WeeklyStudyBarChartCardState extends State<WeeklyStudyBarChartCard> {
 
     final totalHours = widget.dailyHours.fold<double>(0.0, (sum, val) => sum + val);
     const dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final daysMetTarget = widget.dailyHours.where((h) => h >= 4.0).length;
+    final maxHour = widget.dailyHours.isEmpty
+        ? 8.0
+        : widget.dailyHours.reduce((a, b) => a > b ? a : b);
+    final chartMaxY = maxHour > 6.0 ? (maxHour + 2.0).ceilToDouble() : 8.0;
 
     return Container(
       width: double.infinity,
@@ -167,7 +172,7 @@ class _WeeklyStudyBarChartCardState extends State<WeeklyStudyBarChartCard> {
             child: BarChart(
               BarChartData(
                 alignment: BarChartAlignment.spaceAround,
-                maxY: 8,
+                maxY: chartMaxY,
                 barTouchData: BarTouchData(
                   enabled: true,
                   touchTooltipData: BarTouchTooltipData(
@@ -216,7 +221,7 @@ class _WeeklyStudyBarChartCardState extends State<WeeklyStudyBarChartCard> {
                       reservedSize: 28,
                       interval: 2,
                       getTitlesWidget: (value, meta) {
-                        if (value == 0 || value > 6) {
+                        if (value == 0 || value > chartMaxY - 1) {
                           return const SizedBox.shrink();
                         }
                         return Text(
@@ -310,7 +315,7 @@ class _WeeklyStudyBarChartCardState extends State<WeeklyStudyBarChartCard> {
                         ),
                         backDrawRodData: BackgroundBarChartRodData(
                           show: true,
-                          toY: 8,
+                          toY: chartMaxY,
                           color: isDark
                               ? Colors.white.withAlpha(10)
                               : const Color(0xFFF1F5F9),
@@ -343,7 +348,9 @@ class _WeeklyStudyBarChartCardState extends State<WeeklyStudyBarChartCard> {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    'Daily 4h Goal Met on 5/7 Days',
+                    totalHours == 0.0
+                        ? 'Daily 4h Goal (0/7 Met)'
+                        : 'Daily 4h Goal Met on $daysMetTarget/7 Days',
                     style: AppTypography.lexendText(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -355,11 +362,15 @@ class _WeeklyStudyBarChartCardState extends State<WeeklyStudyBarChartCard> {
                 ],
               ),
               Text(
-                '+14% vs last week',
+                totalHours == 0.0
+                    ? 'Start sprint to log'
+                    : (daysMetTarget >= 4 ? 'Consistent focus' : 'Building velocity'),
                 style: AppTypography.lexendText(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: MatchaColors.appleMint,
+                  color: totalHours == 0.0
+                      ? textSecondary
+                      : MatchaColors.appleMint,
                 ),
               ),
             ],

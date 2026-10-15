@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'core/network/supabase_config.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
+import 'core/theme/ink_drop_theme_transition.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
 import 'features/auth/presentation/providers/auth_state.dart';
 import 'features/auth/presentation/screens/login_screen.dart';
 import 'features/navigation/presentation/screens/main_navigation_shell.dart';
-import 'features/onboarding/presentation/providers/onboarding_provider.dart';
 import 'features/onboarding/presentation/screens/welcome_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SupabaseConfig.initialize();
   final sharedPreferences = await SharedPreferences.getInstance();
 
   runApp(
@@ -37,6 +39,12 @@ class SyncraApp extends ConsumerWidget {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: themeMode,
+      builder: (context, child) {
+        return RepaintBoundary(
+          key: InkDropThemeTransition.rootRepaintBoundaryKey,
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       home: const AppRootGate(),
     );
   }
@@ -48,34 +56,20 @@ class AppRootGate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authControllerProvider);
-    final onboardingRepo = ref.watch(onboardingRepositoryProvider);
+    final prefs = ref.watch(sharedPreferencesProvider);
+    final hasCompletedOnboarding = prefs.getBool('syncra_onboarding_completed_v1') ?? false;
 
-    return FutureBuilder<bool>(
-      future: onboardingRepo.hasCompletedOnboarding(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(
-            body: Center(
-              child: CircularProgressIndicator(),
-            ),
-          );
-        }
+    // Fresh install: first time onboarding flow
+    if (!hasCompletedOnboarding) {
+      return const WelcomeScreen();
+    }
 
-        final hasCompletedOnboarding = snapshot.data ?? false;
+    // Active authenticated student / guest session
+    if (authState is Authenticated) {
+      return const MainNavigationShell();
+    }
 
-        // Fresh install: first time flow
-        if (!hasCompletedOnboarding) {
-          return const WelcomeScreen();
-        }
-
-        // Returning user: authenticated session active
-        if (authState is Authenticated) {
-          return const MainNavigationShell();
-        }
-
-        // Returning user: show login screen
-        return const LoginScreen();
-      },
-    );
+    // Default: Authenticate with student credentials
+    return const LoginScreen();
   }
 }

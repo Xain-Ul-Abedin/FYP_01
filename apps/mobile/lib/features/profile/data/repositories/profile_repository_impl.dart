@@ -15,11 +15,11 @@ class ProfileRepositoryImpl implements ProfileRepository {
         _remoteDataSource = remoteDataSource ?? ProfileRemoteDataSource();
 
   @override
-  Future<StudentProfile> getProfile() async {
+  Future<StudentProfile> getProfile({String? userId}) async {
     try {
-      return await _localDataSource.getProfile();
+      return await _localDataSource.getProfile(userId: userId);
     } catch (_) {
-      return StudentProfile.initial();
+      return StudentProfile.guest();
     }
   }
 

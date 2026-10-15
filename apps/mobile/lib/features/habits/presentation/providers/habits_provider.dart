@@ -56,7 +56,12 @@ class HabitsController extends StateNotifier<HabitsState> {
         _deleteHabitUseCase = deleteHabitUseCase,
         _toggleHabitUseCase = toggleHabitUseCase,
         _repository = repository,
-        super(const HabitsInitial()) {
+        super(HabitsLoaded(
+          pagedHabits: PagedHabits.empty(),
+          filter: const HabitFilter(),
+          completedToday: 0,
+          totalDaily: 0,
+        )) {
     loadHabits();
   }
 
@@ -71,6 +76,7 @@ class HabitsController extends StateNotifier<HabitsState> {
       final all = await _repository.getAllHabits();
       final completed = all.where((h) => h.isCompleted).length;
 
+      if (!mounted) return;
       state = HabitsLoaded(
         pagedHabits: paged,
         filter: activeFilter,
@@ -78,6 +84,7 @@ class HabitsController extends StateNotifier<HabitsState> {
         totalDaily: all.length,
       );
     } catch (e) {
+      if (!mounted) return;
       state = HabitsError(e.toString());
     }
   }
@@ -177,6 +184,21 @@ class HabitsController extends StateNotifier<HabitsState> {
         isMutating: false,
         errorMessage: 'Failed to delete habit: $e',
       );
+      return false;
+    }
+  }
+
+  Future<bool> restoreHabit(HabitItem habit) async {
+    final currentState = state;
+    if (currentState is! HabitsLoaded) return false;
+
+    state = currentState.copyWith(isMutating: true);
+    try {
+      await _repository.updateHabit(habit);
+      await loadHabits();
+      return true;
+    } catch (_) {
+      state = currentState.copyWith(isMutating: false);
       return false;
     }
   }

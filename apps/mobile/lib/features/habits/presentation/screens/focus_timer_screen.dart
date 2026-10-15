@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../home/presentation/providers/home_provider.dart';
 import '../../../store/presentation/providers/store_provider.dart';
 
 class FocusTimerScreen extends ConsumerStatefulWidget {
@@ -134,6 +135,12 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen>
 
     // Credit sparks
     ref.read(storeControllerProvider.notifier).creditSparks(earnedSparks);
+
+    // Update study analytics, daily hours, and streak
+    ref.read(homeControllerProvider.notifier).logFocusSession(
+      _selectedMinutes,
+      widget.habitTitle ?? 'Deep Focus Session',
+    );
 
     showDialog(
       context: context,
@@ -397,115 +404,114 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen>
               ),
             ),
 
-            const SizedBox(height: 32),
+            const SizedBox(height: 28),
 
-            // 2. Circular Animated Progress Timer Dial
+            // 2. Circular Progress Timer Dial (Fixed 260x260 container, zero jumping)
             Center(
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  // Outer Glow Ring when running
-                  if (_isRunning)
-                    AnimatedBuilder(
-                      animation: _pulseController,
-                      builder: (context, child) {
-                        return Container(
-                          width: 270 + (_pulseController.value * 16),
-                          height: 270 + (_pulseController.value * 16),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: (isDark
-                                    ? MatchaColors.darkMatchaPrimary
-                                    : MatchaColors.matchaPrimary)
-                                .withAlpha((20 * (1 - _pulseController.value)).toInt()),
+              child: SizedBox(
+                width: 260,
+                height: 260,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // Outer Subtle Glow Ring when running (Static fixed dimension)
+                    if (_isRunning)
+                      Container(
+                        width: 260,
+                        height: 260,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: (isDark
+                                  ? MatchaColors.darkMatchaPrimary
+                                  : MatchaColors.matchaPrimary)
+                              .withAlpha(25),
+                        ),
+                      ),
+
+                    // Progress Dial Container
+                    Container(
+                      width: 246,
+                      height: 246,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: cardBg,
+                        border: Border.all(
+                          color: borderCol,
+                          width: 2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withAlpha(isDark ? 50 : 12),
+                            blurRadius: 18,
+                            offset: const Offset(0, 6),
                           ),
-                        );
-                      },
+                        ],
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: CircularProgressIndicator(
+                          value: progress,
+                          strokeWidth: 10,
+                          backgroundColor: isDark
+                              ? MatchaColors.obsidian
+                              : MatchaColors.lightBg,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            isDark
+                                ? MatchaColors.darkMatchaPrimary
+                                : MatchaColors.matchaPrimary,
+                          ),
+                        ),
+                      ),
                     ),
 
-                  // Progress Dial Container
-                  Container(
-                    width: 250,
-                    height: 250,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: cardBg,
-                      border: Border.all(
-                        color: borderCol,
-                        width: 2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withAlpha(isDark ? 50 : 12),
-                          blurRadius: 20,
-                          offset: const Offset(0, 8),
+                    // Central Countdown Text & State
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? MatchaColors.obsidian
+                                : MatchaColors.lightBg,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            _isRunning ? 'FLOW STATE ACTIVE' : 'READY TO FOCUS',
+                            style: GoogleFonts.lexend(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.0,
+                              color: isDark
+                                  ? MatchaColors.darkMatchaAccent
+                                  : MatchaColors.matchaDeep,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _formatTime(_remainingSeconds),
+                          style: GoogleFonts.lexend(
+                            fontSize: 46,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -1.5,
+                            color: textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Target: $_selectedMinutes min sprint',
+                          style: GoogleFonts.lexend(
+                            fontSize: 12,
+                            color: textSecondary,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ],
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: CircularProgressIndicator(
-                        value: progress,
-                        strokeWidth: 10,
-                        backgroundColor: isDark
-                            ? MatchaColors.obsidian
-                            : MatchaColors.lightBg,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          isDark
-                              ? MatchaColors.darkMatchaPrimary
-                              : MatchaColors.matchaPrimary,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  // Central Countdown Text & State
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? MatchaColors.obsidian
-                              : MatchaColors.lightBg,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          _isRunning ? 'FLOW STATE ACTIVE' : 'READY TO FOCUS',
-                          style: GoogleFonts.lexend(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.0,
-                            color: isDark
-                                ? MatchaColors.darkMatchaAccent
-                                : MatchaColors.matchaDeep,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _formatTime(_remainingSeconds),
-                        style: GoogleFonts.lexend(
-                          fontSize: 48,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -1.5,
-                          color: textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Target: $_selectedMinutes min sprint',
-                        style: GoogleFonts.lexend(
-                          fontSize: 12,
-                          color: textSecondary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
 
@@ -528,10 +534,10 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen>
 
                 const SizedBox(width: 16),
 
-                // Primary Start / Pause Capsule
+                // Primary Start / Pause Capsule (Centered, Spacious 180px)
                 SizedBox(
-                  width: 160,
-                  height: 56,
+                  width: 180,
+                  height: 54,
                   child: ElevatedButton(
                     onPressed: _isRunning ? _pauseTimer : _startTimer,
                     style: ElevatedButton.styleFrom(
@@ -543,22 +549,25 @@ class _FocusTimerScreenState extends ConsumerState<FocusTimerScreen>
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(28),
                       ),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       elevation: 0,
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           _isRunning
                               ? Icons.pause_rounded
                               : Icons.play_arrow_rounded,
-                          size: 26,
+                          size: 24,
                         ),
                         const SizedBox(width: 8),
                         Text(
                           _isRunning ? 'Pause' : 'Start Focus',
+                          textAlign: TextAlign.center,
                           style: GoogleFonts.lexend(
-                            fontSize: 16,
+                            fontSize: 15,
                             fontWeight: FontWeight.w700,
                           ),
                         ),

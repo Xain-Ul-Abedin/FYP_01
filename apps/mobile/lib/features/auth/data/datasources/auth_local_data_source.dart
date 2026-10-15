@@ -35,6 +35,11 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
 
   @override
   Future<void> saveSession(AuthSessionModel session) async {
+    // Ephemeral guest sessions are in-memory only and never persisted to storage
+    if (session.user.isGuest) {
+      return;
+    }
+
     await saveTokens(
       accessToken: session.accessToken,
       refreshToken: session.refreshToken,
@@ -63,13 +68,17 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
         if (refreshToken != null && refreshToken.isNotEmpty) {
           decoded['refreshToken'] = refreshToken;
         }
-        return AuthSessionModel.fromJson(decoded);
+        final session = AuthSessionModel.fromJson(decoded);
+        if (session.user.isGuest) {
+          return null;
+        }
+        return session;
       } catch (_) {
         return null;
       }
     } else if (accessToken != null && accessToken.isNotEmpty) {
       final user = await getUser();
-      if (user != null) {
+      if (user != null && !user.isGuest) {
         return AuthSessionModel(
           accessToken: accessToken,
           refreshToken: refreshToken ?? '',
@@ -113,6 +122,7 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
 
   @override
   Future<void> saveUser(StudentUserModel user) async {
+    if (user.isGuest) return;
     final userJson = jsonEncode(user.toJson());
     await sharedPreferences.setString(_keyUser, userJson);
   }
@@ -123,7 +133,9 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
     if (userStr != null && userStr.isNotEmpty) {
       try {
         final Map<String, dynamic> decoded = jsonDecode(userStr);
-        return StudentUserModel.fromJson(decoded);
+        final user = StudentUserModel.fromJson(decoded);
+        if (user.isGuest) return null;
+        return user;
       } catch (_) {
         return null;
       }

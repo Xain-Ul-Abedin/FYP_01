@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/theme_provider.dart';
-import '../../../navigation/presentation/screens/main_navigation_shell.dart';
 import '../../domain/validators/auth_validators.dart';
 import '../providers/auth_provider.dart';
 import '../providers/auth_state.dart';
@@ -38,21 +38,146 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final success = await ref.read(authControllerProvider.notifier).login(
           _emailController.text.trim(),
           _passwordController.text,
+          rememberMe: _rememberMe,
         );
 
     if (success && mounted) {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const MainNavigationShell()),
-        (route) => false,
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
+  }
+
+  void _handleGoogleLogin() async {
+    final emailController = TextEditingController();
+    
+    final proceed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return Container(
+          padding: EdgeInsets.only(
+            left: 24,
+            right: 24,
+            top: 24,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          decoration: BoxDecoration(
+            color: isDark ? MatchaColors.surfaceCharcoal : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: isDark ? MatchaColors.obsidian : const Color(0xFFF1F5F9),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Text(
+                        'G',
+                        style: GoogleFonts.lexend(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF4285F4),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Sign in with Google',
+                          style: GoogleFonts.lexend(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
+                        ),
+                        Text(
+                          'Connect your institutional Google / Gmail profile',
+                          style: GoogleFonts.lexend(
+                            fontSize: 11,
+                            color: isDark ? MatchaColors.darkTextSecondary : MatchaColors.lightTextSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              AuthTextField(
+                label: 'Google Student Email',
+                hintText: 'e.g. rollno@students.university.edu.pk',
+                controller: emailController,
+                isDark: isDark,
+                keyboardType: TextInputType.emailAddress,
+                prefixIcon: const Icon(Icons.mail_outline_rounded, size: 20),
+              ),
+              const SizedBox(height: 18),
+              ElevatedButton(
+                onPressed: () {
+                  if (emailController.text.trim().isNotEmpty &&
+                      AuthValidators.isValidEmail(emailController.text.trim())) {
+                    Navigator.of(ctx).pop(true);
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF4285F4),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  elevation: 0,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Continue with Google Account',
+                      style: GoogleFonts.lexend(fontSize: 13, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(width: 6),
+                    const Icon(Icons.arrow_forward_rounded, size: 16),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (proceed == true && mounted) {
+      final googleEmail = emailController.text.trim();
+      final studentName = googleEmail.split('@').first.replaceAll(RegExp(r'[._-]'), ' ').toUpperCase();
+
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => RegisterScreen(
+            initialEmail: googleEmail,
+            initialName: studentName,
+            isGoogleAuth: true,
+          ),
+        ),
       );
     }
   }
 
-  void _fillQuickDemo() {
-    setState(() {
-      _emailController.text = '24-st-038@ptut.edu.pk';
-      _passwordController.text = 'Syncra@2026';
-    });
+  void _handleGuestLogin() async {
+    await ref.read(authControllerProvider.notifier).continueAsGuest();
+    if (mounted) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
   }
 
   @override
@@ -68,6 +193,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final pillBg = isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.pillDark;
     final pillFg = isDark ? MatchaColors.obsidian : Colors.white;
     final brandGreen = isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaPrimary;
+    final borderColor = isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder;
     final logoAsset = isDark ? 'assets/icons/app_icon_dark.png' : 'assets/icons/app_icon_light.png';
 
     ref.listen<AuthState>(authControllerProvider, (previous, next) {
@@ -100,18 +226,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    IconButton(
-                      icon: Icon(
-                        Icons.arrow_back_ios_new_rounded,
-                        color: textPrimary,
-                        size: 20,
-                      ),
-                      onPressed: () {
-                        if (Navigator.of(context).canPop()) {
-                          Navigator.of(context).pop();
-                        }
-                      },
-                    ),
+                    if (Navigator.of(context).canPop())
+                      IconButton(
+                        icon: Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: textPrimary,
+                          size: 20,
+                        ),
+                        onPressed: () => Navigator.of(context).pop(),
+                      )
+                    else
+                      const SizedBox(width: 40),
                     IconButton(
                       tooltip: isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme',
                       onPressed: () {
@@ -126,7 +251,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ],
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
 
                 // Brand Logo & Header
                 Center(
@@ -157,7 +282,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 24),
 
                 Text(
                   'Welcome Back',
@@ -185,7 +310,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 // Email Input
                 AuthTextField(
                   label: 'Student / Academic Email',
-                  hintText: 'e.g. rollno@students.ptut.edu.pk',
+                  hintText: 'e.g. rollno@students.university.edu.pk',
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   isDark: isDark,
@@ -205,7 +330,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   },
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 18),
 
                 // Password Input
                 AuthTextField(
@@ -298,11 +423,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ],
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 24),
 
                 // Sign In Primary Action
                 SizedBox(
-                  height: 54,
+                  height: 52,
                   child: ElevatedButton(
                     onPressed: isLoading ? null : _handleLogin,
                     style: ElevatedButton.styleFrom(
@@ -325,51 +450,66 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         : const Text(
                             'Sign In',
                             style: TextStyle(
-                              fontSize: 16,
+                              fontSize: 15.5,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                   ),
                 ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
 
-                // Quick Demo Auto-Fill (Optional helper)
-                OutlinedButton(
-                  onPressed: _fillQuickDemo,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: textSecondary,
-                    side: BorderSide(
-                      color: isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder,
+                // Google Sign In Action Button
+                SizedBox(
+                  height: 50,
+                  child: OutlinedButton(
+                    onPressed: isLoading ? null : _handleGoogleLogin,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: textPrimary,
+                      side: BorderSide(color: borderColor, width: 1.2),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(28),
+                      ),
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(28),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                  child: const Text(
-                    'Quick Fill Demo Student Credentials',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 22,
+                          height: 22,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF4285F4),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Center(
+                            child: Text(
+                              'G',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        const Text(
+                          'Continue with Google (Gmail)',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 18),
 
-                // Secondary "Continue as Guest"
+                // Clean "Continue as Guest"
                 TextButton(
-                  onPressed: () async {
-                    final nav = Navigator.of(context);
-                    await ref.read(authControllerProvider.notifier).continueAsGuest();
-                    if (mounted) {
-                      nav.pushAndRemoveUntil(
-                        MaterialPageRoute(builder: (_) => const MainNavigationShell()),
-                        (route) => false,
-                      );
-                    }
-                  },
+                  onPressed: isLoading ? null : _handleGuestLogin,
                   child: Text(
                     'Continue as Guest',
                     style: TextStyle(
@@ -380,7 +520,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
 
                 // Register Link
                 Row(

@@ -26,7 +26,30 @@ class StudentAvatarWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget content;
 
-    if (config.isCustomPhoto) {
+    if (config.isPfpMode) {
+      content = Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: showBorder
+              ? Border.all(
+                  color: const Color(0xFF1B1D1E),
+                  width: size > 60 ? 2.5 : 1.5,
+                )
+              : null,
+        ),
+        child: ClipOval(
+          child: Image.asset(
+            config.pfpAssetPath,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => _buildVectorCanvas(),
+          ),
+        ),
+      );
+    } else if (config.isCustomPhoto) {
       final file = File(config.customPhotoPath!);
       content = ClipOval(
         child: Container(

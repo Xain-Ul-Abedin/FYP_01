@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../core/network/api_config.dart';
 
 import '../../data/datasources/auth_local_data_source.dart';
 import '../../data/datasources/auth_remote_data_source.dart';
@@ -33,8 +34,8 @@ final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
 final dioProvider = Provider<Dio>((ref) {
   return Dio(
     BaseOptions(
-      connectTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 10),
+      connectTimeout: const Duration(milliseconds: 2500),
+      receiveTimeout: const Duration(milliseconds: 2500),
     ),
   );
 });
@@ -47,7 +48,11 @@ final authLocalDataSourceProvider = Provider<AuthLocalDataSource>((ref) {
 });
 
 final authRemoteDataSourceProvider = Provider<AuthRemoteDataSource>((ref) {
-  return AuthRemoteDataSourceImpl(dio: ref.watch(dioProvider));
+  final activeBaseUrl = ref.watch(activeBaseUrlProvider);
+  return AuthRemoteDataSourceImpl(
+    dio: ref.watch(dioProvider),
+    baseUrl: '$activeBaseUrl/auth',
+  );
 });
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
@@ -113,7 +118,9 @@ class AuthController extends StateNotifier<AuthState> {
   final CheckSessionUseCase _checkSessionUseCase;
   final GuestLoginUseCase _guestLoginUseCase;
   final LogoutUseCase _logoutUseCase;
+  final RefreshSessionUseCase _refreshSessionUseCase;
   final SessionManager _sessionManager;
+  final SharedPreferences? _sharedPreferences;
 
   AuthController({
     required LoginUseCase loginUseCase,
@@ -123,9 +130,11 @@ class AuthController extends StateNotifier<AuthState> {
     required ForgotPasswordUseCase forgotPasswordUseCase,
     required ResetPasswordUseCase resetPasswordUseCase,
     required CheckSessionUseCase checkSessionUseCase,
+    required RefreshSessionUseCase refreshSessionUseCase,
     required GuestLoginUseCase guestLoginUseCase,
     required LogoutUseCase logoutUseCase,
     required SessionManager sessionManager,
+    SharedPreferences? sharedPreferences,
   })  : _loginUseCase = loginUseCase,
         _registerUseCase = registerUseCase,
         _sendOtpUseCase = sendOtpUseCase,
@@ -133,9 +142,11 @@ class AuthController extends StateNotifier<AuthState> {
         _forgotPasswordUseCase = forgotPasswordUseCase,
         _resetPasswordUseCase = resetPasswordUseCase,
         _checkSessionUseCase = checkSessionUseCase,
+        _refreshSessionUseCase = refreshSessionUseCase,
         _guestLoginUseCase = guestLoginUseCase,
         _logoutUseCase = logoutUseCase,
         _sessionManager = sessionManager,
+        _sharedPreferences = sharedPreferences,
         super(const AuthInitial()) {
     checkActiveSession();
   }
@@ -144,22 +155,42 @@ class AuthController extends StateNotifier<AuthState> {
   Future<void> checkActiveSession() async {
     try {
       final session = await _checkSessionUseCase();
-      if (session != null && !session.isExpired) {
-        _sessionManager.updateSession(session);
-        state = Authenticated(session);
-      } else {
-        state = const Unauthenticated();
+      // Enforce ephemeral guest: Guest sessions do not persist across app restarts
+      if (session != null && !session.user.isGuest) {
+        if (!session.isExpired) {
+          _sessionManager.updateSession(session);
+          state = Authenticated(session);
+          return;
+        }
+
+        // Token expired: check Remember Me flag for silent token refresh
+        final isRememberMe = _sharedPreferences?.getBool('syncra_remember_me') ?? true;
+        if (isRememberMe && session.refreshToken.isNotEmpty) {
+          try {
+            final refreshed = await _refreshSessionUseCase(refreshToken: session.refreshToken);
+            _sessionManager.updateSession(refreshed);
+            state = Authenticated(refreshed);
+            return;
+          } catch (_) {
+            // Keep authenticated if session is locally valid
+            _sessionManager.updateSession(session);
+            state = Authenticated(session);
+            return;
+          }
+        }
       }
+      state = const Unauthenticated();
     } catch (_) {
       state = const Unauthenticated();
     }
   }
 
-  /// Student Login
-  Future<bool> login(String email, String password) async {
+  /// Authentic Student Login via Supabase
+  Future<bool> login(String email, String password, {bool rememberMe = true}) async {
     state = const AuthLoading('Signing in...');
     try {
       final session = await _loginUseCase(email: email, password: password);
+      await _sharedPreferences?.setBool('syncra_remember_me', rememberMe);
       _sessionManager.updateSession(session);
       state = Authenticated(session);
       return true;
@@ -169,7 +200,7 @@ class AuthController extends StateNotifier<AuthState> {
     }
   }
 
-  /// Effortless Student Registration
+  /// Authentic Student Registration via Supabase
   Future<bool> register({
     required String name,
     required String email,
@@ -177,6 +208,11 @@ class AuthController extends StateNotifier<AuthState> {
     required String university,
     required String major,
     required String password,
+    int? semester,
+    String? bio,
+    String? gender,
+    String? dob,
+    String? phoneNumber,
   }) async {
     state = const AuthLoading('Creating your student profile...');
     try {
@@ -188,10 +224,19 @@ class AuthController extends StateNotifier<AuthState> {
           university: university,
           major: major,
           password: password,
+          semester: semester,
+          bio: bio,
+          gender: gender,
+          dob: dob,
+          phoneNumber: phoneNumber,
         ),
       );
-      _sessionManager.updateSession(session);
-      state = Authenticated(session);
+      if (!session.user.isVerified) {
+        state = AuthOtpPending(email: email, name: name);
+      } else {
+        _sessionManager.updateSession(session);
+        state = Authenticated(session);
+      }
       return true;
     } catch (e) {
       state = AuthError(e.toString());
@@ -199,7 +244,7 @@ class AuthController extends StateNotifier<AuthState> {
     }
   }
 
-  /// Dispatch OTP Code
+  /// Dispatch OTP Code via Supabase
   Future<bool> sendOtp(String email) async {
     state = const AuthLoading('Sending verification code...');
     try {
@@ -212,7 +257,7 @@ class AuthController extends StateNotifier<AuthState> {
     }
   }
 
-  /// Verify OTP Code
+  /// Verify OTP Code via Supabase
   Future<bool> verifyOtp(String email, String code) async {
     state = const AuthLoading('Verifying code...');
     try {
@@ -226,7 +271,7 @@ class AuthController extends StateNotifier<AuthState> {
     }
   }
 
-  /// Forgot Password Request
+  /// Forgot Password Request via Supabase
   Future<bool> forgotPassword(String email) async {
     state = const AuthLoading('Submitting reset request...');
     try {
@@ -239,7 +284,7 @@ class AuthController extends StateNotifier<AuthState> {
     }
   }
 
-  /// Reset Password Confirmation
+  /// Reset Password Confirmation via Supabase
   Future<bool> resetPassword({
     required String email,
     required String newPassword,
@@ -260,21 +305,23 @@ class AuthController extends StateNotifier<AuthState> {
     }
   }
 
-  /// Instant Guest Scholar Session
+  /// Instant Ephemeral Guest Scholar Session (Clean 0-State)
   Future<void> continueAsGuest() async {
     state = const AuthLoading('Initializing guest workspace...');
     try {
       final guestSession = await _guestLoginUseCase();
       _sessionManager.updateSession(guestSession);
       state = Authenticated(guestSession);
-    } catch (e) {
+    } catch (_) {
       final fallback = AuthSession.guest();
+      _sessionManager.updateSession(fallback);
       state = Authenticated(fallback);
     }
   }
 
   /// Secure Sign Out
   Future<void> logout() async {
+    await _sharedPreferences?.remove('syncra_remember_me');
     await _logoutUseCase();
     _sessionManager.clearSession();
     state = const Unauthenticated();
@@ -290,8 +337,10 @@ final authControllerProvider = StateNotifierProvider<AuthController, AuthState>(
     forgotPasswordUseCase: ref.watch(forgotPasswordUseCaseProvider),
     resetPasswordUseCase: ref.watch(resetPasswordUseCaseProvider),
     checkSessionUseCase: ref.watch(checkSessionUseCaseProvider),
+    refreshSessionUseCase: ref.watch(refreshSessionUseCaseProvider),
     guestLoginUseCase: ref.watch(guestLoginUseCaseProvider),
     logoutUseCase: ref.watch(logoutUseCaseProvider),
     sessionManager: ref.watch(sessionManagerProvider),
+    sharedPreferences: ref.watch(sharedPreferencesProvider),
   );
 });

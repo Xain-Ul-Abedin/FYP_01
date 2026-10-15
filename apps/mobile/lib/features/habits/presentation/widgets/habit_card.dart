@@ -9,6 +9,7 @@ class HabitCard extends StatelessWidget {
   final bool isDark;
   final VoidCallback onToggle;
   final VoidCallback onTap;
+  final VoidCallback? onEdit;
   final Future<bool> Function() onDelete;
 
   const HabitCard({
@@ -17,6 +18,7 @@ class HabitCard extends StatelessWidget {
     required this.isDark,
     required this.onToggle,
     required this.onTap,
+    this.onEdit,
     required this.onDelete,
   });
 
@@ -34,10 +36,11 @@ class HabitCard extends StatelessWidget {
 
     return Dismissible(
       key: Key('habit_${habit.id}'),
-      direction: DismissDirection.endToStart,
+      direction: DismissDirection.horizontal,
+      // Swipe Right (startToEnd): Delete Action
       background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 20),
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.only(left: 20),
         decoration: BoxDecoration(
           color: const Color(0xFFEF4444),
           borderRadius: BorderRadius.circular(20),
@@ -45,8 +48,36 @@ class HabitCard extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            const Icon(
+              Icons.delete_sweep_rounded,
+              color: Colors.white,
+              size: 24,
+            ),
+            const SizedBox(width: 8),
             Text(
-              'Remove Sprint',
+              'Delete Sprint',
+              style: GoogleFonts.lexend(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+      // Swipe Left (endToStart): Edit Action
+      secondaryBackground: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        decoration: BoxDecoration(
+          color: isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaDeep,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Edit Sprint',
               style: GoogleFonts.lexend(
                 color: Colors.white,
                 fontSize: 13,
@@ -55,7 +86,7 @@ class HabitCard extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             const Icon(
-              Icons.delete_sweep_rounded,
+              Icons.edit_note_rounded,
               color: Colors.white,
               size: 24,
             ),
@@ -63,13 +94,26 @@ class HabitCard extends StatelessWidget {
         ),
       ),
       confirmDismiss: (direction) async {
-        return await DeleteConfirmationModal.show(
-          context,
-          habitTitle: habit.title,
-          onConfirmDelete: () async {
-            await onDelete();
-          },
-        );
+        if (direction == DismissDirection.endToStart) {
+          // Left swipe triggers edit
+          if (onEdit != null) {
+            onEdit!();
+          } else {
+            onTap();
+          }
+          return false;
+        } else if (direction == DismissDirection.startToEnd) {
+          // Right swipe triggers delete confirmation
+          final confirmed = await DeleteConfirmationModal.show(
+            context,
+            habitTitle: habit.title,
+            onConfirmDelete: () async {
+              await onDelete();
+            },
+          );
+          return confirmed == true;
+        }
+        return false;
       },
       child: InkWell(
         onTap: onTap,

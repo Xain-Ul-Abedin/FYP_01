@@ -1,42 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/db';
 import { Habit } from '@/models/Habit';
-import { StudentProfile } from '@/models/StudentProfile';
 import { StudentService } from '@/services/studentService';
-import { verifyToken } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
-    const primaryStudent = await StudentService.getPrimaryStudent();
-
-    let studentName = primaryStudent.name;
-    let rollNo = primaryStudent.rollNo;
-    let university = primaryStudent.university;
-    let sparksBalance = primaryStudent.sparksBalance;
-    let currentStreak = primaryStudent.currentStreak;
-    let streakShields = primaryStudent.streakShields;
-
-    const authHeader = req.headers.get('authorization');
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.split(' ')[1];
-      const payload = verifyToken(token);
-      if (payload && payload.studentProfileId) {
-        try {
-          await connectToDatabase();
-          const profile = await StudentProfile.findById(payload.studentProfileId);
-          if (profile) {
-            studentName = profile.name;
-            rollNo = profile.rollNo;
-            university = profile.university;
-            sparksBalance = profile.sparksBalance ?? sparksBalance;
-            currentStreak = profile.currentStreak ?? currentStreak;
-          }
-        } catch {
-          // Fallback to primary student
-        }
-      }
+    const studentId = req.nextUrl.searchParams.get('studentId');
+    let student = studentId ? await StudentService.getStudentById(studentId) : null;
+    if (!student) {
+      student = await StudentService.getPrimaryStudent();
     }
 
     let habits: any[] = [];
@@ -45,44 +19,6 @@ export async function GET(req: NextRequest) {
       habits = await Habit.find().sort({ createdAt: -1 }).limit(10).lean();
     } catch {
       // Fallback
-    }
-
-    if (!habits || habits.length === 0) {
-      // Default sprint habits
-      habits = [
-        {
-          _id: 'hb_1',
-          title: 'Algorithms: Dynamic Programming Set',
-          category: 'Study',
-          targetDurationMinutes: 45,
-          isCompleted: true,
-          streakCount: 5,
-        },
-        {
-          _id: 'hb_2',
-          title: 'Software Architecture Blueprint Review',
-          category: 'Revision',
-          targetDurationMinutes: 30,
-          isCompleted: true,
-          streakCount: 3,
-        },
-        {
-          _id: 'hb_3',
-          title: 'Database Normalization Sprint',
-          category: 'Assignment',
-          targetDurationMinutes: 25,
-          isCompleted: true,
-          streakCount: 7,
-        },
-        {
-          _id: 'hb_4',
-          title: 'Deep Focus Coding Sprint',
-          category: 'Coding',
-          targetDurationMinutes: 60,
-          isCompleted: false,
-          streakCount: 4,
-        },
-      ];
     }
 
     const formattedHabits = habits.map((h: any) => ({
@@ -123,7 +59,7 @@ export async function GET(req: NextRequest) {
       {
         id: 'mod-velocity',
         title: 'Daily Velocity',
-        subtitle: `${currentStreak} Day Streak Active`,
+        subtitle: `${student.currentStreak} Day Streak Active`,
         countText: '84% Momentum',
         category: 'Habits',
         badgeText: 'Top 5% Cohort',
@@ -145,12 +81,27 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       success: true,
       data: {
-        studentName,
-        rollNo,
-        university,
-        sparksBalance,
-        currentStreak,
-        streakShields,
+        studentId: student.id,
+        studentName: student.name,
+        email: student.email,
+        rollNo: student.rollNo,
+        university: student.university,
+        major: student.major,
+        academicYear: student.academicYear,
+        gender: student.gender,
+        phoneNumber: student.phoneNumber,
+        dob: student.dob,
+        avatarMode: student.avatarMode,
+        selectedPfp: student.selectedPfp,
+        avatarConfig: student.avatarConfig,
+        unlockedPfps: student.unlockedPfps,
+        inventory: student.inventory,
+        sparksBalance: student.sparksBalance,
+        currentStreak: student.currentStreak,
+        streakShields: student.streakShields,
+        longestStreak: student.longestStreak,
+        isPro: student.isPro,
+        isVerified: student.isVerified,
         dailyGoalPercentage,
         completedHabitsCount: completedCount,
         totalHabitsCount: totalCount,

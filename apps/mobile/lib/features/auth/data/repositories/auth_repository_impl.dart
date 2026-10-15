@@ -31,6 +31,11 @@ class AuthRepositoryImpl implements AuthRepository {
     required String university,
     required String major,
     required String password,
+    int? semester,
+    String? bio,
+    String? gender,
+    String? dob,
+    String? phoneNumber,
   }) async {
     final sessionModel = await remoteDataSource.register(
       name: name,
@@ -39,6 +44,11 @@ class AuthRepositoryImpl implements AuthRepository {
       university: university,
       major: major,
       password: password,
+      semester: semester,
+      bio: bio,
+      gender: gender,
+      dob: dob,
+      phoneNumber: phoneNumber,
     );
     await localDataSource.saveSession(sessionModel);
     return sessionModel;

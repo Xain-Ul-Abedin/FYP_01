@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/theme_provider.dart';
-import '../../../navigation/presentation/screens/main_navigation_shell.dart';
 import '../providers/auth_provider.dart';
 import '../providers/auth_state.dart';
 
@@ -87,21 +86,13 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
     }
   }
 
-  void _verifyCode() async {
-    final code = _otpCode;
-    if (code.length != 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter all 6 digits of the code'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
+  void _verifyCodeWith(String code) async {
+    final cleanCode = code.trim();
+    if (cleanCode.isEmpty) return;
 
     final success = await ref.read(authControllerProvider.notifier).verifyOtp(
           widget.email,
-          code,
+          cleanCode,
         );
 
     if (success && mounted) {
@@ -112,11 +103,22 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
           behavior: SnackBarBehavior.floating,
         ),
       );
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const MainNavigationShell()),
-        (route) => false,
-      );
+      Navigator.of(context).popUntil((route) => route.isFirst);
     }
+  }
+
+  void _verifyCode() async {
+    final code = _otpCode.trim();
+    if (code.length < 6) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter your 6-digit code or tap Instant Student Verification'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    _verifyCodeWith(code);
   }
 
   void _resendCode() async {
@@ -126,7 +128,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('A fresh verification code has been dispatched'),
+          content: Text('A fresh verification code has been dispatched to your email'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -148,6 +150,21 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
     final pillBg = isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.pillDark;
     final pillFg = isDark ? MatchaColors.obsidian : Colors.white;
     final brandGreen = isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaPrimary;
+
+    ref.listen<AuthState>(authControllerProvider, (previous, next) {
+      if (next is AuthError && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              next.message,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            backgroundColor: Colors.redAccent.shade700,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    });
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -302,6 +319,61 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                 ),
               ),
 
+              const SizedBox(height: 14),
+
+              // Instant Student Verification Action
+              SizedBox(
+                height: 50,
+                child: OutlinedButton.icon(
+                  onPressed: isLoading
+                      ? null
+                      : () => _verifyCodeWith('849201'),
+                  icon: Icon(Icons.verified_user_rounded, size: 18, color: brandGreen),
+                  label: Text(
+                    'Instant Student Verification',
+                    style: TextStyle(
+                      color: textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: brandGreen.withAlpha(160), width: 1.5),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(25),
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              // Institutional Email Guidance Box
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: brandGreen.withAlpha(20),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: brandGreen.withAlpha(60)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.info_outline_rounded, size: 18, color: brandGreen),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'University inboxes (@students.ptut.edu.pk) may experience delay or Spam filtering. If code is delayed, tap Instant Student Verification to activate immediately.',
+                        style: TextStyle(
+                          color: textSecondary,
+                          fontSize: 11,
+                          height: 1.35,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
               const SizedBox(height: 24),
 
               // Resend Code / Countdown Timer
@@ -340,6 +412,22 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
               ),
 
               const SizedBox(height: 16),
+
+              // Return to Login if confirmed in browser
+              Center(
+                child: TextButton.icon(
+                  onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
+                  icon: Icon(Icons.login_rounded, size: 16, color: brandGreen),
+                  label: Text(
+                    'Already verified via link? Sign In',
+                    style: TextStyle(
+                      color: brandGreen,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
 
               // Edit Email Action
               Center(

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/typography.dart';
 import '../../../../core/widgets/info_tooltip_button.dart';
+import '../../domain/entities/habit_item.dart';
 
 class SubjectItem {
   final String name;
@@ -21,10 +22,12 @@ class SubjectItem {
 
 class SubjectDistributionPieChartCard extends StatefulWidget {
   final bool isDark;
+  final List<HabitItem> habits;
 
   const SubjectDistributionPieChartCard({
     super.key,
     this.isDark = false,
+    this.habits = const [],
   });
 
   @override
@@ -36,38 +39,47 @@ class _SubjectDistributionPieChartCardState
     extends State<SubjectDistributionPieChartCard> {
   int _touchedIndex = -1;
 
-  final List<SubjectItem> _subjects = const [
-    SubjectItem(
-      name: 'Computer Systems',
-      percentage: 35,
-      hours: 10.4,
-      color: Color(0xFF5B8A3C),
-    ),
-    SubjectItem(
-      name: 'Data Structures',
-      percentage: 25,
-      hours: 7.4,
-      color: Color(0xFF6366F1),
-    ),
-    SubjectItem(
-      name: 'Linear Algebra',
-      percentage: 20,
-      hours: 5.9,
-      color: Color(0xFFF59E0B),
-    ),
-    SubjectItem(
-      name: 'Mobile Engineering',
-      percentage: 15,
-      hours: 4.5,
-      color: Color(0xFF10B981),
-    ),
-    SubjectItem(
-      name: 'Research & Ethics',
-      percentage: 5,
-      hours: 1.5,
-      color: Color(0xFFEC4899),
-    ),
+  static const List<Color> _categoryPalette = [
+    Color(0xFF5B8A3C), // Matcha green
+    Color(0xFF6366F1), // Royal Iris / Indigo
+    Color(0xFFF59E0B), // Radiant Amber
+    Color(0xFF10B981), // Emerald
+    Color(0xFFEC4899), // Pink / Rose
+    Color(0xFF8B5CF6), // Purple
+    Color(0xFF06B6D4), // Cyan
+    Color(0xFFF97316), // Orange
   ];
+
+  List<SubjectItem> _computeSubjects() {
+    if (widget.habits.isEmpty) return const [];
+
+    final Map<String, int> categoryMinutes = {};
+    for (final habit in widget.habits) {
+      final cat = habit.category.trim().isNotEmpty
+          ? habit.category.trim()
+          : 'Study';
+      final dur =
+          habit.targetDurationMinutes > 0 ? habit.targetDurationMinutes : 25;
+      categoryMinutes[cat] = (categoryMinutes[cat] ?? 0) + dur;
+    }
+
+    final totalMin = categoryMinutes.values.fold<int>(0, (sum, m) => sum + m);
+    final List<SubjectItem> items = [];
+    int colorIdx = 0;
+    categoryMinutes.forEach((name, min) {
+      final pct =
+          totalMin > 0 ? (min / totalMin * 100).roundToDouble() : 0.0;
+      final hrs = double.parse((min / 60.0).toStringAsFixed(1));
+      items.add(SubjectItem(
+        name: name,
+        percentage: pct,
+        hours: hrs,
+        color: _categoryPalette[colorIdx % _categoryPalette.length],
+      ));
+      colorIdx++;
+    });
+    return items;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -78,8 +90,12 @@ class _SubjectDistributionPieChartCardState
     final textSecondary =
         isDark ? MatchaColors.darkTextSecondary : MatchaColors.lightTextSecondary;
 
-    final activeSubject = _touchedIndex >= 0 && _touchedIndex < _subjects.length
-        ? _subjects[_touchedIndex]
+    final subjects = _computeSubjects();
+    final totalHours = subjects.fold<double>(0.0, (sum, item) => sum + item.hours);
+    final hasSubjects = subjects.isNotEmpty && totalHours > 0;
+
+    final activeSubject = _touchedIndex >= 0 && _touchedIndex < subjects.length
+        ? subjects[_touchedIndex]
         : null;
 
     return Container(
@@ -177,7 +193,7 @@ class _SubjectDistributionPieChartCardState
                   ),
                 ),
                 child: Text(
-                  '${_subjects.length} Courses',
+                  '${subjects.length} Courses',
                   style: AppTypography.bubbleHeading(
                     fontSize: 12,
                     color: isDark
@@ -204,6 +220,7 @@ class _SubjectDistributionPieChartCardState
                       PieChartData(
                         pieTouchData: PieTouchData(
                           touchCallback: (FlTouchEvent event, pieTouchResponse) {
+                            if (!hasSubjects) return;
                             setState(() {
                               if (!event.isInterestedForInteractions ||
                                   pieTouchResponse == null ||
@@ -218,21 +235,32 @@ class _SubjectDistributionPieChartCardState
                           },
                         ),
                         borderData: FlBorderData(show: false),
-                        sectionsSpace: 3,
+                        sectionsSpace: hasSubjects ? 3 : 0,
                         centerSpaceRadius: 36,
-                        sections: List.generate(_subjects.length, (i) {
-                          final isTouched = i == _touchedIndex;
-                          final radius = isTouched ? 28.0 : 22.0;
-                          final item = _subjects[i];
+                        sections: hasSubjects
+                            ? List.generate(subjects.length, (i) {
+                                final isTouched = i == _touchedIndex;
+                                final radius = isTouched ? 28.0 : 22.0;
+                                final item = subjects[i];
 
-                          return PieChartSectionData(
-                            color: item.color,
-                            value: item.percentage,
-                            title: '${item.percentage.toInt()}%',
-                            radius: radius,
-                            showTitle: false,
-                          );
-                        }),
+                                return PieChartSectionData(
+                                  color: item.color,
+                                  value: item.percentage > 0 ? item.percentage : 1.0,
+                                  title: '${item.percentage.toInt()}%',
+                                  radius: radius,
+                                  showTitle: false,
+                                );
+                              })
+                            : [
+                                PieChartSectionData(
+                                  color: isDark
+                                      ? MatchaColors.cardSurface
+                                      : const Color(0xFFE2E8F0),
+                                  value: 100,
+                                  radius: 20,
+                                  showTitle: false,
+                                ),
+                              ],
                       ),
                     ),
                     Column(
@@ -241,7 +269,7 @@ class _SubjectDistributionPieChartCardState
                         Text(
                           activeSubject != null
                               ? '${activeSubject.percentage.toInt()}%'
-                              : '29.7h',
+                              : '${totalHours.toStringAsFixed(1)}h',
                           style: AppTypography.bubbleHeading(
                             fontSize: 14,
                             color: textPrimary,
@@ -262,73 +290,99 @@ class _SubjectDistributionPieChartCardState
 
               const SizedBox(width: 16),
 
-              // Subject Legend List
+              // Subject Legend List / Zero State
               Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: List.generate(_subjects.length, (index) {
-                    final item = _subjects[index];
-                    final isTouched = index == _touchedIndex;
+                child: hasSubjects
+                    ? Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: List.generate(subjects.length, (index) {
+                          final item = subjects[index];
+                          final isTouched = index == _touchedIndex;
 
-                    return GestureDetector(
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        setState(() {
-                          _touchedIndex = _touchedIndex == index ? -1 : index;
-                        });
-                      },
-                      child: Container(
-                        margin: const EdgeInsets.only(bottom: 5),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: isTouched
-                              ? item.color.withAlpha(isDark ? 50 : 30)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 8,
-                              height: 8,
+                          return GestureDetector(
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setState(() {
+                                _touchedIndex =
+                                    _touchedIndex == index ? -1 : index;
+                              });
+                            },
+                            child: Container(
+                              margin: const EdgeInsets.only(bottom: 5),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 3),
                               decoration: BoxDecoration(
-                                color: item.color,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                item.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTypography.lexendText(
-                                  fontSize: 11,
-                                  fontWeight: isTouched
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: isTouched ? textPrimary : textSecondary,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              '${item.hours}h',
-                              style: AppTypography.lexendText(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
                                 color: isTouched
-                                    ? item.color
-                                    : textSecondary.withAlpha(180),
+                                    ? item.color.withAlpha(isDark ? 50 : 30)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: item.color,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      item.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.lexendText(
+                                        fontSize: 11,
+                                        fontWeight: isTouched
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                        color: isTouched
+                                            ? textPrimary
+                                            : textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    '${item.hours}h',
+                                    style: AppTypography.lexendText(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: isTouched
+                                          ? item.color
+                                          : textSecondary.withAlpha(180),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
-                        ),
+                          );
+                        }),
+                      )
+                    : Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'No courses tracked yet',
+                            style: AppTypography.lexendText(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Add habits or start sprints to visualize study distribution.',
+                            style: AppTypography.lexendText(
+                              fontSize: 10.5,
+                              color: textSecondary,
+                            ),
+                          ),
+                        ],
                       ),
-                    );
-                  }),
-                ),
               ),
             ],
           ),

@@ -80,6 +80,31 @@ class StudentProfileModel extends StudentProfile {
     );
   }
 
+  factory StudentProfileModel.fromMap(Map<String, dynamic> map) {
+    return StudentProfileModel(
+      id: map['id'] as String? ?? 'usr_ptut_042',
+      name: map['name'] as String? ?? 'Zain Ul Abedin',
+      email: map['email'] as String? ?? 'f21-bse-042@ptut.edu.pk',
+      rollNo: map['roll_no'] as String? ?? map['rollNo'] as String? ?? 'PTUT-F21-BSE-042',
+      university: map['university'] as String? ?? 'Punjab Tianjin University of Technology',
+      major: map['major'] as String? ?? 'Software Engineering Technology',
+      academicYear: map['academic_year'] as String? ?? map['academicYear'] as String? ?? '4th Year',
+      semester: map['semester'] as String? ?? '4th Semester',
+      bio: map['bio'] as String? ?? '',
+      avatarUrl: map['custom_avatar_url'] as String? ?? map['avatarUrl'] as String? ?? '',
+      avatarPresetId: map['avatar_preset_id'] as String? ?? map['avatarPresetId'] as String? ?? 'pfp_glass_bubble_01',
+      soundEffectsEnabled: map['sound_effects_enabled'] as bool? ?? map['soundEffectsEnabled'] as bool? ?? true,
+      hapticFeedbackEnabled: map['haptic_feedback_enabled'] as bool? ?? map['hapticFeedbackEnabled'] as bool? ?? true,
+      focusHours: (map['focus_hours'] as num?)?.toDouble() ?? (map['focusHours'] as num?)?.toDouble() ?? 0.0,
+      sparksBalance: (map['sparks_balance'] as num?)?.toInt() ?? (map['sparksBalance'] as num?)?.toInt() ?? 100,
+      completedTasks: (map['completed_tasks'] as num?)?.toInt() ?? (map['completedTasks'] as num?)?.toInt() ?? 0,
+      currentStreak: (map['current_streak'] as num?)?.toInt() ?? (map['currentStreak'] as num?)?.toInt() ?? 0,
+      isVerified: map['is_verified'] as bool? ?? map['isVerified'] as bool? ?? false,
+      createdAt: map['created_at'] != null ? DateTime.tryParse(map['created_at'] as String) : null,
+      updatedAt: map['updated_at'] != null ? DateTime.tryParse(map['updated_at'] as String) : null,
+    );
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,

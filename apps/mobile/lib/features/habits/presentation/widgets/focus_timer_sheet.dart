@@ -247,34 +247,57 @@ class _FocusTimerSheetState extends State<FocusTimerSheet> {
             // Header
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Focus Sprint Engine',
-                      style: GoogleFonts.lexend(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: isDark ? MatchaColors.darkTextPrimary : MatchaColors.lightTextPrimary,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Focus Sprint Engine',
+                        style: GoogleFonts.lexend(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                          color: isDark ? MatchaColors.darkTextPrimary : MatchaColors.lightTextPrimary,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      _selectedMode,
-                      style: GoogleFonts.lexend(
-                        fontSize: 13,
-                        color: isDark ? MatchaColors.darkTextSecondary : MatchaColors.lightTextSecondary,
+                      const SizedBox(height: 2),
+                      Text(
+                        _selectedMode,
+                        style: GoogleFonts.lexend(
+                          fontSize: 12.5,
+                          color: isDark ? MatchaColors.darkTextSecondary : MatchaColors.lightTextSecondary,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                IconButton(
-                  icon: Icon(
-                    Icons.close_rounded,
-                    color: isDark ? MatchaColors.darkTextMuted : MatchaColors.lightTextMuted,
+                    ],
                   ),
-                  onPressed: () => Navigator.of(context).pop(),
+                ),
+                const SizedBox(width: 12),
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () => Navigator.of(context).pop(),
+                    child: Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? const Color(0xFF222B25)
+                            : const Color(0xFFF1F5F9),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isDark
+                              ? MatchaColors.darkBorder
+                              : MatchaColors.lightBorder,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.close_rounded,
+                        color: isDark ? MatchaColors.darkTextSecondary : MatchaColors.lightTextSecondary,
+                        size: 18,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),

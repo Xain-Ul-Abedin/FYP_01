@@ -1,11 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:syncra_mobile/features/auth/presentation/providers/auth_provider.dart';
+import 'package:syncra_mobile/features/habits/presentation/screens/streak_calendar_screen.dart';
 import 'package:syncra_mobile/features/habits/presentation/widgets/focus_timer_sheet.dart';
 import 'package:syncra_mobile/features/habits/presentation/widgets/streak_shield_banner.dart';
 import 'package:syncra_mobile/features/habits/presentation/widgets/habit_edit_dialog.dart';
 import 'package:syncra_mobile/features/home/domain/entities/habit_item.dart';
 
 void main() {
+  late SharedPreferences testPrefs;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    testPrefs = await SharedPreferences.getInstance();
+  });
+
   group('Habits & Focus Timer Widget Tests', () {
     testWidgets('FocusTimerSheet renders mode chips, circular timer, and controls', (tester) async {
       await tester.pumpWidget(
@@ -78,6 +89,26 @@ void main() {
 
       await tester.tap(find.text('Save Changes'));
       expect(saveCalled, isTrue);
+    });
+
+    testWidgets('StreakCalendarScreen renders momentum velocity hero, calendar tabs, and shield vault', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(testPrefs),
+          ],
+          child: const MaterialApp(
+            home: StreakCalendarScreen(),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(find.text('Streak & Heatmap Radar'), findsOneWidget);
+      expect(find.text('Monthly Calendar'), findsOneWidget);
+      expect(find.text('Activity Heatmap'), findsOneWidget);
+      expect(find.text('Streak Milestones'), findsOneWidget);
     });
   });
 }

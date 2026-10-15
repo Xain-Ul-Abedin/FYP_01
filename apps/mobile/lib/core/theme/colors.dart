@@ -21,10 +21,10 @@ class MatchaColors {
   static const Color electricCyan = Color(0xFF32ADE6);
   static const Color sakuraBlush = Color(0xFFFF85A1);
 
-  // Dark Mode Matcha Noir Accents
-  static const Color darkMatchaPrimary = Color(0xFFA8CF80);
-  static const Color darkMatchaSecondary = Color(0xFF8EB665);
-  static const Color darkMatchaAccent = Color(0xFFC2E89D);
+  // Dark Mode Matcha Noir Accents (Velvety, Soothing Botanical Sage - Zero Pungent Glare)
+  static const Color darkMatchaPrimary = Color(0xFF7E9F64);
+  static const Color darkMatchaSecondary = Color(0xFF6B8E53);
+  static const Color darkMatchaAccent = Color(0xFF95B87E);
 
   // Light Theme Tokens (Original Matcha Flat Theme)
   static const Color lightBg = Color(0xFFE8F2D8);

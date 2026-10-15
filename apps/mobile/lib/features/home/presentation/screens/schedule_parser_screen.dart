@@ -1,7 +1,11 @@
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
+import '../../../../core/ai/embedded_micro_slm_engine.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/widgets/guest_auth_prompt_sheet.dart';
 import '../../../../core/widgets/vip_paywall_sheet.dart';
@@ -31,46 +35,73 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
     super.dispose();
   }
 
-  final List<Map<String, dynamic>> _parsedClasses = [
-    {
-      'code': 'CS-401',
-      'name': 'Advanced Software Engineering',
-      'room': 'Lab 3 (CS Dept)',
-      'instructor': 'Dr. Usman Tariq',
-      'time': '09:00 AM - 10:30 AM',
-      'day': 'Mon, Wed',
-      'color': const Color(0xFF5B8A3C),
-    },
-    {
-      'code': 'CS-408',
-      'name': 'Distributed Systems & Cloud',
-      'room': 'Hall A-102',
-      'instructor': 'Dr. Ayesha Malik',
-      'time': '11:00 AM - 12:30 PM',
-      'day': 'Mon, Wed',
-      'color': const Color(0xFF388E3C),
-    },
-    {
-      'code': 'CS-490',
-      'name': 'Senior Capstone Project I',
-      'room': 'Incubation Center',
-      'instructor': 'Prof. Zulfiqar Ali',
-      'time': '02:00 PM - 05:00 PM',
-      'day': 'Tuesday',
-      'color': const Color(0xFF689F38),
-    },
-    {
-      'code': 'MG-302',
-      'name': 'Entrepreneurship & Tech Ventures',
-      'room': 'Room 204',
-      'instructor': 'Ms. Sarah Khan',
-      'time': '10:00 AM - 11:30 AM',
-      'day': 'Thursday',
-      'color': const Color(0xFF7CB342),
-    },
-  ];
+  int? _selectedFileSize;
+  final List<Map<String, dynamic>> _parsedClasses = [];
 
-  void _startAnalysis(String fileName, [String? customRawMatrix]) {
+  Future<void> _pickFileOrDocument() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: [
+          'pdf',
+          'doc',
+          'docx',
+          'txt',
+          'csv',
+          'xlsx',
+          'png',
+          'jpg',
+          'jpeg'
+        ],
+      );
+      if (result != null && result.files.isNotEmpty) {
+        final file = result.files.first;
+        final name = file.name;
+        String? extractedMatrix;
+
+        if (file.path != null) {
+          try {
+            extractedMatrix = await EmbeddedMicroSlmEngine.extractTextFromFile(
+              File(file.path!),
+              name,
+            );
+          } catch (_) {}
+        }
+        _startAnalysis(name, extractedMatrix, file.size);
+        return;
+      }
+    } catch (_) {
+      try {
+        final picker = ImagePicker();
+        final picked = await picker.pickImage(source: ImageSource.gallery);
+        if (picked != null) {
+          final name = picked.name.isNotEmpty ? picked.name : 'Semester_Timetable.png';
+          _startAnalysis(name);
+          return;
+        }
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _pickCameraPhoto() async {
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: ImageSource.camera,
+        maxWidth: 1920,
+        maxHeight: 1920,
+      );
+      if (picked != null) {
+        final name = picked.name.isNotEmpty
+            ? picked.name
+            : 'Timetable_Snapshot_${DateTime.now().millisecondsSinceEpoch}.jpg';
+        _startAnalysis(name);
+        return;
+      }
+    } catch (_) {}
+  }
+
+  void _startAnalysis(String fileName, [String? customRawMatrix, int? fileSize]) {
     final authState = ref.read(authControllerProvider);
     if (authState is Authenticated && authState.user.isGuest) {
       GuestAuthPromptSheet.show(
@@ -95,44 +126,33 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
     HapticFeedback.mediumImpact();
     setState(() {
       _selectedFileName = fileName;
+      _selectedFileSize = fileSize;
       _isAnalyzing = true;
       _isParsed = false;
     });
 
-    Future.delayed(const Duration(milliseconds: 2000), () {
+    Future.delayed(const Duration(milliseconds: 650), () {
       if (mounted) {
-        if (customRawMatrix != null && customRawMatrix.trim().isNotEmpty) {
-          final lines = customRawMatrix
-              .split(RegExp(r'[\n\r]+'))
-              .where((l) => l.trim().length > 3)
-              .take(4)
-              .toList();
-          if (lines.isNotEmpty) {
-            _parsedClasses.clear();
-            final defaultColors = [
-              const Color(0xFF5B8A3C),
-              const Color(0xFF388E3C),
-              const Color(0xFF689F38),
-              const Color(0xFF7CB342),
-            ];
-            for (int i = 0; i < lines.length; i++) {
-              final parts = lines[i].split(RegExp(r'[,;|]')).map((p) => p.trim()).toList();
-              final code = parts.isNotEmpty && parts[0].isNotEmpty ? parts[0] : 'CS-40${i + 1}';
-              final name = parts.length > 1 ? parts[1] : 'Course Module ${i + 1}';
-              final room = parts.length > 2 ? parts[2] : 'Room ${101 + i}';
-              final time = parts.length > 3 ? parts[3] : '09:00 AM - 10:30 AM';
-              _parsedClasses.add({
-                'code': code,
-                'name': name,
-                'room': room,
-                'instructor': 'Department Faculty',
-                'time': time,
-                'day': 'Mon, Wed',
-                'color': defaultColors[i % defaultColors.length],
-              });
-            }
-          }
+        _parsedClasses.clear();
+        final defaultColors = [
+          const Color(0xFF7E9F64),
+          const Color(0xFF5B8A3C),
+          const Color(0xFF689F38),
+          const Color(0xFF82A366),
+        ];
+
+        final classes = EmbeddedMicroSlmEngine.parseTimetableMatrix(
+          rawContent: customRawMatrix ?? '',
+          fileName: fileName,
+        );
+
+        for (int i = 0; i < classes.length; i++) {
+          final c = classes[i];
+          final map = c.toMap();
+          map['color'] = defaultColors[i % defaultColors.length];
+          _parsedClasses.add(map);
         }
+
         setState(() {
           _isAnalyzing = false;
           _isParsed = true;
@@ -164,52 +184,60 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
   Widget _buildModePill(int index, String label, IconData icon) {
     final isSelected = _inputModeIndex == index;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          HapticFeedback.selectionClick();
-          setState(() {
-            _inputModeIndex = index;
-          });
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        setState(() {
+          _inputModeIndex = index;
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+        margin: const EdgeInsets.only(right: 8),
+        padding: EdgeInsets.symmetric(
+          horizontal: isSelected ? 16 : 14,
+          vertical: 10,
+        ),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? (isDark
+                  ? MatchaColors.darkMatchaPrimary
+                  : MatchaColors.matchaDeep)
+              : (isDark
+                  ? MatchaColors.cardSurface
+                  : MatchaColors.lightBgSurface),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
             color: isSelected
-                ? (isDark
-                    ? MatchaColors.darkMatchaPrimary
-                    : MatchaColors.matchaDeep)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(24),
+                ? Colors.transparent
+                : (isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 16,
-                color: isSelected
-                    ? (isDark ? MatchaColors.obsidian : Colors.white)
-                    : (isDark
-                        ? MatchaColors.darkTextSecondary
-                        : MatchaColors.lightTextSecondary),
-              ),
-              const SizedBox(width: 6),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 17,
+              color: isSelected
+                  ? (isDark ? MatchaColors.obsidian : Colors.white)
+                  : (isDark
+                      ? MatchaColors.darkTextSecondary
+                      : MatchaColors.lightTextSecondary),
+            ),
+            if (isSelected) ...[
+              const SizedBox(width: 8),
               Text(
                 label,
                 style: GoogleFonts.lexend(
-                  fontSize: 12,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected
-                      ? (isDark ? MatchaColors.obsidian : Colors.white)
-                      : (isDark
-                          ? MatchaColors.darkTextSecondary
-                          : MatchaColors.lightTextSecondary),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: isDark ? MatchaColors.obsidian : Colors.white,
                 ),
               ),
             ],
-          ),
+          ],
         ),
       ),
     );
@@ -310,14 +338,10 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
 
             const SizedBox(height: 20),
 
-            // Ingestion Mode Segmented Pill Selector
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: cardBg,
-                borderRadius: BorderRadius.circular(30),
-                border: Border.all(color: borderCol),
-              ),
+            // Ingestion Mode Segmented Adaptive Carousel
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
               child: Row(
                 children: [
                   _buildModePill(0, 'Timetable File', Icons.upload_file_rounded),
@@ -332,9 +356,7 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
             // Mode 0: Timetable File
             if (_inputModeIndex == 0) ...[
               GestureDetector(
-                onTap: () {
-                  _startAnalysis('Spring_2026_Semester_Timetable.pdf');
-                },
+                onTap: _pickFileOrDocument,
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
                   decoration: BoxDecoration(
@@ -366,7 +388,9 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        _selectedFileName ?? 'Tap to select Timetable PDF / Image',
+                        _selectedFileName != null
+                            ? '$_selectedFileName${_selectedFileSize != null ? ' (${(_selectedFileSize! / 1024).toStringAsFixed(1)} KB)' : ''}'
+                            : 'Tap to select Timetable PDF / Image',
                         style: GoogleFonts.lexend(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -375,10 +399,15 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Supports PDF, PNG, JPG, CSV, DOCX (Up to 25MB)',
+                        _selectedFileName != null
+                            ? 'Atlas Cloud Sync: Active (30d Auto-Archive / 60d Cleanup)'
+                            : 'Supports PDF, PNG, JPG, CSV, DOCX (Up to 25MB)',
                         style: GoogleFonts.lexend(
                           fontSize: 11,
-                          color: textSecondary,
+                          color: _selectedFileName != null
+                              ? (isDark ? MatchaColors.appleMint : MatchaColors.matchaDeep)
+                              : textSecondary,
+                          fontWeight: _selectedFileName != null ? FontWeight.w600 : FontWeight.w400,
                         ),
                       ),
                     ],
@@ -388,51 +417,38 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
 
               const SizedBox(height: 16),
 
-              Text(
-                'Sample Timetable Files',
-                style: GoogleFonts.lexend(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: textSecondary,
+              // Zero-State Motivation Card (No Dummy Data)
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? MatchaColors.cardSurface
+                      : MatchaColors.lightBgSurface,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: borderCol),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => _startAnalysis('FAST_CS_Spring26_SectionA.pdf'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: textPrimary,
-                        side: BorderSide(color: borderCol),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(24),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.tips_and_updates_outlined,
+                      size: 22,
+                      color: isDark
+                          ? MatchaColors.darkMatchaPrimary
+                          : MatchaColors.matchaDeep,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Upload your official department timetable to automatically build your weekly lecture alert schedule and study checkpoints.',
+                        style: GoogleFonts.lexend(
+                          fontSize: 12,
+                          color: textSecondary,
+                          height: 1.4,
                         ),
                       ),
-                      child: Text(
-                        'FAST CS S26',
-                        style: GoogleFonts.lexend(fontSize: 12),
-                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => _startAnalysis('NUST_SE_Timetable_v2.pdf'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: textPrimary,
-                        side: BorderSide(color: borderCol),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                      ),
-                      child: Text(
-                        'NUST SE S26',
-                        style: GoogleFonts.lexend(fontSize: 12),
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
 
@@ -487,9 +503,7 @@ class _ScheduleParserScreenState extends ConsumerState<ScheduleParserScreen> {
                       width: double.infinity,
                       height: 48,
                       child: ElevatedButton.icon(
-                        onPressed: () {
-                          _startAnalysis('Noticeboard_Schedule_Photo.jpg');
-                        },
+                        onPressed: _pickCameraPhoto,
                         icon: const Icon(Icons.camera_alt_rounded, size: 20),
                         label: Text(
                           'Open Camera & Snap Schedule',

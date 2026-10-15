@@ -152,4 +152,21 @@ export class AuditService {
 
     return newLog;
   }
+
+  static async createLog(params: {
+    action: string;
+    actor?: string;
+    target?: string;
+    details?: string;
+    severity?: string;
+    module?: string;
+  }): Promise<AuditLogDTO> {
+    return this.logAction(
+      params.actor || 'superadmin@syncra.edu',
+      params.action,
+      params.module || 'store',
+      `${params.target ? params.target + ' - ' : ''}${params.details || ''}`,
+      (params.severity?.toLowerCase() as any) || 'info'
+    );
+  }
 }

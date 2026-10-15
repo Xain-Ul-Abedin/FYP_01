@@ -8,6 +8,9 @@ import '../../domain/usecases/get_profile_usecase.dart';
 import '../../domain/usecases/update_avatar_usecase.dart';
 import '../../domain/usecases/update_preferences_usecase.dart';
 import '../../domain/usecases/update_profile_usecase.dart';
+import '../../../auth/domain/entities/student_user.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../auth/presentation/providers/auth_state.dart';
 import 'profile_state.dart';
 
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
@@ -60,16 +63,45 @@ class ProfileController extends StateNotifier<ProfileState> {
         _changePasswordUseCase = changePasswordUseCase,
         _updatePreferencesUseCase = updatePreferencesUseCase,
         _deleteAccountUseCase = deleteAccountUseCase,
-        super(ProfileLoaded(profile: StudentProfile.initial())) {
+        super(ProfileLoaded(profile: StudentProfile.demo())) {
     loadProfile();
   }
 
-  Future<void> loadProfile() async {
+  Future<void> loadProfile({String? userId, StudentUser? user}) async {
     try {
-      final profile = await _getProfileUseCase.execute();
+      if (user != null) {
+        if (user.isGuest) {
+          final profile = await _getProfileUseCase.execute(userId: 'guest_ephemeral_user');
+          state = ProfileLoaded(profile: profile);
+          return;
+        }
+        if (user.email == 'f21-bse-042@ptut.edu.pk' || user.id == 'usr_ptut_042') {
+          final profile = await _getProfileUseCase.execute(userId: 'usr_ptut_042');
+          state = ProfileLoaded(profile: profile);
+          return;
+        }
+        // Specific registered student
+        var profile = await _getProfileUseCase.execute(userId: user.id);
+        if (profile.id == 'usr_ptut_042' || profile.email != user.email) {
+          profile = StudentProfile.fresh(
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            rollNo: user.rollNo,
+            university: user.university,
+            major: user.major,
+            semester: user.batch.contains('Semester') ? user.batch : 'Semester 1',
+          );
+          await _updateProfileUseCase.execute(profile);
+        }
+        state = ProfileLoaded(profile: profile);
+        return;
+      }
+
+      final profile = await _getProfileUseCase.execute(userId: userId);
       state = ProfileLoaded(profile: profile);
     } catch (_) {
-      // Keep loaded state with default profile
+      // Keep loaded state
     }
   }
 
@@ -268,7 +300,7 @@ class ProfileController extends StateNotifier<ProfileState> {
 
 final profileControllerProvider =
     StateNotifierProvider<ProfileController, ProfileState>((ref) {
-  return ProfileController(
+  final controller = ProfileController(
     getProfileUseCase: ref.watch(getProfileUseCaseProvider),
     updateProfileUseCase: ref.watch(updateProfileUseCaseProvider),
     updateAvatarUseCase: ref.watch(updateAvatarUseCaseProvider),
@@ -276,4 +308,19 @@ final profileControllerProvider =
     updatePreferencesUseCase: ref.watch(updatePreferencesUseCaseProvider),
     deleteAccountUseCase: ref.watch(deleteAccountUseCaseProvider),
   );
+
+  ref.listen<AuthState>(authControllerProvider, (previous, next) {
+    if (next is Authenticated) {
+      controller.loadProfile(userId: next.session.user.id, user: next.session.user);
+    } else if (next is Unauthenticated) {
+      controller.loadProfile(userId: 'guest_ephemeral_user');
+    }
+  });
+
+  final currentAuth = ref.read(authControllerProvider);
+  if (currentAuth is Authenticated) {
+    controller.loadProfile(userId: currentAuth.session.user.id, user: currentAuth.session.user);
+  }
+
+  return controller;
 });

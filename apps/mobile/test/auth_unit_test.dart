@@ -49,6 +49,11 @@ class MockAuthRepository implements AuthRepository {
     required String university,
     required String major,
     required String password,
+    int? semester,
+    String? bio,
+    String? gender,
+    String? dob,
+    String? phoneNumber,
   }) async {
     final session = AuthSession(
       accessToken: 'access_pending_123',

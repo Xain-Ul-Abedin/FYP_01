@@ -5,7 +5,6 @@ import '../../../../core/theme/theme_provider.dart';
 import '../providers/onboarding_provider.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import 'onboarding_carousel_screen.dart';
-import '../../../navigation/presentation/screens/main_navigation_shell.dart';
 
 class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
@@ -166,13 +165,6 @@ class WelcomeScreen extends ConsumerWidget {
                                 onPressed: () async {
                                   await ref.read(onboardingControllerProvider.notifier).completeOnboarding();
                                   await ref.read(authControllerProvider.notifier).continueAsGuest();
-                                  if (context.mounted) {
-                                    Navigator.of(context).pushReplacement(
-                                      MaterialPageRoute(
-                                        builder: (_) => const MainNavigationShell(),
-                                      ),
-                                    );
-                                  }
                                 },
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: textPrimary,

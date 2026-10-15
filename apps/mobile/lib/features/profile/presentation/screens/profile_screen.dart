@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../../core/theme/ink_drop_theme_transition.dart';
 import '../../../../core/theme/theme_provider.dart';
 import '../../../../core/theme/typography.dart';
 import '../../../../core/widgets/info_tooltip_button.dart';
+import '../../../../core/widgets/server_settings_sheet.dart';
 import '../../../../core/widgets/syncra_top_bar.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
-import '../../../auth/presentation/screens/login_screen.dart';
 import '../../../avatar/presentation/providers/avatar_provider.dart';
-import '../../../avatar/presentation/widgets/avatar_customizer_sheet.dart';
+import '../../../avatar/presentation/widgets/profile_picture_picker_sheet.dart';
 import '../../../avatar/presentation/widgets/student_avatar_widget.dart';
-import '../../../onboarding/presentation/screens/welcome_screen.dart';
 import '../../../store/presentation/providers/store_provider.dart';
 import '../../domain/entities/student_profile.dart';
 import '../providers/profile_provider.dart';
@@ -76,8 +76,8 @@ class ProfileScreen extends ConsumerWidget {
         children: [
           // 0. Unified Global Top Bar
           const SyncraTopBar(
-            customTitle: 'Student Scholar',
-            customSubtitle: 'Verified Identity & Credentials',
+            customTitle: 'Profile',
+            customSubtitle: 'Student Identity',
           ),
           const SizedBox(height: 16),
 
@@ -179,7 +179,7 @@ class ProfileScreen extends ConsumerWidget {
                       child: Stack(
                         children: [
                           GestureDetector(
-                            onTap: () => AvatarCustomizerSheet.show(context),
+                            onTap: () => ProfilePicturePickerSheet.show(context),
                             child: Container(
                               padding: const EdgeInsets.all(4),
                               decoration: BoxDecoration(
@@ -201,7 +201,7 @@ class ProfileScreen extends ConsumerWidget {
                             right: 0,
                             child: GestureDetector(
                               onTap: () {
-                                AvatarCustomizerSheet.show(context);
+                                ProfilePicturePickerSheet.show(context);
                               },
                               child: Container(
                                 width: 32,
@@ -217,7 +217,7 @@ class ProfileScreen extends ConsumerWidget {
                                   ),
                                 ),
                                 child: const Icon(
-                                  Icons.checkroom_rounded,
+                                  Icons.photo_camera_rounded,
                                   size: 16,
                                   color: Colors.white,
                                 ),
@@ -543,38 +543,43 @@ class ProfileScreen extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.volume_up_rounded,
-                          color: isDark
-                              ? MatchaColors.darkMatchaPrimary
-                              : MatchaColors.matchaDeep,
-                          size: 22,
-                        ),
-                        const SizedBox(width: 14),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Sound Effects',
-                              style: GoogleFonts.lexend(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: textPrimary,
-                              ),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.volume_up_rounded,
+                            color: isDark
+                                ? MatchaColors.darkMatchaPrimary
+                                : MatchaColors.matchaDeep,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Sound Effects',
+                                  style: GoogleFonts.lexend(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: textPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  'Audio cues for timer and completions',
+                                  style: GoogleFonts.lexend(
+                                    fontSize: 12,
+                                    color: textSecondary,
+                                  ),
+                                ),
+                              ],
                             ),
-                            Text(
-                              'Audio cues for timer and completions',
-                              style: GoogleFonts.lexend(
-                                fontSize: 12,
-                                color: textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Switch.adaptive(
                       value: profile.soundEffectsEnabled,
                       activeTrackColor: MatchaColors.darkMatchaPrimary,
@@ -597,38 +602,43 @@ class ProfileScreen extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.vibration_rounded,
-                          color: isDark
-                              ? MatchaColors.darkMatchaPrimary
-                              : MatchaColors.matchaDeep,
-                          size: 22,
-                        ),
-                        const SizedBox(width: 14),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Haptic Vibration',
-                              style: GoogleFonts.lexend(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: textPrimary,
-                              ),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.vibration_rounded,
+                            color: isDark
+                                ? MatchaColors.darkMatchaPrimary
+                                : MatchaColors.matchaDeep,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Haptic Vibration',
+                                  style: GoogleFonts.lexend(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: textPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  'Tactile button and habit toggles',
+                                  style: GoogleFonts.lexend(
+                                    fontSize: 12,
+                                    color: textSecondary,
+                                  ),
+                                ),
+                              ],
                             ),
-                            Text(
-                              'Tactile button and habit toggles',
-                              style: GoogleFonts.lexend(
-                                fontSize: 12,
-                                color: textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Switch.adaptive(
                       value: profile.hapticFeedbackEnabled,
                       activeTrackColor: MatchaColors.darkMatchaPrimary,
@@ -651,48 +661,106 @@ class ProfileScreen extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Icon(
-                          isDark
-                              ? Icons.dark_mode_rounded
-                              : Icons.light_mode_rounded,
-                          color: isDark
-                              ? MatchaColors.darkMatchaPrimary
-                              : MatchaColors.matchaDeep,
-                          size: 22,
-                        ),
-                        const SizedBox(width: 14),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Dark Appearance',
-                              style: GoogleFonts.lexend(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: textPrimary,
-                              ),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Icon(
+                            isDark
+                                ? Icons.dark_mode_rounded
+                                : Icons.light_mode_rounded,
+                            color: isDark
+                                ? MatchaColors.darkMatchaPrimary
+                                : MatchaColors.matchaDeep,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Dark Appearance',
+                                  style: GoogleFonts.lexend(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: textPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  isDark ? 'Matcha Noir' : 'Matcha Sage',
+                                  style: GoogleFonts.lexend(
+                                    fontSize: 12,
+                                    color: textSecondary,
+                                  ),
+                                ),
+                              ],
                             ),
-                            Text(
-                              isDark ? 'Matcha Noir' : 'Matcha Sage',
-                              style: GoogleFonts.lexend(
-                                fontSize: 12,
-                                color: textSecondary,
-                              ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Builder(
+                      builder: (switchCtx) => Switch.adaptive(
+                        value: isDark,
+                        activeTrackColor: MatchaColors.darkMatchaPrimary,
+                        onChanged: (val) {
+                          InkDropThemeTransition.trigger(switchCtx, ref);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                Divider(
+                  color: isDark
+                      ? MatchaColors.darkBorder
+                      : MatchaColors.lightBorder,
+                  height: 18,
+                ),
+                // Backend Server Hub Switcher
+                GestureDetector(
+                  onTap: () => ServerSettingsSheet.show(context),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.dns_rounded,
+                              color: isDark
+                                  ? MatchaColors.darkMatchaPrimary
+                                  : MatchaColors.matchaDeep,
+                              size: 22,
+                            ),
+                            const SizedBox(width: 14),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Backend Server Hub',
+                                  style: GoogleFonts.lexend(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: textPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  'Switch PC LAN IP / Emulator / Cloud',
+                                  style: GoogleFonts.lexend(
+                                    fontSize: 12,
+                                    color: textSecondary,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
+                        const Icon(Icons.chevron_right_rounded, size: 20, color: Colors.grey),
                       ],
                     ),
-                    Switch.adaptive(
-                      value: isDark,
-                      activeTrackColor: MatchaColors.darkMatchaPrimary,
-                      onChanged: (val) {
-                        ref.read(themeModeProvider.notifier).toggleTheme();
-                      },
-                    ),
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -734,12 +802,7 @@ class ProfileScreen extends ConsumerWidget {
               if (confirmed == true && context.mounted) {
                 await ref.read(authControllerProvider.notifier).logout();
                 if (context.mounted) {
-                  Navigator.of(context).pushAndRemoveUntil(
-                    MaterialPageRoute(
-                      builder: (context) => const WelcomeScreen(),
-                    ),
-                    (route) => false,
-                  );
+                  Navigator.of(context).popUntil((route) => route.isFirst);
                 }
               }
             },
@@ -889,12 +952,7 @@ class ProfileScreen extends ConsumerWidget {
                 Navigator.of(context).pop();
                 await ref.read(authControllerProvider.notifier).logout();
                 if (context.mounted) {
-                  Navigator.of(context).pushAndRemoveUntil(
-                    MaterialPageRoute(
-                      builder: (context) => const LoginScreen(),
-                    ),
-                    (route) => false,
-                  );
+                  Navigator.of(context).popUntil((route) => route.isFirst);
                 }
               },
               style: ElevatedButton.styleFrom(

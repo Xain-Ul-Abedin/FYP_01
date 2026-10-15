@@ -14,8 +14,8 @@ void main() {
   });
 
   group('StudentAvatarConfig Domain Tests', () {
-    test('StudentAvatarConfig defaultMale generates expected defaults', () {
-      final config = StudentAvatarConfig.defaultMale();
+    test('StudentAvatarConfig defaultScholar generates expected defaults', () {
+      final config = StudentAvatarConfig.defaultScholar();
       expect(config.gender, equals('male'));
       expect(config.skinToneId, equals('skin_warm'));
       expect(config.hairStyleId, equals('male_slick_flick'));
@@ -27,6 +27,7 @@ void main() {
       expect(config.glassesId, equals('none'));
       expect(config.outfitId, equals('outfit_polo_cyan'));
       expect(config.bgCanvasColorHex, equals('#A7E26B'));
+      expect(config.isPfpMode, isTrue);
       expect(config.isCustomPhoto, isFalse);
     });
 
@@ -35,6 +36,15 @@ void main() {
       expect(config.gender, equals('female'));
       expect(config.hairStyleId, equals('female_long_wave'));
       expect(config.outfitId, equals('outfit_scoop_yellow'));
+      expect(config.selectedPfp, equals('pfp_glass_bubble_03'));
+    });
+
+    test('StudentAvatarConfig presets botanical and logicSystems return configured entities', () {
+      final botanical = StudentAvatarConfig.botanical();
+      expect(botanical.selectedPfp, equals('pfp_emerald_sage'));
+
+      final logic = StudentAvatarConfig.logicSystems();
+      expect(logic.selectedPfp, equals('pfp_amethyst_dream'));
     });
 
     test('StudentAvatarConfig JSON serialization roundtrip works correctly', () {
@@ -56,66 +66,56 @@ void main() {
   });
 
   group('AvatarController StateNotifier Tests', () {
-    test('AvatarController initializes with unlocked defaults and mutates config', () {
-      final controller = AvatarController(null);
+    test('AvatarController initializes and updates vector attributes', () async {
+      final prefs = await SharedPreferences.getInstance();
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+        ],
+      );
 
-      expect(controller.state.unlockedItemIds.isNotEmpty, isTrue);
+      final controller = container.read(avatarProvider.notifier);
+      expect(container.read(avatarProvider).unlockedItemIds.isNotEmpty, isTrue);
 
-      controller.selectSkin('skin_fair');
-      expect(controller.state.currentConfig.skinToneId, equals('skin_fair'));
+      controller.updateVectorAttribute(
+        skinToneId: 'skin_fair',
+        hairStyleId: 'male_slick_flick',
+        outfitId: 'outfit_varsity_matcha',
+      );
 
-      controller.selectHair('male_afro_curly');
-      expect(controller.state.currentConfig.hairStyleId, equals('male_afro_curly'));
-
-      controller.selectHairColor('#C86428');
-      expect(controller.state.currentConfig.hairColorHex, equals('#C86428'));
-
-      controller.selectGlasses('glasses_round_retro');
-      expect(controller.state.currentConfig.glassesId, equals('glasses_round_retro'));
-
-      controller.selectFacialHair('goatee');
-      expect(controller.state.currentConfig.facialHairId, equals('goatee'));
-
-      controller.selectOutfit('outfit_striped_jersey');
-      expect(controller.state.currentConfig.outfitId, equals('outfit_striped_jersey'));
+      final state = container.read(avatarProvider);
+      expect(state.currentConfig.skinToneId, equals('skin_fair'));
+      expect(state.currentConfig.hairStyleId, equals('male_slick_flick'));
+      expect(state.currentConfig.outfitId, equals('outfit_varsity_matcha'));
     });
 
-    test('AvatarController switches gender and auto-switches hair style', () {
-      final controller = AvatarController(null);
-      controller.selectGender('female');
+    test('AvatarController switches to PFP selection correctly', () async {
+      final prefs = await SharedPreferences.getInstance();
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+        ],
+      );
 
-      expect(controller.state.currentConfig.gender, equals('female'));
-      expect(controller.state.currentConfig.hairStyleId.startsWith('female_'), isTrue);
-      expect(controller.state.currentConfig.facialHairId, equals('none'));
-    });
+      final controller = container.read(avatarProvider.notifier);
+      await controller.selectPfp('pfp_glass_bubble_02');
 
-    test('AvatarController randomizeAvatar mutates state properly', () {
-      final controller = AvatarController(null);
-      controller.randomizeAvatar();
-      expect(controller.state.message, contains('Surprise'));
-    });
-
-    test('unlockWithSparks handles sufficient balance and insufficient balance', () {
-      final controller = AvatarController(null);
-
-      final success = controller.unlockWithSparks('outfit_varsity_matcha', 150, 200);
-      expect(success, isTrue);
-      expect(controller.state.unlockedItemIds.contains('outfit_varsity_matcha'), isTrue);
-
-      final fail = controller.unlockWithSparks('glasses_thick_square', 300, 100);
-      expect(fail, isFalse);
-      expect(controller.state.message, isNotNull);
+      final state = container.read(avatarProvider);
+      expect(state.currentConfig.selectedPfp, equals('pfp_glass_bubble_02'));
+      expect(state.currentConfig.avatarMode, equals(AvatarMode.pfp));
     });
   });
 
   group('Avatar UI Widget Tests', () {
-    testWidgets('StudentAvatarWidget renders CustomPaint without errors', (tester) async {
+    testWidgets('StudentAvatarWidget renders Vector mode without errors', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: Center(
               child: StudentAvatarWidget(
-                config: StudentAvatarConfig.defaultMale(),
+                config: StudentAvatarConfig.defaultMale().copyWith(
+                  avatarMode: AvatarMode.vector,
+                ),
                 size: 80,
                 showBorder: true,
               ),
@@ -128,7 +128,7 @@ void main() {
       expect(find.byType(CustomPaint), findsWidgets);
     });
 
-    testWidgets('AvatarCustomizerSheet renders category chips and interactive preview', (tester) async {
+    testWidgets('AvatarCustomizerSheet renders single-view 3D Glass Bubble PFP catalog and headers', (tester) async {
       final prefs = await SharedPreferences.getInstance();
 
       await tester.pumpWidget(
@@ -146,10 +146,10 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.text('Avatar Studio'), findsOneWidget);
-      expect(find.text('Gender'), findsOneWidget);
-      expect(find.text('Hair & Dye'), findsOneWidget);
-      expect(find.text('Save & Equip Avatar'), findsOneWidget);
+      expect(find.text('Choose Avatar'), findsOneWidget);
+      expect(find.text('Starter Essentials (Free)'), findsOneWidget);
+      expect(find.text('Unlockable Store PFPs'), findsOneWidget);
+      expect(find.text('Save & Equip'), findsOneWidget);
     });
   });
 }

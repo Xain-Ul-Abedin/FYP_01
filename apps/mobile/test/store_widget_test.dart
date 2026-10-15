@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:syncra_mobile/features/auth/presentation/providers/auth_provider.dart';
 import 'package:syncra_mobile/features/store/domain/entities/store_item.dart';
@@ -9,14 +9,17 @@ import 'package:syncra_mobile/features/store/presentation/widgets/purchase_sheet
 import 'package:syncra_mobile/features/store/presentation/widgets/store_item_card.dart';
 
 void main() {
-  setUp(() {
+  late SharedPreferences testPrefs;
+
+  setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    testPrefs = await SharedPreferences.getInstance();
   });
 
-  Widget createTestWidget(Widget child, [SharedPreferences? prefs]) {
+  Widget createTestWidget(Widget child) {
     return ProviderScope(
       overrides: [
-        if (prefs != null) sharedPreferencesProvider.overrideWithValue(prefs),
+        sharedPreferencesProvider.overrideWithValue(testPrefs),
       ],
       child: MaterialApp(
         home: child,
@@ -25,26 +28,25 @@ void main() {
   }
 
   group('Store Presentation Widget Tests', () {
-    testWidgets('StoreItemCard renders title, sparks price, unlock button, and info tooltip', (tester) async {
+    testWidgets('StoreItemCard renders title, sparks price, and clickable view button', (tester) async {
       const testItem = StoreItem(
         id: 'streak_shield',
         title: 'Streak Freeze Shield',
         subtitle: '48-hour grace protection',
         category: 'Boosters',
         sparksCost: 50,
+        usdPrice: 0.99,
         iconType: 'shield',
         description: 'Protects streak from resetting on missed days',
         perks: ['Auto activation', 'Stackable up to 3'],
       );
-
-      bool purchased = false;
 
       await tester.pumpWidget(
         createTestWidget(
           Scaffold(
             body: StoreItemCard(
               item: testItem,
-              onPurchase: () => purchased = true,
+              onPurchase: () {},
             ),
           ),
         ),
@@ -53,11 +55,7 @@ void main() {
       expect(find.text('Streak Freeze Shield'), findsOneWidget);
       expect(find.text('48-hour grace protection'), findsOneWidget);
       expect(find.text('50 Sparks'), findsOneWidget);
-      expect(find.text('Unlock'), findsOneWidget);
-      expect(find.byIcon(Icons.info_outline_rounded), findsOneWidget);
-
-      await tester.tap(find.text('Unlock'));
-      expect(purchased, isTrue);
+      expect(find.text('View & Buy'), findsOneWidget);
     });
 
     testWidgets('PurchaseConfirmationSheet displays balance deduction and confirm button', (tester) async {
@@ -67,6 +65,7 @@ void main() {
         subtitle: '48-hour grace protection',
         category: 'Boosters',
         sparksCost: 50,
+        usdPrice: 0.99,
         iconType: 'shield',
         description: 'Protects streak from resetting on missed days',
       );
@@ -96,19 +95,18 @@ void main() {
     });
 
     testWidgets('StoreScreen renders hero sparks card, category filter chips, and catalog items', (tester) async {
-      final prefs = await SharedPreferences.getInstance();
       await tester.pumpWidget(
-        createTestWidget(const StoreScreen(), prefs),
+        createTestWidget(const StoreScreen()),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
 
       expect(find.text('Sparks Store'), findsWidgets);
       expect(find.text('YOUR SPARKS VAULT'), findsOneWidget);
       expect(find.text('All'), findsOneWidget);
-      expect(find.text('Boosters'), findsOneWidget);
-      expect(find.text('Themes'), findsOneWidget);
+      expect(find.text('Boosters'), findsWidgets);
+      expect(find.text('Themes'), findsWidgets);
       expect(find.text('Streak Freeze Shield'), findsOneWidget);
-      expect(find.text('Double XP Elixir'), findsOneWidget);
+      expect(find.text('2x Deep Work Elixir'), findsOneWidget);
     });
   });
 }

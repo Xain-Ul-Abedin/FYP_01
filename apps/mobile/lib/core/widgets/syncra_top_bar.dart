@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../features/auth/presentation/providers/auth_provider.dart';
-import '../../features/auth/presentation/providers/auth_state.dart';
 import '../../features/avatar/presentation/providers/avatar_provider.dart';
-import '../../features/avatar/presentation/widgets/avatar_customizer_sheet.dart';
+import '../../features/avatar/presentation/widgets/profile_picture_picker_sheet.dart';
 import '../../features/avatar/presentation/widgets/student_avatar_widget.dart';
 import '../../features/home/presentation/providers/home_provider.dart';
 import '../../features/home/presentation/providers/home_state.dart';
@@ -13,6 +11,7 @@ import '../../features/home/presentation/screens/notification_center_screen.dart
 import '../../features/store/presentation/providers/store_provider.dart';
 import '../navigation/root_scaffold_key.dart';
 import '../theme/colors.dart';
+import '../theme/ink_drop_theme_transition.dart';
 import '../theme/typography.dart';
 
 class SyncraTopBar extends ConsumerWidget {
@@ -36,7 +35,6 @@ class SyncraTopBar extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final avatarState = ref.watch(avatarControllerProvider);
     final storeState = ref.watch(storeControllerProvider);
-    final authState = ref.watch(authControllerProvider);
     final homeState = ref.watch(homeControllerProvider);
 
     final textPrimary =
@@ -44,22 +42,14 @@ class SyncraTopBar extends ConsumerWidget {
     final textSecondary =
         isDark ? MatchaColors.darkTextSecondary : MatchaColors.lightTextSecondary;
 
-    // Determine student name & greeting
-    String studentName = 'Alex Mercer';
-    String university = 'FAST-NUCES';
-    if (authState is Authenticated) {
-      studentName = authState.user.fullName;
-      university = authState.user.university;
-    }
-
     // Determine streak
     int streakCount = 14;
     if (homeState is HomeLoaded) {
       streakCount = homeState.summary.currentStreak;
     }
 
-    final title = customTitle ?? 'Hey, ${studentName.split(' ').first}';
-    final subtitle = customSubtitle ?? '$university Scholar';
+    final title = customTitle ?? 'Syncra Dashboard';
+    final subtitle = customSubtitle ?? 'Academic Workspace';
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -106,7 +96,7 @@ class SyncraTopBar extends ConsumerWidget {
             GestureDetector(
               onTap: () {
                 HapticFeedback.lightImpact();
-                AvatarCustomizerSheet.show(context);
+                ProfilePicturePickerSheet.show(context);
               },
               child: Stack(
                 alignment: Alignment.bottomRight,
@@ -147,7 +137,7 @@ class SyncraTopBar extends ConsumerWidget {
 
           const SizedBox(width: 10),
 
-          // 3. User Name & Scholar Level / Page Title
+          // 3. Screen Title / Subtitle
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -175,7 +165,7 @@ class SyncraTopBar extends ConsumerWidget {
             ),
           ),
 
-          // 4. Quick Counters: Streak & Sparks
+          // 4. Quick Counters: Streak, Sparks, Notifications
           if (showStats) ...[
             // Streak Pill
             Container(
@@ -253,7 +243,7 @@ class SyncraTopBar extends ConsumerWidget {
             ),
             const SizedBox(width: 6),
 
-            // Notification Center Bell Icon
+            // Notification Bell
             GestureDetector(
               onTap: () {
                 HapticFeedback.lightImpact();
@@ -267,8 +257,8 @@ class SyncraTopBar extends ConsumerWidget {
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
                   color: isDark
-                      ? MatchaColors.cardSurface
-                      : MatchaColors.lightBgSurface,
+                    ? MatchaColors.cardSurface
+                    : MatchaColors.lightBgSurface,
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: isDark
@@ -294,6 +284,38 @@ class SyncraTopBar extends ConsumerWidget {
                       ),
                     ),
                   ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+
+            // Theme Toggle Orb with Radial Ink Drop Animation
+            Builder(
+              builder: (btnCtx) => GestureDetector(
+                onTap: () {
+                  InkDropThemeTransition.trigger(btnCtx, ref);
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? MatchaColors.cardSurface
+                        : MatchaColors.lightBgSurface,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isDark
+                          ? MatchaColors.darkBorder
+                          : MatchaColors.lightBorder,
+                      width: 1,
+                    ),
+                  ),
+                  child: Icon(
+                    isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                    size: 16,
+                    color: isDark
+                        ? MatchaColors.appleMint
+                        : MatchaColors.matchaDeep,
+                  ),
                 ),
               ),
             ),

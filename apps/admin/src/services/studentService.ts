@@ -13,6 +13,11 @@ export interface StudentDTO {
   gender?: 'male' | 'female' | 'other';
   phoneNumber?: string;
   dob?: string;
+  avatarMode: 'vector' | 'pfp' | 'custom';
+  selectedPfp: string;
+  avatarConfig: string;
+  unlockedPfps: string[];
+  inventory: string[];
   sparksBalance: number;
   currentStreak: number;
   streakShields: number;
@@ -40,6 +45,27 @@ let memoryStudentsStore: StudentDTO[] = [
     gender: 'male',
     phoneNumber: '+92 300 1234567',
     dob: '2004-06-15',
+    avatarMode: 'pfp',
+    selectedPfp: 'pfp_glass_bubble_01',
+    avatarConfig: JSON.stringify({
+      gender: 'male',
+      skinTone: '#F0C49F',
+      hairStyle: 'male_slick_flick',
+      hairColor: '#2C1D11',
+      facialHair: 'short_beard',
+      glasses: 'glasses_round_retro',
+      outfit: 'outfit_varsity_matcha',
+      expression: 'smile',
+      bgDiscColor: '#E8F2D8',
+    }),
+    unlockedPfps: [
+      'pfp_glass_bubble_01',
+      'pfp_glass_bubble_02',
+      'pfp_glass_bubble_03',
+      'pfp_glass_bubble_04',
+      'pfp_glass_bubble_05',
+    ],
+    inventory: ['shield_booster', 'focus_elixir'],
     sparksBalance: 2450,
     currentStreak: 14,
     streakShields: 2,
@@ -47,7 +73,7 @@ let memoryStudentsStore: StudentDTO[] = [
     isVerified: true,
     isPro: true,
     status: 'active',
-    avatarStyle: 'male_slick_flick',
+    avatarStyle: 'pfp_glass_bubble_01',
     lastActiveAt: 'Active now',
     createdAt: '2026-09-01',
     totalStudyHours: 48.5,
@@ -68,9 +94,20 @@ export class StudentService {
           university: seed.university,
           major: seed.major,
           academicYear: seed.academicYear,
+          gender: seed.gender,
+          phoneNumber: seed.phoneNumber,
+          dob: seed.dob,
+          avatarMode: seed.avatarMode,
+          selectedPfp: seed.selectedPfp,
+          avatarConfig: seed.avatarConfig,
+          unlockedPfps: seed.unlockedPfps,
+          inventory: seed.inventory,
           sparksBalance: seed.sparksBalance,
           currentStreak: seed.currentStreak,
           longestStreak: seed.longestStreak,
+          streakShields: seed.streakShields,
+          isPro: seed.isPro,
+          isVerified: seed.isVerified,
           avatarUrl: seed.avatarStyle,
         });
 
@@ -128,6 +165,11 @@ export class StudentService {
     return memoryStudentsStore.find((s) => s.id === id) || null;
   }
 
+  static async getStudentByEmail(email: string): Promise<StudentDTO | null> {
+    await this.syncWithDb();
+    return memoryStudentsStore.find((s) => s.email.toLowerCase() === email.toLowerCase()) || null;
+  }
+
   static async getPrimaryStudent(): Promise<StudentDTO> {
     await this.syncWithDb();
     return memoryStudentsStore[0];
@@ -145,14 +187,37 @@ export class StudentService {
       gender: data.gender || 'male',
       phoneNumber: data.phoneNumber || '+92 300 0000000',
       dob: data.dob || '2004-01-01',
-      sparksBalance: data.sparksBalance ?? 500,
+      avatarMode: data.avatarMode || 'pfp',
+      selectedPfp: data.selectedPfp || 'pfp_glass_bubble_01',
+      avatarConfig:
+        data.avatarConfig ||
+        JSON.stringify({
+          gender: 'male',
+          skinTone: '#F0C49F',
+          hairStyle: 'male_slick_flick',
+          hairColor: '#2C1D11',
+          facialHair: 'short_beard',
+          glasses: 'glasses_round_retro',
+          outfit: 'outfit_varsity_matcha',
+          expression: 'smile',
+          bgDiscColor: '#E8F2D8',
+        }),
+      unlockedPfps: data.unlockedPfps || [
+        'pfp_glass_bubble_01',
+        'pfp_glass_bubble_02',
+        'pfp_glass_bubble_03',
+        'pfp_glass_bubble_04',
+        'pfp_glass_bubble_05',
+      ],
+      inventory: data.inventory || ['shield_booster'],
+      sparksBalance: data.sparksBalance ?? 250,
       currentStreak: data.currentStreak ?? 1,
       streakShields: data.streakShields ?? 2,
       longestStreak: data.longestStreak ?? 1,
       isVerified: data.isVerified ?? true,
       isPro: data.isPro ?? false,
       status: data.status || 'active',
-      avatarStyle: data.avatarStyle || 'male_slick_flick',
+      avatarStyle: data.avatarStyle || data.selectedPfp || 'pfp_glass_bubble_01',
       lastActiveAt: 'Just now',
       createdAt: new Date().toISOString().split('T')[0],
       totalStudyHours: data.totalStudyHours ?? 0,
@@ -169,9 +234,20 @@ export class StudentService {
         university: newStudent.university,
         major: newStudent.major,
         academicYear: newStudent.academicYear,
+        gender: newStudent.gender,
+        phoneNumber: newStudent.phoneNumber,
+        dob: newStudent.dob,
+        avatarMode: newStudent.avatarMode,
+        selectedPfp: newStudent.selectedPfp,
+        avatarConfig: newStudent.avatarConfig,
+        unlockedPfps: newStudent.unlockedPfps,
+        inventory: newStudent.inventory,
         sparksBalance: newStudent.sparksBalance,
         currentStreak: newStudent.currentStreak,
         longestStreak: newStudent.longestStreak,
+        streakShields: newStudent.streakShields,
+        isPro: newStudent.isPro,
+        isVerified: newStudent.isVerified,
         avatarUrl: newStudent.avatarStyle,
       });
 
@@ -193,7 +269,7 @@ export class StudentService {
     id: string,
     updates: Partial<StudentDTO>
   ): Promise<StudentDTO | null> {
-    const index = memoryStudentsStore.findIndex((s) => s.id === id);
+    const index = memoryStudentsStore.findIndex((s) => s.id === id || s.email === id);
     if (index === -1) return null;
 
     memoryStudentsStore[index] = {
@@ -208,9 +284,20 @@ export class StudentService {
         { rollNo: s.rollNo },
         {
           name: s.name,
+          gender: s.gender,
+          phoneNumber: s.phoneNumber,
+          dob: s.dob,
+          avatarMode: s.avatarMode,
+          selectedPfp: s.selectedPfp,
+          avatarConfig: s.avatarConfig,
+          unlockedPfps: s.unlockedPfps,
+          inventory: s.inventory,
           sparksBalance: s.sparksBalance,
           currentStreak: s.currentStreak,
+          streakShields: s.streakShields,
           longestStreak: s.longestStreak,
+          isPro: s.isPro,
+          isVerified: s.isVerified,
           avatarUrl: s.avatarStyle,
         }
       );
@@ -221,16 +308,44 @@ export class StudentService {
     return memoryStudentsStore[index];
   }
 
+  static async updateAvatarConfig(
+    studentId: string,
+    avatarMode: 'vector' | 'pfp' | 'custom',
+    selectedPfp: string,
+    avatarConfig?: string
+  ): Promise<StudentDTO | null> {
+    const updates: Partial<StudentDTO> = {
+      avatarMode,
+      selectedPfp,
+      avatarStyle: avatarMode === 'pfp' ? selectedPfp : 'custom_vector',
+    };
+    if (avatarConfig) {
+      updates.avatarConfig = avatarConfig;
+    }
+    return this.updateStudent(studentId, updates);
+  }
+
+  static async unlockPfp(studentId: string, pfpId: string): Promise<StudentDTO | null> {
+    const student = await this.getStudentById(studentId) || await this.getPrimaryStudent();
+    if (!student) return null;
+
+    if (!student.unlockedPfps.includes(pfpId)) {
+      const updatedPfps = [...student.unlockedPfps, pfpId];
+      return this.updateStudent(student.id, { unlockedPfps: updatedPfps });
+    }
+    return student;
+  }
+
   static async adjustSparks(
     id: string,
     amount: number,
     _reason?: string
   ): Promise<StudentDTO | null> {
-    const student = await this.getStudentById(id);
+    const student = await this.getStudentById(id) || await this.getPrimaryStudent();
     if (!student) return null;
 
     const newBalance = Math.max(0, student.sparksBalance + amount);
-    return this.updateStudent(id, { sparksBalance: newBalance });
+    return this.updateStudent(student.id, { sparksBalance: newBalance });
   }
 
   static async adjustStreak(
@@ -238,7 +353,7 @@ export class StudentService {
     newStreak: number,
     newShields?: number
   ): Promise<StudentDTO | null> {
-    const student = await this.getStudentById(id);
+    const student = await this.getStudentById(id) || await this.getPrimaryStudent();
     if (!student) return null;
 
     const updates: Partial<StudentDTO> = {
@@ -248,21 +363,21 @@ export class StudentService {
     if (newShields !== undefined) {
       updates.streakShields = Math.max(0, newShields);
     }
-    return this.updateStudent(id, updates);
+    return this.updateStudent(student.id, updates);
   }
 
   static async toggleProStatus(id: string): Promise<StudentDTO | null> {
-    const student = await this.getStudentById(id);
+    const student = await this.getStudentById(id) || await this.getPrimaryStudent();
     if (!student) return null;
 
-    return this.updateStudent(id, { isPro: !student.isPro });
+    return this.updateStudent(student.id, { isPro: !student.isPro });
   }
 
   static async toggleVerification(id: string): Promise<StudentDTO | null> {
-    const student = await this.getStudentById(id);
+    const student = await this.getStudentById(id) || await this.getPrimaryStudent();
     if (!student) return null;
 
-    return this.updateStudent(id, { isVerified: !student.isVerified });
+    return this.updateStudent(student.id, { isVerified: !student.isVerified });
   }
 
   static async deleteStudent(id: string): Promise<boolean> {

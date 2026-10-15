@@ -26,13 +26,13 @@ class StudentUserModel extends StudentUser {
       rollNo: json['rollNo'] ?? json['student_id'] ?? '',
       university: json['university'] ?? json['university_name'] ?? 'Punjab Tianjin University of Technology',
       major: json['major'] ?? json['academic_major'] ?? 'Software Engineering Technology',
-      batch: json['batch'] ?? json['academic_year'] ?? '24-SET-Fall',
+      batch: json['batch'] ?? json['academic_year'] ?? '1st Semester',
       role: json['role'] ?? 'student',
       isVerified: json['isVerified'] ?? json['is_verified'] ?? false,
       token: json['token'] ?? '',
-      sparksBalance: json['sparksBalance'] ?? json['sparks_balance'] ?? 250,
+      sparksBalance: json['sparksBalance'] ?? json['sparks_balance'] ?? 0,
       currentStreak: json['currentStreak'] ?? json['current_streak'] ?? 0,
-      streakShields: json['streakShields'] ?? json['streak_shields'] ?? 1,
+      streakShields: json['streakShields'] ?? json['streak_shields'] ?? 0,
       isGuest: json['isGuest'] ?? false,
     );
   }

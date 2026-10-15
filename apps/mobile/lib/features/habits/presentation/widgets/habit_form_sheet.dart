@@ -139,39 +139,83 @@ class _HabitFormSheetState extends State<HabitFormSheet> {
                 ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Text(
-                      isEditing ? 'Edit Habit Sprint' : 'Create Habit Sprint',
-                      style: GoogleFonts.lexend(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: textPrimary,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isEditing ? 'Edit Habit Sprint' : 'Create Habit Sprint',
+                            style: GoogleFonts.lexend(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Set target duration and category for daily momentum',
+                            style: GoogleFonts.lexend(
+                              fontSize: 12.5,
+                              color: textSecondary,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
+                    const SizedBox(width: 12),
                     if (isEditing && widget.onDelete != null)
-                      IconButton(
-                        icon: const Icon(
-                          Icons.delete_outline_rounded,
-                          color: MatchaColors.alertDanger,
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: () {
+                            widget.onDelete!();
+                            Navigator.of(context).pop();
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: MatchaColors.alertDanger.withAlpha(25),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.delete_outline_rounded,
+                              color: MatchaColors.alertDanger,
+                              size: 19,
+                            ),
+                          ),
                         ),
-                        onPressed: () {
-                          widget.onDelete!();
-                          Navigator.of(context).pop();
-                        },
                       )
                     else
-                      IconButton(
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () => Navigator.of(context).pop(),
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: () => Navigator.of(context).pop(),
+                          child: Container(
+                            padding: const EdgeInsets.all(7),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? const Color(0xFF222B25)
+                                  : const Color(0xFFF1F5F9),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: isDark
+                                    ? MatchaColors.darkBorder
+                                    : MatchaColors.lightBorder,
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: 18,
+                              color: textSecondary,
+                            ),
+                          ),
+                        ),
                       ),
                   ],
-                ),
-                Text(
-                  'Set target duration and category for daily momentum',
-                  style: GoogleFonts.lexend(
-                    fontSize: 12.5,
-                    color: textSecondary,
-                  ),
                 ),
                 const SizedBox(height: 18),
 

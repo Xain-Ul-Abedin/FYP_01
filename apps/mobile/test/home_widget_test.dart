@@ -111,7 +111,9 @@ void main() {
       await tester.pumpWidget(
         createTestWidget(
           const Scaffold(
-            body: WeeklyStudyBarChartCard(),
+            body: WeeklyStudyBarChartCard(
+              dailyHours: [4.2, 5.5, 3.8, 6.0, 4.5, 2.5, 3.2],
+            ),
           ),
         ),
       );
@@ -124,16 +126,18 @@ void main() {
     testWidgets('SubjectDistributionPieChartCard renders donut split and courses', (tester) async {
       await tester.pumpWidget(
         createTestWidget(
-          const Scaffold(
-            body: SubjectDistributionPieChartCard(),
+          Scaffold(
+            body: SubjectDistributionPieChartCard(
+              habits: testSummary.habits,
+            ),
           ),
         ),
       );
 
       expect(find.text('Coursework Split'), findsOneWidget);
-      expect(find.text('5 Courses'), findsOneWidget);
-      expect(find.text('Computer Systems'), findsOneWidget);
-      expect(find.text('Data Structures'), findsOneWidget);
+      expect(find.text('2 Courses'), findsOneWidget);
+      expect(find.text('Study'), findsOneWidget);
+      expect(find.text('Revision'), findsOneWidget);
     });
 
     testWidgets('SyncraTopBar renders top bar with stats and hamburger menu', (tester) async {
@@ -261,7 +265,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Home'), findsOneWidget);
+      expect(find.text('Dashboard'), findsOneWidget);
       expect(find.text('Habits'), findsOneWidget);
       expect(find.text('Store'), findsOneWidget);
       expect(find.text('Squads'), findsOneWidget);
@@ -278,8 +282,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Home tab initial render
-      expect(find.text('Home'), findsWidgets);
+      // Dashboard tab initial render
+      expect(find.text('Dashboard'), findsWidgets);
       expect(find.text('Focus & Habit Sprints'), findsOneWidget);
 
       // Switch to Habits tab

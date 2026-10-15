@@ -19,9 +19,9 @@ class PinterestFloatingNavbar extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     const navItems = [
+      _NavDescriptor(icon: Icons.dashboard_rounded, label: 'Dashboard'),
       _NavDescriptor(icon: Icons.track_changes_rounded, label: 'Habits'),
       _NavDescriptor(icon: Icons.groups_rounded, label: 'Squads'),
-      _NavDescriptor(icon: Icons.home_rounded, label: 'Home', isCenterHome: true),
       _NavDescriptor(icon: Icons.storefront_rounded, label: 'Store'),
       _NavDescriptor(icon: Icons.person_rounded, label: 'Profile'),
     ];
@@ -29,14 +29,14 @@ class PinterestFloatingNavbar extends StatelessWidget {
     return SafeArea(
       bottom: true,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(36),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
             child: Container(
-              height: 70,
-              padding: const EdgeInsets.symmetric(horizontal: 6),
+              height: 68,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               decoration: BoxDecoration(
                 color: isDark
                     ? const Color(0xFF1B231D).withAlpha(235)
@@ -68,7 +68,6 @@ class PinterestFloatingNavbar extends StatelessWidget {
                     isSelected: isSelected,
                     icon: item.icon,
                     label: item.label,
-                    isCenterHome: item.isCenterHome,
                     isDark: isDark,
                     onTap: () {
                       HapticFeedback.lightImpact();
@@ -88,12 +87,10 @@ class PinterestFloatingNavbar extends StatelessWidget {
 class _NavDescriptor {
   final IconData icon;
   final String label;
-  final bool isCenterHome;
 
   const _NavDescriptor({
     required this.icon,
     required this.label,
-    this.isCenterHome = false,
   });
 }
 
@@ -102,7 +99,6 @@ class _FloatingDockItem extends StatelessWidget {
   final bool isSelected;
   final IconData icon;
   final String label;
-  final bool isCenterHome;
   final bool isDark;
   final VoidCallback onTap;
 
@@ -112,7 +108,6 @@ class _FloatingDockItem extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.isDark,
-    this.isCenterHome = false,
     required this.onTap,
   });
 
@@ -125,80 +120,13 @@ class _FloatingDockItem extends StatelessWidget {
         ? MatchaColors.darkTextMuted
         : MatchaColors.lightTextMuted;
 
-    if (isCenterHome) {
-      // Center Home Button (Prominent elevated center capsule)
-      return GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          decoration: BoxDecoration(
-            gradient: isSelected
-                ? const LinearGradient(
-                    colors: [Color(0xFF8EB665), Color(0xFF5B8A3C)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  )
-                : (isDark
-                    ? const LinearGradient(
-                        colors: [Color(0xFF222B25), Color(0xFF1B231D)],
-                      )
-                    : const LinearGradient(
-                        colors: [Color(0xFFE8F2D8), Color(0xFFD5E8BC)],
-                      )),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: isSelected
-                  ? const Color(0xFF8EB665)
-                  : (isDark ? const Color(0xFF2E3B32) : const Color(0xFFD5E8BC)),
-              width: 1.5,
-            ),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: const Color(0xFF8EB665).withAlpha(80),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                color: isSelected
-                    ? const Color(0xFF131715)
-                    : (isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaDeep),
-                size: 24,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                style: GoogleFonts.lexend(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  color: isSelected
-                      ? const Color(0xFF131715)
-                      : (isDark ? MatchaColors.darkMatchaPrimary : MatchaColors.matchaDeep),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

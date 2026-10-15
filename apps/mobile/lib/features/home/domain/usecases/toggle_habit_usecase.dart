@@ -9,10 +9,12 @@ class ToggleHabitUseCase {
   Future<HabitItem> call({
     required String habitId,
     required bool isDone,
+    String? userId,
   }) async {
     return await _repository.toggleHabit(
       habitId: habitId,
       isDone: isDone,
+      userId: userId,
     );
   }
 }

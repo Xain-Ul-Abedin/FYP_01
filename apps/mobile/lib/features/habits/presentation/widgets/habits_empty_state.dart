@@ -7,6 +7,7 @@ class HabitsEmptyState extends StatelessWidget {
   final String searchQuery;
   final bool isDark;
   final VoidCallback onAddNew;
+  final Function(String title, String category, int duration)? onAddTemplate;
 
   const HabitsEmptyState({
     super.key,
@@ -14,7 +15,35 @@ class HabitsEmptyState extends StatelessWidget {
     required this.searchQuery,
     required this.isDark,
     required this.onAddNew,
+    this.onAddTemplate,
   });
+
+  static const List<Map<String, dynamic>> starterTemplates = [
+    {
+      'title': 'Algorithms Problem Set',
+      'category': 'Academic',
+      'duration': 45,
+      'icon': Icons.code_rounded,
+    },
+    {
+      'title': 'Hydration Goal (2.5L)',
+      'category': 'Health',
+      'duration': 15,
+      'icon': Icons.water_drop_rounded,
+    },
+    {
+      'title': 'Deep Work Study Session',
+      'category': 'Focus',
+      'duration': 50,
+      'icon': Icons.timer_rounded,
+    },
+    {
+      'title': 'Evening Reflection Notes',
+      'category': 'Mindfulness',
+      'duration': 20,
+      'icon': Icons.edit_note_rounded,
+    },
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +61,7 @@ class HabitsEmptyState extends StatelessWidget {
     final isFiltered = category != 'All' || searchQuery.isNotEmpty;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
       decoration: BoxDecoration(
         color: cardBg,
         borderRadius: BorderRadius.circular(24),
@@ -42,8 +71,8 @@ class HabitsEmptyState extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 64,
-            height: 64,
+            width: 60,
+            height: 60,
             decoration: BoxDecoration(
               color: brandGreen.withAlpha(30),
               shape: BoxShape.circle,
@@ -51,38 +80,81 @@ class HabitsEmptyState extends StatelessWidget {
             child: Icon(
               isFiltered ? Icons.search_off_rounded : Icons.checklist_rounded,
               color: brandGreen,
-              size: 32,
+              size: 30,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           Text(
-            isFiltered ? 'No Sprints Found' : 'No Active Habits Yet',
+            isFiltered ? 'No Sprints Found' : 'Zero Active Habits',
             style: GoogleFonts.lexend(
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: textPrimary,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
             isFiltered
-                ? 'No habits match "$category" ${searchQuery.isNotEmpty ? 'or "$searchQuery"' : ''}. Try adjusting your filter.'
-                : 'Build your daily momentum by creating your first academic study or coding habit.',
+                ? 'No habits match "$category" ${searchQuery.isNotEmpty ? 'or "$searchQuery"' : ''}.'
+                : 'Start your daily streak by selecting a starter template or creating a custom habit.',
             textAlign: TextAlign.center,
             style: GoogleFonts.lexend(
-              fontSize: 12.5,
+              fontSize: 12,
               color: textSecondary,
               height: 1.4,
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
+
+          if (!isFiltered && onAddTemplate != null) ...[
+            Text(
+              '1-TAP STARTER TEMPLATES',
+              style: GoogleFonts.lexend(
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+                color: brandGreen,
+                letterSpacing: 0.8,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
+              children: starterTemplates.map((t) {
+                return ActionChip(
+                  avatar: Icon(t['icon'] as IconData, size: 14, color: brandGreen),
+                  label: Text(
+                    '+ ${t['title']} (${t['duration']}m)',
+                    style: GoogleFonts.lexend(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: textPrimary,
+                    ),
+                  ),
+                  backgroundColor: isDark ? const Color(0xFF1B231D) : const Color(0xFFE8F2D8),
+                  side: BorderSide(
+                    color: isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder,
+                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  onPressed: () => onAddTemplate?.call(
+                    t['title'] as String,
+                    t['category'] as String,
+                    t['duration'] as int,
+                  ),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 16),
+          ],
+
           ElevatedButton.icon(
             onPressed: onAddNew,
             icon: const Icon(Icons.add_rounded, size: 18),
             label: Text(
-              isFiltered ? 'Create Habit in $category' : 'Create First Habit',
+              isFiltered ? 'Create Habit in $category' : 'Create Custom Habit',
               style: GoogleFonts.lexend(
-                fontSize: 13.5,
+                fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
             ),

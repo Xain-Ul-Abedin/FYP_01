@@ -8,6 +8,11 @@ class RegisterStudentParams {
   final String university;
   final String major;
   final String password;
+  final int? semester;
+  final String? bio;
+  final String? gender;
+  final String? dob;
+  final String? phoneNumber;
 
   const RegisterStudentParams({
     required this.name,
@@ -16,6 +21,11 @@ class RegisterStudentParams {
     required this.university,
     required this.major,
     required this.password,
+    this.semester,
+    this.bio,
+    this.gender,
+    this.dob,
+    this.phoneNumber,
   });
 }
 
@@ -32,6 +42,11 @@ class RegisterStudentUseCase {
       university: params.university.trim(),
       major: params.major.trim(),
       password: params.password,
+      semester: params.semester,
+      bio: params.bio,
+      gender: params.gender,
+      dob: params.dob,
+      phoneNumber: params.phoneNumber,
     );
   }
 }

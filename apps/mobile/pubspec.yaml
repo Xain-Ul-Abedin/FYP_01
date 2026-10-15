@@ -27,6 +27,8 @@ dependencies:
   flutter_animate: ^4.5.0
   gap: ^3.0.1
   image_picker: ^1.1.2
+  supabase_flutter: ^2.8.0
+  file_picker: ^8.1.7
 
 dev_dependencies:
   flutter_test:
@@ -42,3 +44,4 @@ flutter:
     - assets/images/
     - assets/illustrations/
     - assets/elements/
+    - assets/avatars/

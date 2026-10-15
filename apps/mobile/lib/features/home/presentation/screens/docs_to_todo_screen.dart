@@ -1,7 +1,11 @@
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
+import '../../../../core/ai/embedded_micro_slm_engine.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/widgets/guest_auth_prompt_sheet.dart';
 import '../../../../core/widgets/vip_paywall_sheet.dart';
@@ -30,38 +34,73 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
     super.dispose();
   }
 
-  final List<Map<String, dynamic>> _extractedTodos = [
-    {
-      'title': 'Read Chapter 4: Distributed Consistency Models',
-      'priority': 'High',
-      'category': 'Reading',
-      'duration': '45 mins',
-      'selected': true,
-    },
-    {
-      'title': 'Implement Raft Consensus Leader Election in Go',
-      'priority': 'High',
-      'category': 'Coding Lab',
-      'duration': '90 mins',
-      'selected': true,
-    },
-    {
-      'title': 'Draft Benchmark Performance Report with Latency Curves',
-      'priority': 'Medium',
-      'category': 'Documentation',
-      'duration': '40 mins',
-      'selected': true,
-    },
-    {
-      'title': 'Submit Zip Archive to FAST Slate Portal before Friday 11:59 PM',
-      'priority': 'High',
-      'category': 'Submission',
-      'duration': '15 mins',
-      'selected': true,
-    },
-  ];
+  int? _selectedFileSize;
+  final List<Map<String, dynamic>> _extractedTodos = [];
 
-  void _startAnalysis(String docName, [String? customRawText]) {
+  Future<void> _pickFileOrDocument() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: [
+          'pdf',
+          'doc',
+          'docx',
+          'txt',
+          'csv',
+          'xlsx',
+          'png',
+          'jpg',
+          'jpeg'
+        ],
+      );
+      if (result != null && result.files.isNotEmpty) {
+        final file = result.files.first;
+        final name = file.name;
+        String? extractedText;
+
+        if (file.path != null) {
+          try {
+            extractedText = await EmbeddedMicroSlmEngine.extractTextFromFile(
+              File(file.path!),
+              name,
+            );
+          } catch (_) {}
+        }
+        _startAnalysis(name, extractedText, file.size);
+        return;
+      }
+    } catch (_) {
+      try {
+        final picker = ImagePicker();
+        final picked = await picker.pickImage(source: ImageSource.gallery);
+        if (picked != null) {
+          final name = picked.name.isNotEmpty ? picked.name : 'Coursework_Handout.png';
+          _startAnalysis(name);
+          return;
+        }
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _pickCameraPhoto() async {
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: ImageSource.camera,
+        maxWidth: 1920,
+        maxHeight: 1920,
+      );
+      if (picked != null) {
+        final name = picked.name.isNotEmpty
+            ? picked.name
+            : 'Whiteboard_Scan_${DateTime.now().millisecondsSinceEpoch}.jpg';
+        _startAnalysis(name);
+        return;
+      }
+    } catch (_) {}
+  }
+
+  void _startAnalysis(String docName, [String? customRawText, int? fileSize]) {
     final authState = ref.read(authControllerProvider);
     if (authState is Authenticated && authState.user.isGuest) {
       GuestAuthPromptSheet.show(
@@ -86,34 +125,20 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
     HapticFeedback.mediumImpact();
     setState(() {
       _selectedDocName = docName;
+      _selectedFileSize = fileSize;
       _isAnalyzing = true;
       _isParsed = false;
     });
 
-    Future.delayed(const Duration(milliseconds: 1800), () {
+    Future.delayed(const Duration(milliseconds: 650), () {
       if (mounted) {
-        if (customRawText != null && customRawText.trim().isNotEmpty) {
-          final lines = customRawText
-              .split(RegExp(r'[\n\r]+'))
-              .where((l) => l.trim().length > 3)
-              .take(6)
-              .toList();
-
-          if (lines.isNotEmpty) {
-            _extractedTodos.clear();
-            for (int i = 0; i < lines.length; i++) {
-              final clean = lines[i].replaceAll(RegExp(r'^[0-9\.\-\*\s]+'), '').trim();
-              if (clean.isNotEmpty) {
-                _extractedTodos.add({
-                  'title': clean,
-                  'priority': i % 2 == 0 ? 'High' : 'Medium',
-                  'category': i % 2 == 0 ? 'Coding Lab' : 'Study',
-                  'duration': '${25 + (i * 15)} mins',
-                  'selected': true,
-                });
-              }
-            }
-          }
+        _extractedTodos.clear();
+        final tasks = EmbeddedMicroSlmEngine.parseDocumentToTasks(
+          rawContent: customRawText ?? '',
+          documentName: docName,
+        );
+        for (final t in tasks) {
+          _extractedTodos.add(t.toMap());
         }
 
         setState(() {
@@ -164,52 +189,60 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
   Widget _buildModePill(int index, String label, IconData icon) {
     final isSelected = _inputModeIndex == index;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          HapticFeedback.selectionClick();
-          setState(() {
-            _inputModeIndex = index;
-          });
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        setState(() {
+          _inputModeIndex = index;
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+        margin: const EdgeInsets.only(right: 8),
+        padding: EdgeInsets.symmetric(
+          horizontal: isSelected ? 16 : 14,
+          vertical: 10,
+        ),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? (isDark
+                  ? MatchaColors.darkMatchaPrimary
+                  : MatchaColors.matchaDeep)
+              : (isDark
+                  ? MatchaColors.cardSurface
+                  : MatchaColors.lightBgSurface),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
             color: isSelected
-                ? (isDark
-                    ? MatchaColors.darkMatchaPrimary
-                    : MatchaColors.matchaDeep)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(24),
+                ? Colors.transparent
+                : (isDark ? MatchaColors.darkBorder : MatchaColors.lightBorder),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 16,
-                color: isSelected
-                    ? (isDark ? MatchaColors.obsidian : Colors.white)
-                    : (isDark
-                        ? MatchaColors.darkTextSecondary
-                        : MatchaColors.lightTextSecondary),
-              ),
-              const SizedBox(width: 6),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 17,
+              color: isSelected
+                  ? (isDark ? MatchaColors.obsidian : Colors.white)
+                  : (isDark
+                      ? MatchaColors.darkTextSecondary
+                      : MatchaColors.lightTextSecondary),
+            ),
+            if (isSelected) ...[
+              const SizedBox(width: 8),
               Text(
                 label,
                 style: GoogleFonts.lexend(
-                  fontSize: 12,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected
-                      ? (isDark ? MatchaColors.obsidian : Colors.white)
-                      : (isDark
-                          ? MatchaColors.darkTextSecondary
-                          : MatchaColors.lightTextSecondary),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: isDark ? MatchaColors.obsidian : Colors.white,
                 ),
               ),
             ],
-          ),
+          ],
         ),
       ),
     );
@@ -310,14 +343,10 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
 
             const SizedBox(height: 20),
 
-            // Ingestion Mode Segmented Pill Selector
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: cardBg,
-                borderRadius: BorderRadius.circular(30),
-                border: Border.all(color: borderCol),
-              ),
+            // Ingestion Mode Segmented Adaptive Carousel
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
               child: Row(
                 children: [
                   _buildModePill(0, 'File Upload', Icons.upload_file_rounded),
@@ -332,9 +361,7 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
             // Ingestion Mode View: 0 = File Upload
             if (_inputModeIndex == 0) ...[
               GestureDetector(
-                onTap: () {
-                  _startAnalysis('DS_Assignment_2_Consensus.pdf');
-                },
+                onTap: _pickFileOrDocument,
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
                   decoration: BoxDecoration(
@@ -366,7 +393,9 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        _selectedDocName ?? 'Tap to select Assignment PDF or Rubric',
+                        _selectedDocName != null
+                            ? '$_selectedDocName${_selectedFileSize != null ? ' (${(_selectedFileSize! / 1024).toStringAsFixed(1)} KB)' : ''}'
+                            : 'Tap to select Assignment PDF or Rubric',
                         style: GoogleFonts.lexend(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -375,10 +404,15 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Supports PDF, DOCX, TXT, PPTX, Markdown',
+                        _selectedDocName != null
+                            ? 'Atlas Cloud Sync: Active (30d Auto-Archive / 60d Cleanup)'
+                            : 'Supports PDF, DOCX, TXT, PPTX, Markdown',
                         style: GoogleFonts.lexend(
                           fontSize: 11,
-                          color: textSecondary,
+                          color: _selectedDocName != null
+                              ? (isDark ? MatchaColors.appleMint : MatchaColors.matchaDeep)
+                              : textSecondary,
+                          fontWeight: _selectedDocName != null ? FontWeight.w600 : FontWeight.w400,
                         ),
                       ),
                     ],
@@ -388,51 +422,38 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
 
               const SizedBox(height: 16),
 
-              Text(
-                'Sample Coursework Files',
-                style: GoogleFonts.lexend(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: textSecondary,
+              // Zero-State Motivation Card (No Dummy Data)
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? MatchaColors.cardSurface
+                      : MatchaColors.lightBgSurface,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: borderCol),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => _startAnalysis('CS408_Raft_Lab2_Specs.pdf'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: textPrimary,
-                        side: BorderSide(color: borderCol),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(24),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.tips_and_updates_outlined,
+                      size: 22,
+                      color: isDark
+                          ? MatchaColors.darkMatchaPrimary
+                          : MatchaColors.matchaDeep,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Upload your assignment brief, project rubric, or syllabus breakdown to generate actionable Pomodoro tasks and sprint checkpoints.',
+                        style: GoogleFonts.lexend(
+                          fontSize: 12,
+                          color: textSecondary,
+                          height: 1.4,
                         ),
                       ),
-                      child: Text(
-                        'CS408 Raft Specs',
-                        style: GoogleFonts.lexend(fontSize: 12),
-                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => _startAnalysis('ASE_Sprint3_Rubric.pdf'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: textPrimary,
-                        side: BorderSide(color: borderCol),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                      ),
-                      child: Text(
-                        'ASE Sprint Rubric',
-                        style: GoogleFonts.lexend(fontSize: 12),
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
 
@@ -487,9 +508,7 @@ class _DocsToTodoScreenState extends ConsumerState<DocsToTodoScreen> {
                       width: double.infinity,
                       height: 48,
                       child: ElevatedButton.icon(
-                        onPressed: () {
-                          _startAnalysis('Whiteboard_Handout_Scan.jpg');
-                        },
+                        onPressed: _pickCameraPhoto,
                         icon: const Icon(Icons.camera_alt_rounded, size: 20),
                         label: Text(
                           'Open Camera & Scan Handout',

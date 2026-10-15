@@ -50,9 +50,10 @@ void main() {
       addTearDown(container.dispose);
 
       final controller = container.read(storeControllerProvider.notifier);
+      controller.creditSparks(500);
       final initialState = container.read(storeControllerProvider);
 
-      expect(initialState.sparksBalance, greaterThanOrEqualTo(300));
+      expect(initialState.sparksBalance, greaterThanOrEqualTo(500));
       expect(initialState.items.length, greaterThanOrEqualTo(5));
 
       // Test category filtering
@@ -66,13 +67,13 @@ void main() {
 
       // Test purchasing item
       final initialBalance = boostersState.sparksBalance;
-      final success = controller.purchaseItem('streak_shield');
+      final success = controller.purchaseItem('velocity_shield_pack');
       expect(success, isTrue);
 
       final postPurchaseState = container.read(storeControllerProvider);
-      expect(postPurchaseState.sparksBalance, initialBalance - 50);
+      expect(postPurchaseState.sparksBalance, initialBalance - 60);
       final purchasedItem =
-          postPurchaseState.items.firstWhere((i) => i.id == 'streak_shield');
+          postPurchaseState.items.firstWhere((i) => i.id == 'velocity_shield_pack');
       expect(purchasedItem.isPurchased, isTrue);
       expect(postPurchaseState.successMessage, contains('Streak Freeze Shield'));
     });
@@ -82,22 +83,22 @@ void main() {
       addTearDown(container.dispose);
 
       final controller = container.read(storeControllerProvider.notifier);
-      controller.purchaseItem('theme_sage_noir');
-      controller.purchaseItem('theme_sakura_matcha');
+      controller.purchaseItem('matcha_sage_dark');
+      controller.purchaseItem('sakura_blossom_matcha');
 
-      controller.equipTheme('theme_sage_noir');
+      controller.equipTheme('matcha_sage_dark');
       var state = container.read(storeControllerProvider);
-      var sageTheme = state.items.firstWhere((i) => i.id == 'theme_sage_noir');
+      var sageTheme = state.items.firstWhere((i) => i.id == 'matcha_sage_dark');
       var sakuraTheme =
-          state.items.firstWhere((i) => i.id == 'theme_sakura_matcha');
+          state.items.firstWhere((i) => i.id == 'sakura_blossom_matcha');
       expect(sageTheme.isEquipped, isTrue);
       expect(sakuraTheme.isEquipped, isFalse);
 
-      controller.equipTheme('theme_sakura_matcha');
+      controller.equipTheme('sakura_blossom_matcha');
       state = container.read(storeControllerProvider);
-      sageTheme = state.items.firstWhere((i) => i.id == 'theme_sage_noir');
+      sageTheme = state.items.firstWhere((i) => i.id == 'matcha_sage_dark');
       sakuraTheme =
-          state.items.firstWhere((i) => i.id == 'theme_sakura_matcha');
+          state.items.firstWhere((i) => i.id == 'sakura_blossom_matcha');
       expect(sageTheme.isEquipped, isFalse);
       expect(sakuraTheme.isEquipped, isTrue);
     });

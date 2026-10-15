@@ -39,17 +39,21 @@ void main() {
       expect(find.text('Register Now'), findsOneWidget);
     });
 
-    testWidgets('RegisterScreen renders all student profile fields and smart defaults', (WidgetTester tester) async {
+    testWidgets('RegisterScreen renders 3-step wizard and security step fields', (WidgetTester tester) async {
       final prefs = await SharedPreferences.getInstance();
       await tester.pumpWidget(createTestWidget(const RegisterScreen(), prefs));
       await tester.pumpAndSettle();
 
-      expect(find.text('Student Scholar Registration'), findsOneWidget);
-      expect(find.text('Continue with Google Workspace'), findsOneWidget);
-      expect(find.text('Full Name'), findsOneWidget);
-      expect(find.text('Academic Email'), findsOneWidget);
-      expect(find.text('Create Student Account'), findsWidgets);
-      expect(find.text('Sign In'), findsOneWidget);
+      expect(find.text('Student Registration'), findsOneWidget);
+      expect(find.text('1. Security'), findsOneWidget);
+      expect(find.text('2. Academic'), findsOneWidget);
+      expect(find.text('3. Personal'), findsOneWidget);
+      expect(find.text('Create Security Credentials'), findsOneWidget);
+      expect(find.text('Academic Email Address *'), findsOneWidget);
+      expect(find.text('Master Password *'), findsOneWidget);
+      expect(find.text('Confirm Master Password *'), findsOneWidget);
+      expect(find.text('Next: Academic Identity'), findsOneWidget);
+      expect(find.text('Log in'), findsOneWidget);
     });
 
     testWidgets('ForgotPasswordScreen renders email recovery flow', (WidgetTester tester) async {
