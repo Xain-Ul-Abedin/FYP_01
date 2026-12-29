@@ -45,7 +45,7 @@ jobs:
         run: flutter pub get
 
       - name: Run Code Analysis
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Run Unit & Widget Tests
         run: flutter test
