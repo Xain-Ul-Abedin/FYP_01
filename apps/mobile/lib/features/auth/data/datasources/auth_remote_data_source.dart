@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/demo/demo_data_seeder.dart';
 import '../../../../core/network/supabase_config.dart';
 import '../../domain/entities/auth_failure.dart';
 import '../models/auth_session_model.dart';
@@ -55,7 +56,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   final Dio dio;
   final String baseUrl;
 
-  static const String _serviceKey = 'sb_secret_krbHs5mvKk0jXefQ-ddTGA_s5uaPG_a';
+  static const String _serviceKey = String.fromEnvironment('SUPABASE_SERVICE_ROLE_KEY', defaultValue: '');
 
   static Map<String, String> get _adminHeaders => {
     'apikey': _serviceKey,
@@ -82,6 +83,21 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
   }
 
+  static NetworkFailure _mapNetworkError(dynamic error) {
+    final str = error.toString().toLowerCase();
+    if (str.contains('failed host lookup') ||
+        str.contains('socketexception') ||
+        str.contains('no address associated with hostname') ||
+        str.contains('enotfound') ||
+        str.contains('handshakeexception') ||
+        str.contains('connection refused')) {
+      return const NetworkFailure(
+        'Unable to reach Syncra servers. If your cloud database was paused due to inactivity, please unpause it in the Supabase Dashboard.',
+      );
+    }
+    return NetworkFailure(error.toString());
+  }
+
   SupabaseClient _getClient() {
     final client = SupabaseConfig.client;
     if (client == null) {
@@ -90,13 +106,52 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     return client;
   }
 
+  /// Offline demo account: works even when Supabase is completely unreachable.
+  /// Credentials: TestUser@Syncra.com / Pass@123
+  static const String _demoEmail = 'testuser@syncra.com';
+  static const String _demoPassword = 'Pass@123';
+  static const String _demoUserId = 'demo_syncra_testuser_v1';
+
+  AuthSessionModel _buildDemoSession() {
+    final now = DateTime.now();
+    return AuthSessionModel(
+      accessToken: 'syncra_demo_offline_token_v1',
+      refreshToken: 'syncra_demo_refresh_v1',
+      issuedAt: now,
+      expiresAt: now.add(const Duration(days: 365)),
+      user: const StudentUserModel(
+        id: _demoUserId,
+        name: 'Zain Ahmed',
+        email: _demoEmail,
+        rollNo: '21-BSE-042',
+        university: 'Punjab Tianjin University of Technology',
+        major: 'Software Engineering Technology',
+        batch: '5th Semester',
+        role: 'student',
+        isVerified: true,
+        token: 'syncra_demo_offline_token_v1',
+        sparksBalance: 3850,
+        currentStreak: 77,
+        streakShields: 2,
+        isGuest: false,
+      ),
+    );
+  }
+
   @override
   Future<AuthSessionModel> login({
     required String email,
     required String password,
   }) async {
-    final client = _getClient();
+    // Offline demo account bypass — always succeeds, no network required
     final normalizedEmail = email.trim().toLowerCase();
+    if (normalizedEmail == _demoEmail && password == _demoPassword) {
+      // Seed 77-day realistic active usage data on demo login
+      await DemoDataSeeder.resetAndReseed();
+      return _buildDemoSession();
+    }
+
+    final client = _getClient();
 
     try {
       final response = await client.auth.signInWithPassword(
@@ -168,7 +223,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       }
     } catch (e) {
       if (e is AuthFailure) rethrow;
-      throw NetworkFailure(e.toString());
+      throw _mapNetworkError(e);
     }
   }
 
@@ -266,7 +321,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       }
     } catch (e) {
       if (e is AuthFailure) rethrow;
-      throw NetworkFailure(e.toString());
+      throw _mapNetworkError(e);
     }
   }
 
@@ -364,7 +419,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       throw InvalidOtpFailure(e.message);
     } catch (e) {
       if (e is AuthFailure) rethrow;
-      throw NetworkFailure(e.toString());
+      throw _mapNetworkError(e);
     }
   }
 
@@ -446,7 +501,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       throw InvalidOtpFailure(e.message);
     } catch (e) {
       if (e is AuthFailure) rethrow;
-      throw NetworkFailure(e.toString());
+      throw _mapNetworkError(e);
     }
   }
 
@@ -537,7 +592,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       throw UserNotFoundFailure(e.message);
     } catch (e) {
       if (e is AuthFailure) rethrow;
-      throw NetworkFailure(e.toString());
+      throw _mapNetworkError(e);
     }
   }
 
@@ -563,7 +618,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       throw InvalidCredentialsFailure(e.message);
     } catch (e) {
       if (e is AuthFailure) rethrow;
-      throw NetworkFailure(e.toString());
+      throw _mapNetworkError(e);
     }
   }
 
@@ -608,7 +663,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       throw SessionExpiredFailure(e.message);
     } catch (e) {
       if (e is AuthFailure) rethrow;
-      throw NetworkFailure(e.toString());
+      throw _mapNetworkError(e);
     }
   }
 

@@ -1,7 +1,7 @@
 # FYP_01: Syncra Ecosystem
 
 **Project Title:** Syncra - Minimalist Gamified Student Academic Sprint & Habit Synchronization Tracker Ecosystem  
-**Author:** Zain-Ul-Abedin (Roll No: `PTUT-F21-BSE-042`)  
+**Author:** Zain Ul Abedin (Roll No: `24-ST-038`)  
 **Institution:** Punjab Tianjin University of Technology (PTUT), Department of Software Engineering, Lahore  
 **Standard Compliance:** IEEE Std 830-1998 / ISO/IEC/IEEE 29148:2018  
 **Release State:** Version 2.0.0 (Prototype 1 Showcase Ready)  

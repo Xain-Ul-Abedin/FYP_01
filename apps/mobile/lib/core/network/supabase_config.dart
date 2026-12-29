@@ -4,7 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class SupabaseConfig {
   static const String supabaseUrl = 'https://vxrndnshnwnlroradiyh.supabase.co';
   static const String supabaseAnonKey = 'sb_publishable_eMSt19RqF6sIGvjOq8htJw_8wnQ9nFN';
-  static const String serviceRoleKey = 'sb_secret_krbHs5mvKk0jXefQ-ddTGA_s5uaPG_a';
+  static const String serviceRoleKey = String.fromEnvironment('SUPABASE_SERVICE_ROLE_KEY', defaultValue: '');
 
   static Map<String, String> get adminHeaders => {
         'apikey': serviceRoleKey,
@@ -30,7 +30,7 @@ class SupabaseConfig {
       if (supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty) {
         await Supabase.initialize(
           url: supabaseUrl,
-          anonKey: supabaseAnonKey,
+          publishableKey: supabaseAnonKey,
           debug: kDebugMode,
         );
         _initialized = true;
